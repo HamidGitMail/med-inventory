@@ -17,8 +17,9 @@ import { formatDate } from "@/lib/utils";
 const roadmap = [
   { label: "Items & groups", done: true },
   { label: "Accounts (customers & distributors)", done: true },
-  { label: "Sales invoices & quick invoices", done: false },
-  { label: "Purchase bills & receive items", done: false },
+  { label: "Sales invoices & quick invoices", done: true },
+  { label: "Purchase bills & quick bills", done: true },
+  { label: "Receive items & stock", done: false },
   { label: "Payments & bill payments", done: false },
   { label: "Expenses & store reconciliation", done: false },
   { label: "Reports (Crystal → PDF/print)", done: false },
@@ -129,7 +130,7 @@ export default async function DashboardPage() {
         <Card>
           <CardHeader className="flex items-center justify-between">
             <CardTitle>Migration progress</CardTitle>
-            <Badge tone="emerald">Accounts done</Badge>
+            <Badge tone="emerald">Invoices done</Badge>
           </CardHeader>
           <CardBody className="space-y-3">
             {roadmap.map((step) => (

@@ -108,3 +108,120 @@ export const accountSchema = z.object({
 });
 
 export type AccountInput = z.infer<typeof accountSchema>;
+
+/** Legacy invoiceType codes. */
+export const invoiceTypes = [1, 2, 3, 4] as const;
+export type InvoiceType = (typeof invoiceTypes)[number];
+
+export const invoiceTypeLabel: Record<number, string> = {
+  1: "Invoice",
+  2: "Quick",
+  3: "Manual",
+  4: "Expense",
+};
+
+export const invoiceSchema = z.object({
+  id: z.string().trim().optional(),
+  accountId: z.string().trim().min(1, "Choose an account."),
+  invoiceType: z.coerce
+    .number()
+    .int()
+    .refine((value) => invoiceTypes.includes(value as InvoiceType), {
+      message: "Choose an invoice type.",
+    }),
+  invoiceDate: z.string().trim().min(1, "Choose an invoice date."),
+  memo: z.string().trim().max(2000, "Memo is too long.").default(""),
+  client: z.string().trim().max(200, "Client name is too long.").default(""),
+  amountPaid: z.coerce
+    .number()
+    .min(0, "Amount received cannot be negative.")
+    .default(0),
+  receiptNo: z.string().trim().max(50, "Receipt number is too long.").default(""),
+});
+
+export type InvoiceInput = z.infer<typeof invoiceSchema>;
+
+export const invoiceLineSchema = z.object({
+  itemName: z
+    .string()
+    .trim()
+    .min(1, "Item name is required.")
+    .max(200, "Item name is too long."),
+  pack: z.string().trim().max(100, "Pack is too long.").default(""),
+  qty: z.coerce.number().positive("Quantity must be more than zero."),
+  totalUnits: z.number().int().nullable().default(null),
+  batch: z.string().trim().max(100, "Batch is too long.").default(""),
+  mrp: z.number().nullable().default(null),
+  expDate: z.string().trim().nullable().default(null),
+  rate: z.coerce.number().min(0, "Rate cannot be negative.").default(0),
+  discount: z.coerce
+    .number()
+    .min(0, "Discount cannot be negative.")
+    .max(100, "Discount cannot exceed 100%.")
+    .default(0),
+  vat: z.coerce
+    .number()
+    .min(0, "VAT cannot be negative.")
+    .max(100, "VAT cannot exceed 100%.")
+    .default(0),
+  free: z.number().nullable().default(null),
+  hsnCode: z.string().trim().max(50, "HSN code is too long.").default(""),
+});
+
+export const invoiceLinesSchema = z
+  .array(invoiceLineSchema)
+  .min(1, "Add at least one line item.");
+
+export type InvoiceLine = z.infer<typeof invoiceLineSchema>;
+
+/** Legacy billType codes. */
+export const billTypes = [1, 2, 3] as const;
+export type BillType = (typeof billTypes)[number];
+
+export const billTypeLabel: Record<number, string> = {
+  1: "Bill",
+  2: "Quick",
+  3: "Manual",
+};
+
+export const billSchema = z.object({
+  id: z.string().trim().optional(),
+  accountId: z.string().trim().min(1, "Choose a distributor."),
+  billNumber: z
+    .string()
+    .trim()
+    .min(1, "Bill number is required.")
+    .max(50, "Bill number is too long."),
+  billType: z.coerce
+    .number()
+    .int()
+    .refine((value) => billTypes.includes(value as BillType), {
+      message: "Choose a bill type.",
+    }),
+  billDate: z.string().trim().min(1, "Choose a bill date."),
+  memo: z.string().trim().max(2000, "Memo is too long.").default(""),
+  client: z.string().trim().max(200, "Supplier name is too long.").default(""),
+  amountPaid: z.coerce
+    .number()
+    .min(0, "Amount paid cannot be negative.")
+    .default(0),
+  receiptNo: z.string().trim().max(50, "Receipt number is too long.").default(""),
+});
+
+export type BillInput = z.infer<typeof billSchema>;
+
+export const billLineSchema = invoiceLineSchema.superRefine((line, ctx) => {
+  if ((line.free ?? 0) > line.qty) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["free"],
+      message: "Free quantity cannot be more than the quantity.",
+    });
+  }
+});
+
+export const billLinesSchema = z
+  .array(billLineSchema)
+  .min(1, "Add at least one line item.");
+
+export type BillLine = z.infer<typeof billLineSchema>;

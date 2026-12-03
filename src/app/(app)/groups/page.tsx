@@ -6,6 +6,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { Flash } from "@/components/ui/flash";
+import { SplitWorkspace } from "@/components/ui/split-workspace";
 import { requireSession } from "@/lib/auth";
 import { getGroup, listGroups } from "@/lib/procedures";
 
@@ -50,7 +51,7 @@ export default async function GroupsPage({
         </p>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <SplitWorkspace>
         <Card className="overflow-hidden">
           <CardHeader>
             <CardTitle>All groups</CardTitle>
@@ -130,7 +131,7 @@ export default async function GroupsPage({
             <GroupForm key={editing?.id ?? "new"} group={editing} />
           </CardBody>
         </Card>
-      </div>
+      </SplitWorkspace>
     </div>
   );
 }

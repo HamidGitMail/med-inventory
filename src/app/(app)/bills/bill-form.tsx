@@ -1,0 +1,493 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState, useMemo, useState } from "react";
+import { Plus, Save, Trash2, X } from "lucide-react";
+
+import { Button, buttonClasses } from "@/components/ui/button";
+import {
+  Field,
+  Input,
+  Select,
+  Textarea,
+} from "@/components/ui/form-controls";
+import { formatMoney } from "@/lib/utils";
+
+import { saveBill, type FormState } from "./actions";
+
+type BillDefaults = {
+  id: string;
+  accountId: string;
+  billNumber: string;
+  billType: number;
+  billDate: string;
+  memo: string | null;
+  client: string | null;
+} | null;
+
+export type LineDraft = {
+  itemName: string;
+  pack: string;
+  qty: string;
+  totalUnits: string;
+  batch: string;
+  mrp: string;
+  expDate: string;
+  rate: string;
+  discount: string;
+  vat: string;
+  free: string;
+  hsnCode: string;
+};
+
+const emptyLine: LineDraft = {
+  itemName: "",
+  pack: "",
+  qty: "1",
+  totalUnits: "",
+  batch: "",
+  mrp: "",
+  expDate: "",
+  rate: "",
+  discount: "0",
+  vat: "0",
+  free: "0",
+  hsnCode: "",
+};
+
+const round2 = (value: number) => Math.round(value * 100) / 100;
+const num = (value: string) => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+function lineAmounts(line: LineDraft) {
+  const billableQty = Math.max(num(line.qty) - num(line.free), 0);
+  const amount = round2(billableQty * num(line.rate));
+  const vat = round2((amount * num(line.vat)) / 100);
+  const discount = round2(((amount + vat) * num(line.discount)) / 100);
+  return { amount, vat, discount };
+}
+
+export function BillForm({
+  bill,
+  lines,
+  accounts,
+  items,
+  nextNumber,
+}: {
+  bill: BillDefaults;
+  lines: LineDraft[];
+  accounts: { id: string; name: string; code: string }[];
+  items: { name: string; pack: string | null }[];
+  nextNumber: string;
+}) {
+  const [state, formAction, pending] = useActionState<FormState, FormData>(
+    saveBill,
+    { status: "idle" }
+  );
+
+  const [rows, setRows] = useState<LineDraft[]>(
+    lines.length > 0 ? lines : [{ ...emptyLine }]
+  );
+  const [amountPaid, setAmountPaid] = useState("0");
+  const [type, setType] = useState(String(bill?.billType ?? 1));
+
+  const totals = useMemo(() => {
+    let total = 0;
+    let vat = 0;
+    let discount = 0;
+    for (const line of rows) {
+      const amounts = lineAmounts(line);
+      total += amounts.amount;
+      vat += amounts.vat;
+      discount += amounts.discount;
+    }
+    total = round2(total);
+    vat = round2(vat);
+    discount = round2(discount);
+    const billAmount = round2(total + vat - discount);
+    const balance = round2(billAmount - num(amountPaid));
+    return { total, vat, discount, billAmount, balance };
+  }, [rows, amountPaid]);
+
+  function updateRow(index: number, patch: Partial<LineDraft>) {
+    setRows((current) =>
+      current.map((row, rowIndex) =>
+        rowIndex === index ? { ...row, ...patch } : row
+      )
+    );
+  }
+
+  function addRow() {
+    setRows((current) => [...current, { ...emptyLine }]);
+  }
+
+  function removeRow(index: number) {
+    setRows((current) =>
+      current.length === 1
+        ? [{ ...emptyLine }]
+        : current.filter((_, rowIndex) => rowIndex !== index)
+    );
+  }
+
+  function pickItem(index: number, name: string) {
+    const item = items.find((candidate) => candidate.name === name);
+    updateRow(index, {
+      itemName: name,
+      ...(item?.pack && !rows[index]?.pack ? { pack: item.pack } : {}),
+    });
+  }
+
+  const payload = JSON.stringify(
+    rows.map((line) => ({
+      itemName: line.itemName,
+      pack: line.pack,
+      qty: num(line.qty),
+      totalUnits: line.totalUnits === "" ? null : num(line.totalUnits),
+      batch: line.batch,
+      mrp: line.mrp === "" ? null : num(line.mrp),
+      expDate: line.expDate === "" ? null : line.expDate,
+      rate: num(line.rate),
+      discount: num(line.discount),
+      vat: num(line.vat),
+      free: line.free === "" ? 0 : num(line.free),
+      hsnCode: line.hsnCode,
+    }))
+  );
+
+  return (
+    <form action={formAction} className="space-y-5">
+      {bill ? <input type="hidden" name="id" value={bill.id} /> : null}
+      <input type="hidden" name="lines" value={payload} />
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field
+          label="Distributor"
+          htmlFor="accountId"
+          error={state.errors?.accountId}
+        >
+          <Select
+            id="accountId"
+            name="accountId"
+            defaultValue={bill?.accountId ?? ""}
+            required
+          >
+            <option value="">Choose a distributor...</option>
+            {accounts.map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.name} ({account.code})
+              </option>
+            ))}
+          </Select>
+        </Field>
+
+        <Field
+          label="Bill number"
+          htmlFor="billNumber"
+          error={state.errors?.billNumber}
+        >
+          <Input
+            id="billNumber"
+            name="billNumber"
+            defaultValue={bill?.billNumber ?? nextNumber}
+            placeholder="Distributor bill number"
+            required
+          />
+        </Field>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Type" htmlFor="billType" error={state.errors?.billType}>
+          <Select
+            id="billType"
+            name="billType"
+            value={type}
+            onChange={(event) => setType(event.target.value)}
+          >
+            <option value="1">Bill</option>
+            <option value="2">Quick</option>
+            <option value="3">Manual</option>
+          </Select>
+        </Field>
+
+        <Field
+          label="Bill date"
+          htmlFor="billDate"
+          error={state.errors?.billDate}
+        >
+          <Input
+            id="billDate"
+            name="billDate"
+            type="date"
+            defaultValue={bill?.billDate ?? new Date().toISOString().slice(0, 10)}
+            required
+          />
+        </Field>
+      </div>
+
+      <Field
+        label={type === "2" ? "Quick supplier name" : "Supplier reference"}
+        htmlFor="client"
+        error={state.errors?.client}
+      >
+        <Input
+          id="client"
+          name="client"
+          defaultValue={bill?.client ?? ""}
+          placeholder={
+            type === "2" ? "Name shown for this quick bill" : "Optional reference"
+          }
+        />
+      </Field>
+
+      <div className="overflow-x-auto rounded-xl border border-slate-200">
+        <table className="w-full min-w-[850px] text-sm">
+          <thead>
+            <tr className="border-b border-slate-200 bg-slate-50 text-left text-[11px] uppercase tracking-wider text-slate-500">
+              <th className="px-2 py-2 font-semibold">Item</th>
+              <th className="px-2 py-2 font-semibold">Pack</th>
+              <th className="px-2 py-2 font-semibold">Qty</th>
+              <th className="px-2 py-2 font-semibold">Free</th>
+              <th className="px-2 py-2 font-semibold">Rate</th>
+              <th className="px-2 py-2 font-semibold">Disc %</th>
+              <th className="px-2 py-2 font-semibold">VAT %</th>
+              <th className="px-2 py-2 text-right font-semibold">Amount</th>
+              <th className="px-2 py-2" />
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {rows.map((line, index) => {
+              const amounts = lineAmounts(line);
+              return (
+                <tr key={index} className="align-top">
+                  <td className="px-2 py-2">
+                    <Input
+                      list="bill-items"
+                      value={line.itemName}
+                      onChange={(event) =>
+                        pickItem(index, event.currentTarget.value)
+                      }
+                      placeholder="Item name"
+                      className="min-w-40"
+                      aria-label={`Item name, line ${index + 1}`}
+                    />
+                  </td>
+                  <td className="px-2 py-2">
+                    <Input
+                      value={line.pack}
+                      onChange={(event) =>
+                        updateRow(index, { pack: event.currentTarget.value })
+                      }
+                      placeholder="1*10"
+                      className="w-24"
+                      aria-label={`Pack, line ${index + 1}`}
+                    />
+                  </td>
+                  <td className="px-2 py-2">
+                    <Input
+                      type="number"
+                      step="0.001"
+                      min="0"
+                      value={line.qty}
+                      onChange={(event) =>
+                        updateRow(index, { qty: event.currentTarget.value })
+                      }
+                      className="w-24"
+                      aria-label={`Quantity, line ${index + 1}`}
+                    />
+                  </td>
+                  <td className="px-2 py-2">
+                    <Input
+                      type="number"
+                      step="1"
+                      min="0"
+                      value={line.free}
+                      onChange={(event) =>
+                        updateRow(index, { free: event.currentTarget.value })
+                      }
+                      className="w-20"
+                      aria-label={`Free quantity, line ${index + 1}`}
+                    />
+                  </td>
+                  <td className="px-2 py-2">
+                    <Input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={line.rate}
+                      onChange={(event) =>
+                        updateRow(index, { rate: event.currentTarget.value })
+                      }
+                      className="w-28"
+                      aria-label={`Rate, line ${index + 1}`}
+                    />
+                  </td>
+                  <td className="px-2 py-2">
+                    <Input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="100"
+                      value={line.discount}
+                      onChange={(event) =>
+                        updateRow(index, { discount: event.currentTarget.value })
+                      }
+                      className="w-20"
+                      aria-label={`Discount percent, line ${index + 1}`}
+                    />
+                  </td>
+                  <td className="px-2 py-2">
+                    <Input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="100"
+                      value={line.vat}
+                      onChange={(event) =>
+                        updateRow(index, { vat: event.currentTarget.value })
+                      }
+                      className="w-20"
+                      aria-label={`VAT percent, line ${index + 1}`}
+                    />
+                  </td>
+                  <td className="px-2 py-2 text-right font-medium text-slate-700">
+                    {formatMoney(amounts.amount)}
+                  </td>
+                  <td className="px-2 py-2">
+                    <button
+                      type="button"
+                      onClick={() => removeRow(index)}
+                      className="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                      aria-label={`Remove line ${index + 1}`}
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <datalist id="bill-items">
+        {items.map((item) => (
+          <option key={item.name} value={item.name} />
+        ))}
+      </datalist>
+
+      <button
+        type="button"
+        onClick={addRow}
+        className={buttonClasses("outline")}
+      >
+        <Plus size={16} />
+        Add line
+      </button>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-4">
+          <Field label="Amount paid now" htmlFor="amountPaid">
+            <Input
+              id="amountPaid"
+              name="amountPaid"
+              type="number"
+              step="0.01"
+              min="0"
+              value={amountPaid}
+              onChange={(event) => setAmountPaid(event.currentTarget.value)}
+            />
+          </Field>
+          <Field label="Receipt no." htmlFor="receiptNo">
+            <Input id="receiptNo" name="receiptNo" placeholder="If money paid" />
+          </Field>
+          <Field label="Memo" htmlFor="memo" error={state.errors?.memo}>
+            <Textarea
+              id="memo"
+              name="memo"
+              defaultValue={bill?.memo ?? ""}
+              placeholder="Optional notes for this bill"
+            />
+          </Field>
+        </div>
+
+        <div className="h-fit rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
+          <dl className="space-y-2">
+            <div className="flex justify-between">
+              <dt className="text-slate-500">Total</dt>
+              <dd className="font-medium text-slate-900">
+                {formatMoney(totals.total)}
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-slate-500">VAT</dt>
+              <dd className="font-medium text-slate-900">
+                {formatMoney(totals.vat)}
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-slate-500">Discount</dt>
+              <dd className="font-medium text-slate-900">
+                - {formatMoney(totals.discount)}
+              </dd>
+            </div>
+            <div className="flex justify-between border-t border-slate-200 pt-2">
+              <dt className="font-semibold text-slate-700">Bill amount</dt>
+              <dd className="font-semibold text-slate-900">
+                {formatMoney(totals.billAmount)}
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-slate-500">Balance</dt>
+              <dd
+                className={
+                  totals.balance > 0
+                    ? "font-semibold text-amber-700"
+                    : "font-semibold text-emerald-700"
+                }
+              >
+                {formatMoney(totals.balance)}
+              </dd>
+            </div>
+          </dl>
+          <p className="mt-3 text-xs text-slate-500">
+            Free quantity is deducted before the line amount is calculated.
+          </p>
+          {bill ? (
+            <p className="mt-1 text-xs text-slate-500">
+              Editing adds a new payment; older receipts are kept.
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      {state.message ? (
+        <p
+          role="alert"
+          className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700"
+        >
+          {state.message}
+        </p>
+      ) : null}
+
+      <div className="flex items-center gap-2">
+        <Button type="submit" disabled={pending}>
+          <Save size={16} />
+          {pending ? "Saving..." : bill ? "Save changes" : "Save bill"}
+        </Button>
+        {bill ? (
+          <Link href="/bills" className={buttonClasses("outline")}>
+            <X size={16} />
+            Cancel
+          </Link>
+        ) : null}
+      </div>
+
+      <p className="text-xs text-slate-400">
+        Batch, expiry, MRP and HSN are stored by the API but are not shown in
+        this compact grid yet.
+      </p>
+    </form>
+  );
+}

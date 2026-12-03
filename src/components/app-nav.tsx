@@ -42,12 +42,12 @@ const sections: { title: string; items: NavItem[] }[] = [
   {
     title: "Sales",
     items: [
-      { href: "/invoices", label: "Invoices", icon: FileText, soon: true },
+      { href: "/invoices", label: "Invoices", icon: FileText },
     ],
   },
   {
     title: "Purchases",
-    items: [{ href: "/bills", label: "Bills", icon: Receipt, soon: true }],
+    items: [{ href: "/bills", label: "Bills", icon: Receipt }],
   },
   {
     title: "Finance",

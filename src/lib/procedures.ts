@@ -19,7 +19,11 @@ export type WriteCode =
   | "bad_type"
   | "bad_domain"
   | "code_exhausted"
-  | "in_use";
+  | "in_use"
+  | "account_required"
+  | "no_items"
+  | "number_required"
+  | "duplicate_number";
 
 export type WriteResult = {
   ok: boolean;
@@ -28,6 +32,11 @@ export type WriteResult = {
   account_code?: string;
   invoices?: number;
   bills?: number;
+  invoice_number?: number;
+  invoice_amount?: number;
+  bill_number?: string;
+  bill_amount?: number;
+  balance?: number;
 };
 
 export type LoginRow = {
@@ -293,5 +302,217 @@ export async function saveAccount(input: {
 export async function deleteAccount(shopId: string, id: string) {
   return write(
     Prisma.sql`select hb_account_delete(${shopId}::text, ${id}::text) as result`
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Invoices
+// ---------------------------------------------------------------------------
+
+export type InvoiceRow = {
+  id: string;
+  invoice_number: number;
+  invoice_type: number;
+  invoice_date: Date;
+  account_id: string;
+  account_code: string;
+  account_name: string;
+  total_amount: unknown;
+  vat_amount: unknown;
+  discount_amount: unknown;
+  invoice_amount: unknown;
+  paid_amount: unknown;
+  balance: unknown;
+  paid: boolean;
+  memo: string | null;
+  client: string | null;
+  detail_count: number;
+};
+
+export type InvoiceDetailRow = {
+  id: string;
+  item_name: string | null;
+  pack: string | null;
+  qty: unknown;
+  total_units: number | null;
+  batch: string | null;
+  mrp: unknown;
+  exp_date: Date | null;
+  rate: unknown;
+  discount: unknown;
+  vat: unknown;
+  amount: unknown;
+  free: unknown;
+  hsn_code: string | null;
+};
+
+export type InvoiceLineInput = {
+  itemName: string;
+  pack: string;
+  qty: number;
+  totalUnits: number | null;
+  batch: string;
+  mrp: number | null;
+  expDate: string | null;
+  rate: number;
+  discount: number;
+  vat: number;
+  free: number | null;
+  hsnCode: string;
+};
+
+export async function listInvoices(
+  shopId: string,
+  filter = "all",
+  search = ""
+) {
+  return prisma.$queryRaw<InvoiceRow[]>(
+    Prisma.sql`select * from hb_invoices_list(${shopId}::text, ${filter}::text, ${search}::text)`
+  );
+}
+
+export async function getInvoice(shopId: string, id: string) {
+  const rows = await prisma.$queryRaw<InvoiceRow[]>(
+    Prisma.sql`select * from hb_invoice_get(${shopId}::text, ${id}::text)`
+  );
+  return rows[0] ?? null;
+}
+
+export async function getInvoiceDetails(shopId: string, invoiceId: string) {
+  return prisma.$queryRaw<InvoiceDetailRow[]>(
+    Prisma.sql`select * from hb_invoice_details(${shopId}::text, ${invoiceId}::text)`
+  );
+}
+
+export async function nextInvoiceNumber(shopId: string) {
+  const rows = await prisma.$queryRaw<{ next: number }[]>(
+    Prisma.sql`select hb_invoice_next_number(${shopId}::text) as next`
+  );
+  return rows[0]?.next ?? 1;
+}
+
+export async function saveInvoice(input: {
+  shopId: string;
+  id?: string | null;
+  accountId: string;
+  invoiceType: number;
+  invoiceDate: string;
+  memo: string;
+  client: string;
+  lines: InvoiceLineInput[];
+  amountPaid: number;
+  receiptNo: string;
+}) {
+  return write(Prisma.sql`
+    select hb_invoice_save(
+      ${input.shopId}::text, ${text(input.id)}::text, ${input.accountId}::text,
+      ${input.invoiceType}::int, ${input.invoiceDate}::timestamp,
+      ${input.memo}::text, ${input.client}::text, ${JSON.stringify(input.lines)}::jsonb,
+      ${input.amountPaid}::numeric, ${text(input.receiptNo)}::text
+    ) as result
+  `);
+}
+
+export async function deleteInvoice(shopId: string, id: string) {
+  return write(
+    Prisma.sql`select hb_invoice_delete(${shopId}::text, ${id}::text) as result`
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Bills
+// ---------------------------------------------------------------------------
+
+export type BillRow = {
+  id: string;
+  bill_number: string;
+  bill_type: number;
+  bill_date: Date;
+  account_id: string;
+  account_code: string;
+  account_name: string;
+  total_amount: unknown;
+  vat_amount: unknown;
+  discount_amount: unknown;
+  bill_amount: unknown;
+  paid_amount: unknown;
+  balance: unknown;
+  paid: boolean;
+  memo: string | null;
+  client: string | null;
+  detail_count: number;
+};
+
+export type BillDetailRow = {
+  id: string;
+  item_name: string | null;
+  pack: string | null;
+  qty: unknown;
+  total_units: number | null;
+  batch: string | null;
+  mrp: unknown;
+  exp_date: Date | null;
+  rate: unknown;
+  discount: unknown;
+  vat: unknown;
+  amount: unknown;
+  free: number | null;
+  hsn_code: string | null;
+};
+
+export type BillLineInput = InvoiceLineInput;
+
+export async function listBills(shopId: string, filter = "all", search = "") {
+  return prisma.$queryRaw<BillRow[]>(
+    Prisma.sql`select * from hb_bills_list(${shopId}::text, ${filter}::text, ${search}::text)`
+  );
+}
+
+export async function getBill(shopId: string, id: string) {
+  const rows = await prisma.$queryRaw<BillRow[]>(
+    Prisma.sql`select * from hb_bill_get(${shopId}::text, ${id}::text)`
+  );
+  return rows[0] ?? null;
+}
+
+export async function getBillDetails(shopId: string, billId: string) {
+  return prisma.$queryRaw<BillDetailRow[]>(
+    Prisma.sql`select * from hb_bill_details(${shopId}::text, ${billId}::text)`
+  );
+}
+
+export async function nextBillNumber(shopId: string) {
+  const rows = await prisma.$queryRaw<{ next: string }[]>(
+    Prisma.sql`select hb_bill_next_number(${shopId}::text) as next`
+  );
+  return rows[0]?.next ?? "1";
+}
+
+export async function saveBill(input: {
+  shopId: string;
+  id?: string | null;
+  accountId: string;
+  billNumber: string;
+  billType: number;
+  billDate: string;
+  memo: string;
+  client: string;
+  lines: BillLineInput[];
+  amountPaid: number;
+  receiptNo: string;
+}) {
+  return write(Prisma.sql`
+    select hb_bill_save(
+      ${input.shopId}::text, ${text(input.id)}::text, ${input.accountId}::text,
+      ${input.billNumber}::text, ${input.billType}::int, ${input.billDate}::timestamp,
+      ${input.memo}::text, ${input.client}::text, ${JSON.stringify(input.lines)}::jsonb,
+      ${input.amountPaid}::numeric, ${text(input.receiptNo)}::text
+    ) as result
+  `);
+}
+
+export async function deleteBill(shopId: string, id: string) {
+  return write(
+    Prisma.sql`select hb_bill_delete(${shopId}::text, ${id}::text) as result`
   );
 }

@@ -376,6 +376,7 @@ model InvoiceDetail {
   amount      Decimal  @default(0) @db.Decimal(18, 2)
   free        Decimal? @db.Decimal(18, 3)
   hsnCode     String?
+  sortOrder   Int      @default(0)
 
   @@index([shopId])
   @@index([invoiceId])
@@ -400,6 +401,7 @@ model Bill {
   balance        Decimal  @default(0) @db.Decimal(18, 2)
   paid           Boolean  @default(false)
   billDate       DateTime @default(now())
+  client         String?
   memo           String?
   updatedAt      DateTime @updatedAt
 
@@ -430,6 +432,7 @@ model BillDetail {
   amount     Decimal  @default(0) @db.Decimal(18, 2)
   free       Int?
   hsnCode    String?
+  sortOrder  Int      @default(0)
 
   @@index([shopId])
   @@index([billId])

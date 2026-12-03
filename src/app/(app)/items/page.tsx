@@ -7,6 +7,7 @@ import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { Flash } from "@/components/ui/flash";
 import { Input } from "@/components/ui/form-controls";
+import { SplitWorkspace } from "@/components/ui/split-workspace";
 import { requireSession } from "@/lib/auth";
 import { getItem, listGroups, listItems } from "@/lib/procedures";
 import { formatDate } from "@/lib/utils";
@@ -70,7 +71,7 @@ export default async function ItemsPage({
         </p>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <SplitWorkspace>
         <Card className="overflow-hidden">
           <CardHeader className="flex flex-wrap items-center justify-between gap-3">
             <CardTitle>Item list</CardTitle>
@@ -187,7 +188,7 @@ export default async function ItemsPage({
             />
           </CardBody>
         </Card>
-      </div>
+      </SplitWorkspace>
     </div>
   );
 }

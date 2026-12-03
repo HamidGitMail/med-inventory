@@ -7,6 +7,7 @@ import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { Flash } from "@/components/ui/flash";
 import { Input } from "@/components/ui/form-controls";
+import { SplitWorkspace } from "@/components/ui/split-workspace";
 import { accountDisplayName } from "@/lib/accounts";
 import { requireSession } from "@/lib/auth";
 import {
@@ -155,7 +156,7 @@ export default async function AccountsPage({
         </p>
       ) : null}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+      <SplitWorkspace gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
         <Card className="overflow-hidden">
           <CardHeader className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1">
@@ -305,7 +306,7 @@ export default async function AccountsPage({
             <AccountForm key={editing?.id ?? "new"} account={editing} groups={accountGroups} />
           </CardBody>
         </Card>
-      </div>
+      </SplitWorkspace>
     </div>
   );
 }

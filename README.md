@@ -14,7 +14,9 @@ mechanical port. Business rules and the data model are reused, the WinForms desi
 | Groups (items, customers, distributors) | done |
 | Items | done |
 | Accounts (customers / distributors) | done |
-| Invoices, bills, payments | next |
+| Invoices (invoice, quick, manual, expense) | done |
+| Bills (bill, quick, manual) | done |
+| Payments | next |
 | Reports, settings, users | not started |
 
 ## Getting started
@@ -58,7 +60,7 @@ Sign in with **admin / admin123** (seeded). Change the password before deploying
 ## Architecture
 
 ```
-src/app/(app)          authenticated shell: dashboard, items, groups, accounts
+src/app/(app)          authenticated shell: dashboard, items, groups, accounts, invoices, bills
 src/app/login          login page + server action
 src/components/ui      hand-built primitives (button, card, form controls, badge…)
 src/proxy.ts           request gate: verifies the session cookie before rendering
@@ -107,8 +109,8 @@ is the only module that calls them; pages and server actions never write SQL.
 - Adding a module means adding its functions in a **new** migration (never edit an applied
   one) and wrappers in `src/lib/procedures.ts`.
 - Domain errors travel as `code` values, not exceptions, so a failed save never aborts the
-  request with a 500: `duplicate_name`, `duplicate_code`, `not_found`, `bad_type`,
-  `bad_domain`, `in_use`.
+  request with a 500: `duplicate_name`, `duplicate_code`, `duplicate_number`, `not_found`,
+  `bad_type`, `bad_domain`, `in_use`, `account_required`, `no_items`.
 
 ### Legacy mapping notes
 
@@ -133,8 +135,53 @@ is the only module that calls them; pages and server actions never write SQL.
 - Opening balances are **not** ported yet: the desktop app wrote a negative invoice (customers)
   or a bill (distributors) for the previous balance. That belongs with the invoices/bills module.
 
+### Invoices (ported rules)
+
+`invoiceType` keeps the legacy codes: `1` Invoice, `2` Quick, `3` Manual, `4` Expense.
+The quick customer name is stored on `Invoice.client`.
+
+- Line `amount = qty × rate`.
+- Line VAT is `amount × vat%`. Line discount is `(amount + VAT) × discount%`.
+- `totalAmount` is the sum of line amounts; `invoiceAmount = total + VAT − discount`.
+- `balance = invoiceAmount − money received`. Receipts are written to `Payment`/`PaymentDetail`
+  in the same transaction, so the Payments module can list them later.
+- A balance of zero or less, or an Expense, is stored as `paid` with a zero balance.
+- Invoice numbers come from `max(invoiceNumber) + 1` per shop.
+- Editing an invoice replaces its line items and recalculates the balance from all receipts.
+- Deleting an invoice removes its receipts and recalculates the account's `balance`
+  (the sum of its open invoices and bills).
+- Each line also carries batch, HSN, MRP, expiry, free quantity and total units; the compact
+  web grid only exposes the fields needed to price a line, but the API preserves the rest.
+
+### Bills (ported rules)
+
+`billType` keeps the legacy codes: `1` Bill, `2` Quick, `3` Manual. The quick supplier name is
+stored on `Bill.client`.
+
+- A line bills only the paid quantity: `amount = (qty − free) × rate`.
+- Line VAT is `amount × vat%`. Line discount is `(amount + VAT) × discount%`, matching the
+  desktop formula.
+- `totalAmount` is the sum of line amounts; `billAmount = total + VAT − discount`.
+- `balance = billAmount − money paid`. A zero-or-less balance is stored as `paid` with a zero
+  balance.
+- Bill numbers come from `max(billNumber) + 1` per shop but stay editable; a duplicate number
+  in the same shop is rejected.
+- "Amount paid now" writes a `BillPayment` + `BillPaymentDetail` in the same transaction;
+  editing a bill adds another receipt instead of rewriting history.
+- Editing replaces the lines (line order survives through `BillDetail.sortOrder`). Deleting a
+  bill removes its payment details, any payment left paying nothing, then recalculates the
+  account balance.
+- The account `balance` is the sum of open **invoices and bills** — an account can act as both
+  a customer and a distributor.
+- Store stock is deliberately untouched: `ItemStock` is only written once the receive/stock
+  screens are ported, so for now a bill is a purchase document.
+
 ### Rendering
 
 Cache Components are enabled. Every route reads the session cookie and the database per
 request, so the authenticated segment and the login route opt out with `export const instant = false`.
 When a route becomes cacheable, wrap the request-time parts in `<Suspense>` and drop that export.
+
+List screens (items, groups, accounts, invoices, bills) share `SplitWorkspace`, which offers
+**Split**, **Table** and **Editor** layouts. The panels stay mounted while hidden, so
+expanding either side never discards unsaved form input.
