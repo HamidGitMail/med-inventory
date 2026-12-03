@@ -1,0 +1,311 @@
+import Link from "next/link";
+import { Pencil, Plus, Search, Trash2, Users } from "lucide-react";
+
+import { Badge, domainTone } from "@/components/ui/badge";
+import { buttonClasses } from "@/components/ui/button";
+import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmSubmit } from "@/components/ui/confirm-submit";
+import { Flash } from "@/components/ui/flash";
+import { Input } from "@/components/ui/form-controls";
+import { accountDisplayName } from "@/lib/accounts";
+import { requireSession } from "@/lib/auth";
+import {
+  accountCounts,
+  getAccount,
+  listAccounts,
+  listGroups,
+} from "@/lib/procedures";
+import { formatDate } from "@/lib/utils";
+import type { AccountType } from "@/lib/validation";
+
+import { AccountForm, type AccountDefaults } from "./account-form";
+import { deleteAccount } from "./actions";
+
+const tabs = [
+  { key: "all", label: "All" },
+  { key: "customer", label: "Customers" },
+  { key: "distributor", label: "Distributors" },
+] as const;
+
+function statusBadge(status: number) {
+  if (status === 2) return <Badge tone="amber">Inactive</Badge>;
+  if (status === 3) return <Badge tone="slate">Closed</Badge>;
+  return <Badge tone="emerald">Active</Badge>;
+}
+
+export default async function AccountsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    kind?: string;
+    q?: string;
+    edit?: string;
+    flash?: string;
+    error?: string;
+  }>;
+}) {
+  const session = await requireSession();
+  const {
+    kind = "all",
+    q = "",
+    edit,
+    flash,
+    error,
+  } = await searchParams;
+
+  const activeTab = tabs.some((tab) => tab.key === kind) ? kind : "all";
+
+  const [accountRows, counts, groups, editingAccount] = await Promise.all([
+    listAccounts(session.shopId, activeTab, q),
+    accountCounts(session.shopId),
+    listGroups(session.shopId),
+    edit ? getAccount(session.shopId, edit) : Promise.resolve(null),
+  ]);
+
+  const accounts = accountRows.map((row) => ({
+    id: row.id,
+    code: row.code,
+    salutation: row.salutation,
+    firstName: row.first_name,
+    middleName: row.middle_name,
+    lastName: row.last_name,
+    parent: row.parent,
+    groupId: row.group_id,
+    group: row.group_name ? { name: row.group_name } : null,
+    isCustomer: row.is_customer,
+    status: row.status,
+    website: row.website,
+    memo: row.memo,
+    updatedAt: row.updated_at,
+    phone: row.phone,
+    mobile: row.mobile,
+    email: row.email,
+  }));
+
+  const customerCount = counts.customers;
+  const distributorCount = counts.distributors;
+
+  const accountGroups = groups
+    .filter((group) => group.domain === "CUSTOMER" || group.domain === "DISTRIBUTOR")
+    .map((group) => ({ id: group.id, name: group.name, domain: group.domain }));
+
+  const editing: AccountDefaults | null = editingAccount
+    ? {
+        id: editingAccount.id,
+        type: (editingAccount.is_customer ? "CUSTOMER" : "DISTRIBUTOR") as AccountType,
+        code: editingAccount.code,
+        salutation: editingAccount.salutation,
+        firstName: editingAccount.first_name,
+        middleName: editingAccount.middle_name,
+        lastName: editingAccount.last_name,
+        parent: editingAccount.parent,
+        groupId: editingAccount.group_id,
+        status: editingAccount.status,
+        website: editingAccount.website,
+        memo: editingAccount.memo,
+        phone: editingAccount.phone,
+        mobile: editingAccount.mobile,
+        email: editingAccount.email,
+        address1: editingAccount.address1,
+        city: editingAccount.city,
+        state: editingAccount.state,
+        zip: editingAccount.zip,
+      }
+    : null;
+
+  const tabCount = (key: string) =>
+    key === "customer" ? customerCount : key === "distributor" ? distributorCount : customerCount + distributorCount;
+
+  const tabHref = (key: string) =>
+    key === "all" ? "/accounts" : `/accounts?kind=${key}`;
+
+  return (
+    <div className="px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            Accounts
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            {customerCount} customer{customerCount === 1 ? "" : "s"} ·{" "}
+            {distributorCount} distributor{distributorCount === 1 ? "" : "s"}
+            {q ? ` · matching “${q}”` : ""}
+          </p>
+        </div>
+        <Link href="/accounts" className={buttonClasses("primary")}>
+          <Plus size={16} />
+          New account
+        </Link>
+      </div>
+
+      <Flash message={flash} />
+
+      {error ? (
+        <p
+          role="alert"
+          className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
+        >
+          {error}
+        </p>
+      ) : null}
+
+      {edit && !editing ? (
+        <p className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          That account could not be found. Pick another from the list below.
+        </p>
+      ) : null}
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+        <Card className="overflow-hidden">
+          <CardHeader className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1">
+              {tabs.map((tab) => (
+                <Link
+                  key={tab.key}
+                  href={tabHref(tab.key)}
+                  className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                    activeTab === tab.key
+                      ? "bg-white text-slate-900 shadow-sm"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  {tab.label}
+                  <span className="ml-1.5 text-slate-400">{tabCount(tab.key)}</span>
+                </Link>
+              ))}
+            </div>
+
+            <form method="get" className="relative w-full sm:w-64">
+              {activeTab !== "all" ? (
+                <input type="hidden" name="kind" value={activeTab} />
+              ) : null}
+              <Search
+                size={15}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+              <Input
+                name="q"
+                defaultValue={q}
+                placeholder="Search code, name, group…"
+                className="pl-9"
+              />
+            </form>
+          </CardHeader>
+
+          {accounts.length === 0 ? (
+            <CardBody>
+              <div className="rounded-xl border border-dashed border-slate-300 px-6 py-12 text-center">
+                <span className="mx-auto mb-3 grid h-10 w-10 place-items-center rounded-full bg-slate-100 text-slate-400">
+                  <Users size={18} />
+                </span>
+                <p className="text-sm font-medium text-slate-700">
+                  {q
+                    ? "No accounts match your search."
+                    : activeTab === "customer"
+                      ? "No customers yet."
+                      : activeTab === "distributor"
+                        ? "No distributors yet."
+                        : "No accounts yet."}
+                </p>
+                <p className="mt-1 text-sm text-slate-500">
+                  {q
+                    ? "Try a different search, or clear the search box."
+                    : "Add your first account using the form on the right."}
+                </p>
+              </div>
+            </CardBody>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wider text-slate-500">
+                    <th className="px-5 py-3 font-semibold">Code</th>
+                    <th className="px-3 py-3 font-semibold">Name</th>
+                    <th className="px-3 py-3 font-semibold">Group</th>
+                    <th className="px-3 py-3 font-semibold">Contact</th>
+                    <th className="px-3 py-3 font-semibold">Status</th>
+                    <th className="px-3 py-3 font-semibold">Updated</th>
+                    <th className="px-5 py-3 text-right font-semibold">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {accounts.map((account) => {
+                    const type = account.isCustomer ? "CUSTOMER" : "DISTRIBUTOR";
+
+                    return (
+                      <tr key={account.id} className="hover:bg-slate-50/70">
+                        <td className="whitespace-nowrap px-5 py-3 font-mono text-xs text-slate-500">
+                          {account.code}
+                        </td>
+                        <td className="px-3 py-3">
+                          <Link
+                            href={`/accounts?edit=${account.id}`}
+                            className="font-medium text-slate-900 hover:text-emerald-700"
+                          >
+                            {accountDisplayName(account)}
+                          </Link>
+                          <div className="mt-0.5 flex items-center gap-1.5">
+                            <Badge tone={domainTone[type] ?? "slate"}>
+                              {account.isCustomer ? "Customer" : "Distributor"}
+                            </Badge>
+                            {account.parent ? (
+                              <span className="truncate text-xs text-slate-500">
+                                {account.parent}
+                              </span>
+                            ) : null}
+                          </div>
+                        </td>
+                        <td className="px-3 py-3">
+                          {account.group ? (
+                            <Badge tone="slate">{account.group.name}</Badge>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-3 text-slate-600">
+                          {account.mobile ?? account.phone ?? account.email ?? "—"}
+                        </td>
+                        <td className="px-3 py-3">{statusBadge(account.status)}</td>
+                        <td className="whitespace-nowrap px-3 py-3 text-slate-500">
+                          {formatDate(account.updatedAt)}
+                        </td>
+                        <td className="px-5 py-3">
+                          <div className="flex items-center justify-end gap-1">
+                            <Link
+                              href={`/accounts?edit=${account.id}`}
+                              className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                              aria-label={`Edit ${accountDisplayName(account)}`}
+                            >
+                              <Pencil size={15} />
+                            </Link>
+                            <form action={deleteAccount.bind(null, account.id)}>
+                              <ConfirmSubmit
+                                message={`Delete “${accountDisplayName(account)}”? Address and contact details are removed too.`}
+                                className="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+                              >
+                                <Trash2 size={15} />
+                              </ConfirmSubmit>
+                            </form>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+
+        <Card className="h-fit">
+          <CardHeader>
+            <CardTitle>{editing ? "Edit account" : "New account"}</CardTitle>
+          </CardHeader>
+          <CardBody>
+            <AccountForm key={editing?.id ?? "new"} account={editing} groups={accountGroups} />
+          </CardBody>
+        </Card>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,835 @@
+// Prisma schema for HissaabBook — multi-tenant (one Postgres, many shops).
+// Ported from the legacy Microsoft Access database (ShopTrack.mdb):
+// 38 tables. Legacy natural keys are kept alongside surrogate ids so that
+// business rules and reports can be ported with minimal guesswork.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Tenancy & identity
+// ---------------------------------------------------------------------------
+
+enum UserRole {
+  OWNER
+  ADMIN
+  STAFF
+}
+
+/// Legacy `Users` row carried BOTH login credentials and the shop profile.
+/// Split into Shop (tenant) + User (login).
+model Shop {
+  id            String   @id @default(cuid())
+  name          String
+  address       String?
+  city          String?
+  state         String?
+  phone         String?
+  email         String?
+  pin           String?
+  logo          Bytes?
+  greeting      String?
+  licenseNumber String?
+  gstTinNumber  String?
+  cstNumber     String?
+  website       String?
+  isDistributor Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  users                  User[]
+  settings               ShopSettings?
+  groups                 Group[]
+  groupDetails           GroupDetail[]
+  items                  Item[]
+  itemStocks             ItemStock[]
+  itemPrices             ItemPriceTax[]
+  accounts               Account[]
+  addresses              Address[]
+  communications         ContactCommunication[]
+  invoices               Invoice[]
+  invoiceDetails         InvoiceDetail[]
+  bills                  Bill[]
+  billDetails            BillDetail[]
+  payments               Payment[]
+  paymentDetails         PaymentDetail[]
+  billPayments           BillPayment[]
+  billPaymentDetails     BillPaymentDetail[]
+  customerCreditNotes    CustomerCreditNote[]
+  customerCreditNoteDtl  CustomerCreditNoteDetail[]
+  distributorCreditNotes DistributorCreditNote[]
+  distributorCreditDtl   DistributorCreditNoteDetail[]
+  customerItemControls   CustomerItemControl[]
+  distributorItemControl DistributorItemControl[]
+  expenseCodes           ExpenseCode[]
+  expenseLogs            ExpenseLog[]
+  filters                Filter[]
+  filterTypes            FilterType[]
+  globalSettings         GlobalSetting[]
+  customLists            CustomList[]
+  customLabels           CustomLabel[]
+  storeReconciliations   StoreReconciliation[]
+  quickBills             QuickBill[]
+  quickInvoices          QuickInvoice[]
+  quickCustomerNotes     QuickCustomerNote[]
+  quickDistributorNotes  QuickDistributorNote[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  shopId       String
+  shop         Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  loginName    String   @unique // legacy LoginName
+  passwordHash String
+  displayName  String?
+  role         UserRole @default(STAFF)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([shopId])
+}
+
+/// Legacy `Settings` — one row per shop/database.
+model ShopSettings {
+  id             String  @id @default(cuid())
+  shopId         String  @unique
+  shop           Shop    @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  settingName    String?
+  backupPath     String?
+  fileLocation   String?
+  rememberUserName Boolean @default(false)
+  updatedAt      DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Groups (legacy Groups + GroupDetail)
+// ---------------------------------------------------------------------------
+
+enum EntityDomain {
+  CUSTOMER
+  DISTRIBUTOR
+  ITEM
+}
+
+/// Legacy `Groups`: a named bucket of items/customers/distributors.
+model Group {
+  id          String       @id @default(cuid())
+  shopId      String
+  shop        Shop         @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  domain      EntityDomain
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  members  GroupDetail[]
+  items    Item[]
+  accounts Account[]
+
+  @@unique([shopId, domain, name])
+  @@index([shopId])
+}
+
+/// Legacy `GroupDetail`: polymorphic membership (Entity_ID + EntityType).
+/// `entityId` points at Item.id or Account.id depending on `domain`.
+model GroupDetail {
+  id         String       @id @default(cuid())
+  shopId     String
+  shop       Shop         @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  groupId    String
+  group      Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  entityId   String
+  domain     EntityDomain
+  updatedAt  DateTime     @updatedAt
+
+  @@index([shopId])
+  @@index([groupId])
+  @@index([entityId])
+}
+
+// ---------------------------------------------------------------------------
+// Items (legacy ItemList, ItemsAvailable, ItemPricesAndTaxes)
+// ---------------------------------------------------------------------------
+
+model Item {
+  id           String   @id @default(cuid())
+  shopId       String
+  shop         Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  name         String // legacy ItemName (legacy natural key)
+  pack         String? // legacy ItemPack, e.g. "1*10"
+  location     String? // legacy ItemLocation
+  manufacturer String?
+  description  String? // legacy ItemDescription
+  groupId      String?
+  group        Group?   @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  stocks ItemStock[]
+  prices ItemPriceTax[]
+
+  @@unique([shopId, name])
+  @@index([shopId])
+  @@index([groupId])
+}
+
+/// Legacy `ItemsAvailable` — stock batches on hand.
+model ItemStock {
+  id        String    @id @default(cuid())
+  shopId    String
+  shop      Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  itemId    String
+  item      Item      @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  batch     String?
+  pack      String?
+  qty       Decimal   @default(0) @db.Decimal(18, 3)
+  units     Int?
+  mrp       Decimal?  @db.Decimal(18, 2)
+  expDate   DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([shopId])
+  @@index([itemId])
+}
+
+/// Legacy `ItemPricesAndTaxes`.
+model ItemPriceTax {
+  id              String   @id @default(cuid())
+  shopId          String
+  shop            Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  itemId          String
+  item            Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  batch           String?
+  billDiscount    Decimal? @db.Decimal(9, 4)
+  billVat         Decimal? @db.Decimal(9, 4)
+  invoiceDiscount Decimal? @db.Decimal(9, 4)
+  invoiceMarkup   Decimal? @db.Decimal(9, 4)
+  defaultMrp      Decimal? @db.Decimal(18, 2)
+  defaultRate     Decimal? @db.Decimal(18, 2)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([shopId])
+  @@index([itemId])
+}
+
+// ---------------------------------------------------------------------------
+// Accounts (customers / distributors), addresses & communication
+// ---------------------------------------------------------------------------
+
+model Account {
+  id               String   @id @default(cuid())
+  shopId           String
+  shop             Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  code             String // legacy Account_ID
+  salutation       String?
+  firstName        String?
+  middleName       String?
+  lastName         String?
+  parent           String?
+  groupId          String?
+  group            Group?   @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  isCustomer       Boolean  @default(true)
+  website          String?
+  memo             String?
+  retainerAvailable Decimal @default(0) @db.Decimal(18, 2)
+  creditAvailable  Decimal  @default(0) @db.Decimal(18, 2)
+  lockStatus       Boolean  @default(false)
+  lockDate         DateTime?
+  status           Int      @default(0)
+  licenseNumber    String?
+  gstTinNumber     String?
+  cstNumber        String?
+  balance          Decimal  @default(0) @db.Decimal(18, 2)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  invoices                  Invoice[]
+  bills                     Bill[]
+  payments                  Payment[]
+  billPayments              BillPayment[]
+  customerCreditNotes       CustomerCreditNote[]
+  distributorCreditNotes    DistributorCreditNote[]
+  customerItemControls      CustomerItemControl[]
+  distributorItemControls   DistributorItemControl[]
+
+  @@unique([shopId, code])
+  @@index([shopId])
+  @@index([groupId])
+}
+
+/// Legacy `Address` — polymorphic (Entity_ID + EntityType).
+model Address {
+  id         String    @id @default(cuid())
+  shopId     String
+  shop       Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  entityId   String
+  entityType Int
+  addressName String?
+  address1   String?
+  address2   String?
+  city       String?
+  state      String?
+  country    String?
+  zip        String?
+  longitude  Decimal?  @db.Decimal(12, 6)
+  latitude   Decimal?  @db.Decimal(12, 6)
+  sortOrder  Int       @default(0)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([shopId])
+  @@index([entityId])
+}
+
+/// Legacy `AddressTemplate` — global defaults, no tenant.
+model AddressTemplate {
+  id          String   @id @default(cuid())
+  addressName String?
+  address1    String?
+  address2    String?
+  city        String?
+  state       String?
+  country     String?
+  zip         String?
+  longitude   Decimal? @db.Decimal(12, 6)
+  latitude    Decimal? @db.Decimal(12, 6)
+}
+
+/// Legacy `Communication` — polymorphic contacts.
+model ContactCommunication {
+  id          String   @id @default(cuid())
+  shopId      String
+  shop        Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  addressId   String?
+  phone       String?
+  mobile      String?
+  home        String?
+  workContact String?
+  email       String?
+  fax         String?
+  skype       String?
+  facebook    String?
+  web         String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([shopId])
+}
+
+// ---------------------------------------------------------------------------
+// Sales: invoices (legacy Invoices + InvoiceDetails)
+// ---------------------------------------------------------------------------
+
+model Invoice {
+  id             String   @id @default(cuid())
+  shopId         String
+  shop           Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  invoiceNumber  Int
+  accountId      String
+  account        Account  @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  totalAmount    Decimal  @default(0) @db.Decimal(18, 2)
+  discountAmount Decimal  @default(0) @db.Decimal(18, 2)
+  vatAmount      Decimal  @default(0) @db.Decimal(18, 2)
+  invoiceAmount  Decimal  @default(0) @db.Decimal(18, 2)
+  balance        Decimal  @default(0) @db.Decimal(18, 2)
+  invoiceType    Int      @default(0)
+  paid           Boolean  @default(false)
+  invoiceDate    DateTime @default(now())
+  client         String?
+  memo           String?
+  hsnCode        String?
+  updatedAt      DateTime @updatedAt
+
+  details   InvoiceDetail[]
+  payments  PaymentDetail[]
+
+  @@unique([shopId, invoiceNumber])
+  @@index([shopId])
+  @@index([accountId])
+}
+
+model InvoiceDetail {
+  id          String   @id @default(cuid())
+  shopId      String
+  shop        Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  invoiceId   String
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  itemName    String?
+  pack        String?
+  qty         Decimal  @default(0) @db.Decimal(18, 3)
+  totalUnits  Int?
+  batch       String?
+  mrp         Decimal? @db.Decimal(18, 2)
+  expDate     DateTime?
+  rate        Decimal? @db.Decimal(18, 2)
+  discount    Decimal? @db.Decimal(9, 4)
+  vat         Decimal? @db.Decimal(9, 4)
+  amount      Decimal  @default(0) @db.Decimal(18, 2)
+  free        Decimal? @db.Decimal(18, 3)
+  hsnCode     String?
+
+  @@index([shopId])
+  @@index([invoiceId])
+}
+
+// ---------------------------------------------------------------------------
+// Purchases: bills (legacy Bills + BillDetails)
+// ---------------------------------------------------------------------------
+
+model Bill {
+  id             String   @id @default(cuid())
+  shopId         String
+  shop           Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  billNumber     String
+  accountId      String
+  account        Account  @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  totalAmount    Decimal  @default(0) @db.Decimal(18, 2)
+  discountAmount Decimal  @default(0) @db.Decimal(18, 2)
+  vatAmount      Decimal  @default(0) @db.Decimal(18, 2)
+  billAmount     Decimal  @default(0) @db.Decimal(18, 2)
+  billType       Int      @default(0)
+  balance        Decimal  @default(0) @db.Decimal(18, 2)
+  paid           Boolean  @default(false)
+  billDate       DateTime @default(now())
+  memo           String?
+  updatedAt      DateTime @updatedAt
+
+  details   BillDetail[]
+  payments  BillPaymentDetail[]
+
+  @@unique([shopId, billNumber])
+  @@index([shopId])
+  @@index([accountId])
+}
+
+model BillDetail {
+  id         String   @id @default(cuid())
+  shopId     String
+  shop       Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  billId     String
+  bill       Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  itemName   String?
+  pack       String?
+  qty        Decimal  @default(0) @db.Decimal(18, 3)
+  totalUnits Int?
+  batch      String?
+  mrp        Decimal? @db.Decimal(18, 2)
+  expDate    DateTime?
+  rate       Decimal? @db.Decimal(18, 2)
+  discount   Decimal? @db.Decimal(9, 4)
+  vat        Decimal? @db.Decimal(9, 4)
+  amount     Decimal  @default(0) @db.Decimal(18, 2)
+  free       Int?
+  hsnCode    String?
+
+  @@index([shopId])
+  @@index([billId])
+}
+
+// ---------------------------------------------------------------------------
+// Payments (sales receipts) and bill payments (purchase payments)
+// ---------------------------------------------------------------------------
+
+model Payment {
+  id            String   @id @default(cuid())
+  shopId        String
+  shop          Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  payeeId       String
+  payee         Account  @relation(fields: [payeeId], references: [id], onDelete: Restrict)
+  amount        Decimal  @default(0) @db.Decimal(18, 2)
+  payMethod     Int      @default(0)
+  retainer      Boolean  @default(false)
+  retainerAmount Decimal @default(0) @db.Decimal(18, 2)
+  memo          String?
+  paymentDate   DateTime @default(now())
+  receiptNo     String?
+  updatedAt     DateTime @updatedAt
+
+  details PaymentDetail[]
+
+  @@index([shopId])
+  @@index([payeeId])
+}
+
+model PaymentDetail {
+  id             String  @id @default(cuid())
+  shopId         String
+  shop           Shop    @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  paymentId      String
+  payment        Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  invoiceId      String?
+  invoice        Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  invoiceNumber  Int?
+  amountPaid     Decimal @default(0) @db.Decimal(18, 2)
+  invoiceBalance Decimal @default(0) @db.Decimal(18, 2)
+
+  @@index([shopId])
+  @@index([paymentId])
+}
+
+model BillPayment {
+  id            String   @id @default(cuid())
+  shopId        String
+  shop          Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  payeeId       String
+  payee         Account  @relation(fields: [payeeId], references: [id], onDelete: Restrict)
+  amount        Decimal  @default(0) @db.Decimal(18, 2)
+  payMethod     Int      @default(0)
+  credit        Boolean  @default(false)
+  creditAmount  Decimal  @default(0) @db.Decimal(18, 2)
+  memo          String?
+  paymentDate   DateTime @default(now())
+  receiptNo     String?
+  updatedAt     DateTime @updatedAt
+
+  details BillPaymentDetail[]
+
+  @@index([shopId])
+  @@index([payeeId])
+}
+
+model BillPaymentDetail {
+  id           String      @id @default(cuid())
+  shopId       String
+  shop         Shop        @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  billPaymentId String
+  billPayment  BillPayment @relation(fields: [billPaymentId], references: [id], onDelete: Cascade)
+  billId       String?
+  bill         Bill?       @relation(fields: [billId], references: [id], onDelete: SetNull)
+  billNumber   String?
+  amountPaid   Decimal     @default(0) @db.Decimal(18, 2)
+  billBalance  Decimal     @default(0) @db.Decimal(18, 2)
+
+  @@index([shopId])
+  @@index([billPaymentId])
+}
+
+// ---------------------------------------------------------------------------
+// Credit notes
+// ---------------------------------------------------------------------------
+
+model CustomerCreditNote {
+  id             String   @id @default(cuid())
+  shopId         String
+  shop           Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  creditNoteNumber Int
+  accountId      String
+  account        Account  @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  totalAmount    Decimal  @default(0) @db.Decimal(18, 2)
+  discountAmount Decimal  @default(0) @db.Decimal(18, 2)
+  vatAmount      Decimal  @default(0) @db.Decimal(18, 2)
+  invoiceAmount  Decimal  @default(0) @db.Decimal(18, 2)
+  balance        Decimal  @default(0) @db.Decimal(18, 2)
+  paid           Boolean  @default(false)
+  noteDate       DateTime @default(now())
+  client         String?
+  memo           String?
+  updatedAt      DateTime @updatedAt
+
+  details CustomerCreditNoteDetail[]
+
+  @@unique([shopId, creditNoteNumber])
+  @@index([shopId])
+  @@index([accountId])
+}
+
+model CustomerCreditNoteDetail {
+  id           String             @id @default(cuid())
+  shopId       String
+  shop         Shop               @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  noteId       String
+  note         CustomerCreditNote @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  itemName     String?
+  pack         String?
+  qty          Decimal  @default(0) @db.Decimal(18, 3)
+  totalUnits   Int?
+  batch        String?
+  mrp          Decimal? @db.Decimal(18, 2)
+  expDate      DateTime?
+  discount     Decimal? @db.Decimal(9, 4)
+  vat          Decimal? @db.Decimal(9, 4)
+  amount       Decimal  @default(0) @db.Decimal(18, 2)
+
+  @@index([shopId])
+  @@index([noteId])
+}
+
+model DistributorCreditNote {
+  id             String   @id @default(cuid())
+  shopId         String
+  shop           Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  creditNoteNumber String
+  accountId      String
+  account        Account  @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  totalAmount    Decimal  @default(0) @db.Decimal(18, 2)
+  discountAmount Decimal  @default(0) @db.Decimal(18, 2)
+  vatAmount      Decimal  @default(0) @db.Decimal(18, 2)
+  billAmount     Decimal  @default(0) @db.Decimal(18, 2)
+  balance        Decimal  @default(0) @db.Decimal(18, 2)
+  paid           Boolean  @default(false)
+  noteDate       DateTime @default(now())
+  memo           String?
+  updatedAt      DateTime @updatedAt
+
+  details DistributorCreditNoteDetail[]
+
+  @@unique([shopId, creditNoteNumber])
+  @@index([shopId])
+  @@index([accountId])
+}
+
+model DistributorCreditNoteDetail {
+  id         String                @id @default(cuid())
+  shopId     String
+  shop       Shop                  @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  noteId     String
+  note       DistributorCreditNote @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  itemName   String?
+  pack       String?
+  qty        Decimal  @default(0) @db.Decimal(18, 3)
+  totalUnits Int?
+  batch      String?
+  mrp        Decimal? @db.Decimal(18, 2)
+  expDate    DateTime?
+  rate       Decimal? @db.Decimal(18, 2)
+  discount   Decimal? @db.Decimal(9, 4)
+  vat        Decimal? @db.Decimal(9, 4)
+  amount     Decimal  @default(0) @db.Decimal(18, 2)
+  free       Int?
+
+  @@index([shopId])
+  @@index([noteId])
+}
+
+// ---------------------------------------------------------------------------
+// Per-entity item controls
+// ---------------------------------------------------------------------------
+
+model CustomerItemControl {
+  id        String   @id @default(cuid())
+  shopId    String
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  itemName  String?
+  createdAt DateTime @default(now())
+
+  @@index([shopId])
+  @@index([accountId])
+}
+
+model DistributorItemControl {
+  id        String   @id @default(cuid())
+  shopId    String
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  itemName  String?
+  createdAt DateTime @default(now())
+
+  @@index([shopId])
+  @@index([accountId])
+}
+
+// ---------------------------------------------------------------------------
+// Expenses
+// ---------------------------------------------------------------------------
+
+model ExpenseCode {
+  id          String   @id @default(cuid())
+  shopId      String
+  shop        Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  expense     String
+  description String?
+  rate        Decimal? @db.Decimal(18, 2)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([shopId, expense])
+  @@index([shopId])
+}
+
+model ExpenseLog {
+  id          String   @id @default(cuid())
+  shopId      String
+  shop        Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  expense     String
+  description String?
+  entryDate   DateTime @default(now())
+  discount    Decimal? @db.Decimal(9, 4)
+  markup      Decimal? @db.Decimal(9, 4)
+  rate        Decimal? @db.Decimal(18, 2)
+  qty         Decimal? @db.Decimal(18, 3)
+  amount      Decimal  @default(0) @db.Decimal(18, 2)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([shopId])
+}
+
+// ---------------------------------------------------------------------------
+// Saved filters / global settings / labels / lists
+// ---------------------------------------------------------------------------
+
+model Filter {
+  id            String   @id @default(cuid())
+  shopId        String
+  shop          Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  screenCode    String
+  screen        String?
+  filterTypeId  String?
+  showByEntity  Boolean  @default(false)
+  showByDate    Boolean  @default(false)
+  toEntity      String?
+  fromEntity    String?
+  status        Boolean  @default(true)
+  updatedAt     DateTime @updatedAt
+
+  @@index([shopId])
+}
+
+model FilterType {
+  id           String   @id @default(cuid())
+  shopId       String
+  shop         Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  code         String
+  name         String?
+  fromDate     String?
+  toDate       String?
+  updatedAt    DateTime @updatedAt
+
+  @@unique([shopId, code])
+  @@index([shopId])
+}
+
+model GlobalSetting {
+  id          String   @id @default(cuid())
+  shopId      String
+  shop        Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  paramName   String
+  paramValue  String?
+  tabName     String?
+  updatedAt   DateTime @updatedAt
+
+  @@unique([shopId, paramName])
+  @@index([shopId])
+}
+
+/// Legacy `CutomLabels` (typo preserved in source) — renameable UI labels.
+model CustomLabel {
+  id         String   @id @default(cuid())
+  shopId     String
+  shop       Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  labelKey   String
+  labelValue String?
+
+  @@unique([shopId, labelKey])
+  @@index([shopId])
+}
+
+model CustomList {
+  id       String  @id @default(cuid())
+  shopId   String
+  shop     Shop    @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  listName String
+  value    String?
+
+  @@index([shopId])
+}
+
+// ---------------------------------------------------------------------------
+// Store reconciliation, quick (one-off) documents, version
+// ---------------------------------------------------------------------------
+
+model StoreReconciliation {
+  id         String    @id @default(cuid())
+  shopId     String
+  shop       Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  isUp       Boolean   @default(false)
+  itemName   String?
+  qty        Decimal?  @db.Decimal(18, 3)
+  totalUnits Decimal?  @db.Decimal(18, 3)
+  batch      String?
+  mrp        Decimal?  @db.Decimal(18, 2)
+  expDate    DateTime?
+  rate       Decimal?  @db.Decimal(18, 2)
+  discount   Decimal?  @db.Decimal(9, 4)
+  vat        Decimal?  @db.Decimal(9, 4)
+  amount     Decimal?  @db.Decimal(18, 2)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([shopId])
+}
+
+model QuickBill {
+  id              String   @id @default(cuid())
+  shopId          String
+  shop            Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  billNumber      String?
+  distributorName String?
+  address         String?
+  phone           String?
+  email           String?
+  updatedAt       DateTime @updatedAt
+
+  @@index([shopId])
+}
+
+model QuickInvoice {
+  id           String   @id @default(cuid())
+  shopId       String
+  shop         Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  invoiceNumber Int?
+  customerName String?
+  address      String?
+  phone        String?
+  email        String?
+  updatedAt    DateTime @updatedAt
+
+  @@index([shopId])
+}
+
+model QuickCustomerNote {
+  id            String   @id @default(cuid())
+  shopId        String
+  shop          Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  noteNumber    Int?
+  customerName  String?
+  address       String?
+  phone         String?
+  updatedAt     DateTime @updatedAt
+
+  @@index([shopId])
+}
+
+model QuickDistributorNote {
+  id              String   @id @default(cuid())
+  shopId          String
+  shop            Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  noteNumber      String?
+  distributorName String?
+  address         String?
+  phone           String?
+  updatedAt       DateTime @updatedAt
+
+  @@index([shopId])
+}
+
+/// Legacy `Version` — global app/build metadata, not tenant scoped.
+model AppVersion {
+  id      String  @id @default(cuid())
+  name    String?
+  version String?
+  year    String?
+  key     String?
+}
