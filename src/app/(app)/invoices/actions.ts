@@ -38,6 +38,7 @@ export async function saveInvoice(
     client: field(formData, "client"),
     amountPaid: field(formData, "amountPaid") || "0",
     receiptNo: field(formData, "receiptNo"),
+    useCredit: field(formData, "useCredit") === "on",
   });
 
   let rawLines: unknown = [];
@@ -79,6 +80,7 @@ export async function saveInvoice(
     lines: lines.data,
     amountPaid: input.amountPaid,
     receiptNo: input.receiptNo,
+    useCredit: input.useCredit,
   });
 
   if (!result.ok) {

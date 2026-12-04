@@ -50,9 +50,11 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export function AccountForm({
   account,
   groups,
+  nextCodes,
 }: {
   account: AccountDefaults | null;
   groups: GroupOption[];
+  nextCodes: { customer: string; distributor: string };
 }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     saveAccount,
@@ -100,12 +102,19 @@ export function AccountForm({
       <Section title="Identity">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Code" htmlFor="code" error={state.errors?.code}>
-            <Input
-              id="code"
-              name="code"
-              defaultValue={account?.code ?? ""}
-              placeholder={type === "CUSTOMER" ? "C-0001" : "D-0001"}
-            />
+            {account ? (
+              <Input
+                id="code"
+                name="code"
+                defaultValue={account.code}
+                className="uppercase"
+              />
+            ) : (
+              <p id="code" className="flex h-10 items-center rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 text-sm font-medium text-slate-700">
+                {type === "CUSTOMER" ? nextCodes.customer : nextCodes.distributor}
+                <span className="ml-2 text-xs font-normal text-slate-400">Auto-generated</span>
+              </p>
+            )}
           </Field>
 
           <Field label="Salutation" htmlFor="salutation" error={state.errors?.salutation}>

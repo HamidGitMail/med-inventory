@@ -112,6 +112,20 @@ export async function savePayment(
     if (result.code === "bad_type") {
       return { status: "error", message: "Choose a valid payment method." };
     }
+    if (result.code === "insufficient_credit") {
+      return {
+        status: "error",
+        message: "Not enough retainer or credit is available for this amount.",
+        errors: { amount: ["Exceeds the available retainer or credit."] },
+      };
+    }
+    if (result.code === "allocation_required") {
+      return {
+        status: "error",
+        message: "Select the documents to apply the retainer or credit to.",
+        errors: { allocations: ["Apply an amount to at least one document."] },
+      };
+    }
     return { status: "error", message: "The payment could not be saved." };
   }
 
@@ -154,7 +168,9 @@ export async function deletePayment(kind: PaymentKind, id: string) {
       `/payments?kind=${kind}&error=${encodeURIComponent(
         result.code === "not_found"
           ? "That payment no longer exists."
-          : "The payment could not be deleted."
+          : result.code === "credit_used"
+            ? "This payment's retainer or credit has already been used, so it cannot be deleted."
+            : "The payment could not be deleted."
       )}`
     );
   }

@@ -5,6 +5,8 @@ const prisma = new PrismaClient();
 
 const DEMO_LOGIN = "admin";
 const DEMO_PASSWORD = "admin123";
+const SUPER_LOGIN = "superadmin";
+const SUPER_PASSWORD = "superadmin123";
 
 async function main() {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
@@ -37,6 +39,18 @@ async function main() {
       passwordHash,
       displayName: "Shop Owner",
       role: "OWNER",
+    },
+  });
+
+  await prisma.user.upsert({
+    where: { loginName: SUPER_LOGIN },
+    update: { shopId: shop.id, passwordHash: await bcrypt.hash(SUPER_PASSWORD, 10), role: "SUPER_ADMIN" },
+    create: {
+      shopId: shop.id,
+      loginName: SUPER_LOGIN,
+      passwordHash: await bcrypt.hash(SUPER_PASSWORD, 10),
+      displayName: "Super Admin",
+      role: "SUPER_ADMIN",
     },
   });
 
@@ -116,7 +130,7 @@ async function main() {
   }
 
   console.log(
-    `Seeded shop "${shop.name}" with ${items.length} items. Login: ${DEMO_LOGIN} / ${DEMO_PASSWORD}`
+    `Seeded shop "${shop.name}" with ${items.length} items. Login: ${DEMO_LOGIN} / ${DEMO_PASSWORD}. Super admin: ${SUPER_LOGIN} / ${SUPER_PASSWORD}`
   );
 }
 

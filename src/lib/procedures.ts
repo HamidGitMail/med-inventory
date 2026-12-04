@@ -26,7 +26,12 @@ export type WriteCode =
   | "duplicate_number"
   | "amount_required"
   | "over_allocated"
-  | "bad_document" | "password_required";
+  | "bad_document"
+  | "password_required"
+  | "insufficient_credit"
+  | "allocation_required"
+  | "has_payments"
+  | "credit_used";
 
 export type WriteResult = {
   ok: boolean;
@@ -275,6 +280,12 @@ export async function getAccount(shopId: string, id: string) {
   return rows[0] ?? null;
 }
 
+export async function nextAccountCodes(shopId: string) {
+  const rows = await prisma.$queryRaw<{ customer: string; distributor: string }[]>(
+    Prisma.sql`select hb_account_next_code(${shopId}::text, true) as customer, hb_account_next_code(${shopId}::text, false) as distributor`
+  );
+  return rows[0] ?? { customer: "C-1000", distributor: "D-1000" };
+}
 export async function saveAccount(input: {
   shopId: string;
   id?: string | null;
@@ -415,13 +426,14 @@ export async function saveInvoice(input: {
   lines: InvoiceLineInput[];
   amountPaid: number;
   receiptNo: string;
+  useCredit?: boolean;
 }) {
   return write(Prisma.sql`
     select hb_invoice_save(
       ${input.shopId}::text, ${text(input.id)}::text, ${input.accountId}::text,
       ${input.invoiceType}::int, ${input.invoiceDate}::timestamp,
       ${input.memo}::text, ${input.client}::text, ${JSON.stringify(input.lines)}::jsonb,
-      ${input.amountPaid}::numeric, ${text(input.receiptNo)}::text
+      ${input.amountPaid}::numeric, ${text(input.receiptNo)}::text, ${input.useCredit ?? false}::boolean
     ) as result
   `);
 }
@@ -513,13 +525,14 @@ export async function saveBill(input: {
   lines: BillLineInput[];
   amountPaid: number;
   receiptNo: string;
+  useCredit?: boolean;
 }) {
   return write(Prisma.sql`
     select hb_bill_save(
       ${input.shopId}::text, ${text(input.id)}::text, ${input.accountId}::text,
       ${input.billNumber}::text, ${input.billType}::int, ${input.billDate}::timestamp,
       ${input.memo}::text, ${input.client}::text, ${JSON.stringify(input.lines)}::jsonb,
-      ${input.amountPaid}::numeric, ${text(input.receiptNo)}::text
+      ${input.amountPaid}::numeric, ${text(input.receiptNo)}::text, ${input.useCredit ?? false}::boolean
     ) as result
   `);
 }
@@ -569,6 +582,39 @@ export type PaymentDetailRow = {
 };
 
 export type PaymentAllocation = { docId: string; amount: number };
+
+export type AccountBalancesRow = {
+  account_id: string;
+  is_customer: boolean;
+  balance: unknown;
+  retainer_available: unknown;
+  credit_available: unknown;
+};
+
+export type AccountStatementRow = {
+  entry_kind: "document" | "payment";
+  entry_id: string;
+  entry_date: Date;
+  reference: string;
+  amount: unknown;
+  doc_balance: unknown;
+  paid: boolean | null;
+  pay_method: number | null;
+  unused: unknown;
+};
+
+export async function getAccountBalances(shopId: string, accountId: string) {
+  const rows = await prisma.$queryRaw<AccountBalancesRow[]>(
+    Prisma.sql`select * from hb_account_balances(${shopId}::text, ${accountId}::text)`
+  );
+  return rows[0] ?? null;
+}
+
+export async function getAccountStatement(shopId: string, accountId: string) {
+  return prisma.$queryRaw<AccountStatementRow[]>(
+    Prisma.sql`select * from hb_account_statement(${shopId}::text, ${accountId}::text)`
+  );
+}
 
 export async function listPayments(
   shopId: string,
@@ -715,6 +761,22 @@ export async function saveUser(input: { shopId: string; id?: string | null; logi
 export async function deleteUser(shopId: string, id: string) {
   return write(Prisma.sql`select hb_user_delete(${shopId}::text, ${id}::text) as result`);
 }
+
+export type ShopListRow = { id: string; name: string; city: string | null; phone: string | null; created_at: Date; user_count: number };
+export type SuperAdminRow = { id: string; login_name: string; display_name: string | null; is_active: boolean; created_at: Date };
+
+export async function listShops() {
+  return prisma.$queryRaw<ShopListRow[]>(Prisma.sql`select * from hb_shops_list()`);
+}
+export async function createShop(input: { name: string; city: string; phone: string; ownerLogin: string; ownerDisplayName: string; ownerPasswordHash: string }) {
+  return write(Prisma.sql`select hb_shop_create(${input.name}::text, ${text(input.city)}::text, ${text(input.phone)}::text, ${input.ownerLogin}::text, ${input.ownerDisplayName}::text, ${input.ownerPasswordHash}::text) as result`);
+}
+export async function listSuperAdmins() {
+  return prisma.$queryRaw<SuperAdminRow[]>(Prisma.sql`select * from hb_super_admins_list()`);
+}
+export async function createSuperAdmin(input: { shopId: string; loginName: string; displayName: string; passwordHash: string }) {
+  return write(Prisma.sql`select hb_super_admin_create(${input.shopId}::text, ${input.loginName}::text, ${input.displayName}::text, ${input.passwordHash}::text) as result`);
+}
 export async function getReports(shopId: string) {
   const [sales, purchases, payments, expenses] = await Promise.all([
     prisma.$queryRaw<SalesReportRow[]>(Prisma.sql`select * from hb_report_sales(${shopId}::text)`),
@@ -742,6 +804,23 @@ export type ReconciliationRow = {
 export async function listStock(shopId: string, search = "") {
   return prisma.$queryRaw<StockRow[]>(Prisma.sql`select * from hb_stock_list(${shopId}::text, ${search}::text)`);
 }
+export type ItemHistoryRow = {
+  move_date: Date;
+  move_type: "Purchase" | "Sale";
+  reference: string;
+  party: string;
+  qty: unknown;
+  units: number | null;
+  batch: string | null;
+  amount: unknown;
+};
+
+export async function getItemHistory(shopId: string, itemName: string) {
+  return prisma.$queryRaw<ItemHistoryRow[]>(
+    Prisma.sql`select * from hb_item_history(${shopId}::text, ${itemName}::text)`
+  );
+}
+
 export async function reconcileStock(input: { shopId: string; itemId: string; batch: string; newQty: number; newUnits: number }) {
   return write(Prisma.sql`select hb_stock_reconcile(${input.shopId}::text, ${input.itemId}::text, ${text(input.batch)}::text, ${input.newQty}::numeric, ${input.newUnits}::int) as result`);
 }

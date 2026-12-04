@@ -360,6 +360,14 @@ export function InvoiceForm({
               onChange={(event) => setAmountPaid(event.currentTarget.value)}
             />
           </Field>
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              name="useCredit"
+              className="size-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+            />
+            Use customer retainer instead of cash (amount above is taken from the retainer)
+          </label>
           <Field label="Receipt no." htmlFor="receiptNo">
             <Input id="receiptNo" name="receiptNo" placeholder="If money received" />
           </Field>

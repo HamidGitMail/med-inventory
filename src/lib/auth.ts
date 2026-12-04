@@ -39,6 +39,12 @@ export async function requireSession(): Promise<SessionPayload> {
   return session;
 }
 
+export async function requireSuperAdmin(): Promise<SessionPayload> {
+  const session = await requireSession();
+  if (session.role !== "SUPER_ADMIN") redirect("/dashboard");
+  return session;
+}
+
 export async function destroySession() {
   const store = await cookies();
   store.delete(SESSION_COOKIE);

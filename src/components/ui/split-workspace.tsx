@@ -1,6 +1,7 @@
 "use client";
 
-import { Children, useState } from "react";
+import { Children, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Columns2, Maximize2, Table2 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -26,7 +27,12 @@ export function SplitWorkspace({
   gridClassName?: string;
 }) {
   const [mode, setMode] = useState<Mode>("split");
+  const edit = useSearchParams().get("edit");
   const [list, form] = Children.toArray(children);
+
+  useEffect(() => {
+    if (edit) setMode("split");
+  }, [edit]);
 
   return (
     <div>

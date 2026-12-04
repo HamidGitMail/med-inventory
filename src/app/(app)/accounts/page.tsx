@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Pencil, Plus, Search, Trash2, Users } from "lucide-react";
+import { FileText, Pencil, Plus, Search, Trash2, Users } from "lucide-react";
 
 import { Badge, domainTone } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
@@ -13,11 +13,14 @@ import { requireSession } from "@/lib/auth";
 import {
   accountCounts,
   getAccount,
+  getAccountBalances,
+  getAccountStatement,
   listAccounts,
   listGroups,
+  nextAccountCodes,
 } from "@/lib/procedures";
-import { formatDate } from "@/lib/utils";
-import type { AccountType } from "@/lib/validation";
+import { formatDate, formatMoney } from "@/lib/utils";
+import { paymentMethodLabel, type AccountType } from "@/lib/validation";
 
 import { AccountForm, type AccountDefaults } from "./account-form";
 import { deleteAccount } from "./actions";
@@ -41,6 +44,7 @@ export default async function AccountsPage({
     kind?: string;
     q?: string;
     edit?: string;
+    statement?: string;
     flash?: string;
     error?: string;
   }>;
@@ -50,18 +54,24 @@ export default async function AccountsPage({
     kind = "all",
     q = "",
     edit,
+    statement,
     flash,
     error,
   } = await searchParams;
 
   const activeTab = tabs.some((tab) => tab.key === kind) ? kind : "all";
 
-  const [accountRows, counts, groups, editingAccount] = await Promise.all([
-    listAccounts(session.shopId, activeTab, q),
-    accountCounts(session.shopId),
-    listGroups(session.shopId),
-    edit ? getAccount(session.shopId, edit) : Promise.resolve(null),
-  ]);
+  const [accountRows, counts, groups, nextCodes, editingAccount, statementAccount, statementBalances, statementRows] =
+    await Promise.all([
+      listAccounts(session.shopId, activeTab, q),
+      accountCounts(session.shopId),
+      listGroups(session.shopId),
+      nextAccountCodes(session.shopId),
+      edit ? getAccount(session.shopId, edit) : Promise.resolve(null),
+      statement ? getAccount(session.shopId, statement) : Promise.resolve(null),
+      statement ? getAccountBalances(session.shopId, statement) : Promise.resolve(null),
+      statement ? getAccountStatement(session.shopId, statement) : Promise.resolve([]),
+    ]);
 
   const accounts = accountRows.map((row) => ({
     id: row.id,
@@ -274,6 +284,13 @@ export default async function AccountsPage({
                         <td className="px-5 py-3">
                           <div className="flex items-center justify-end gap-1">
                             <Link
+                              href={`/accounts?statement=${account.id}`}
+                              className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                              aria-label={`Statement for ${accountDisplayName(account)}`}
+                            >
+                              <FileText size={15} />
+                            </Link>
+                            <Link
                               href={`/accounts?edit=${account.id}`}
                               className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                               aria-label={`Edit ${accountDisplayName(account)}`}
@@ -299,12 +316,108 @@ export default async function AccountsPage({
           )}
         </Card>
 
+        {statementAccount && statementBalances ? (
+          <Card>
+            <CardHeader className="flex items-center justify-between gap-3">
+              <CardTitle>
+                Statement · {accountDisplayName({
+                  salutation: statementAccount.salutation,
+                  firstName: statementAccount.first_name,
+                  middleName: statementAccount.middle_name,
+                  lastName: statementAccount.last_name,
+                  parent: statementAccount.parent,
+                })}
+              </CardTitle>
+              <Link href="/accounts" className="text-xs font-medium text-slate-500 hover:text-slate-900">
+                Close
+              </Link>
+            </CardHeader>
+            <CardBody className="space-y-4">
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="rounded-lg border border-slate-200 px-3 py-2">
+                  <div className="text-xs uppercase tracking-wider text-slate-500">
+                    {statementBalances.is_customer ? "Receivable" : "Payable"}
+                  </div>
+                  <div className="font-semibold text-slate-900">{formatMoney(Number(statementBalances.balance))}</div>
+                </div>
+                <div className="rounded-lg border border-slate-200 px-3 py-2">
+                  <div className="text-xs uppercase tracking-wider text-slate-500">
+                    {statementBalances.is_customer ? "Retainer" : "Credit"} available
+                  </div>
+                  <div className="font-semibold text-slate-900">
+                    {formatMoney(Number(
+                      statementBalances.is_customer
+                        ? statementBalances.retainer_available
+                        : statementBalances.credit_available
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {statementRows.length === 0 ? (
+                <p className="text-sm text-slate-500">No documents or payments for this account yet.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wider text-slate-500">
+                        <th className="py-2 pr-3 font-semibold">Date</th>
+                        <th className="py-2 pr-3 font-semibold">Entry</th>
+                        <th className="py-2 pr-3 text-right font-semibold">Amount</th>
+                        <th className="py-2 text-right font-semibold">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {statementRows.map((row) => (
+                        <tr key={`${row.entry_kind}-${row.entry_id}`}>
+                          <td className="whitespace-nowrap py-2 pr-3 text-slate-600">{formatDate(row.entry_date)}</td>
+                          <td className="py-2 pr-3">
+                            {row.entry_kind === "document" ? (
+                              <span className="font-medium text-slate-800">
+                                {statementBalances.is_customer ? "Invoice" : "Bill"} #{row.reference}
+                              </span>
+                            ) : (
+                              <span className="font-medium text-slate-800">
+                                {statementBalances.is_customer ? "Receipt" : "Payment"}
+                                {row.reference ? ` · ${row.reference}` : ""}
+                              </span>
+                            )}
+                            <div className="text-xs text-slate-500">
+                              {row.entry_kind === "payment"
+                                ? paymentMethodLabel[Number(row.pay_method)] ?? ""
+                                : ""}
+                            </div>
+                          </td>
+                          <td className="whitespace-nowrap py-2 pr-3 text-right font-medium text-slate-800">
+                            {formatMoney(Number(row.amount))}
+                          </td>
+                          <td className="py-2 text-right text-xs text-slate-600">
+                            {row.entry_kind === "document" ? (
+                              <>
+                                {row.paid ? "Paid" : `Open ${formatMoney(Number(row.doc_balance))}`}
+                              </>
+                            ) : Number(row.unused) > 0 ? (
+                              `Unused ${formatMoney(Number(row.unused))}`
+                            ) : (
+                              ""
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardBody>
+          </Card>
+        ) : null}
+
         <Card className="h-fit">
           <CardHeader>
             <CardTitle>{editing ? "Edit account" : "New account"}</CardTitle>
           </CardHeader>
           <CardBody>
-            <AccountForm key={editing?.id ?? "new"} account={editing} groups={accountGroups} />
+            <AccountForm key={editing?.id ?? "new"} account={editing} groups={accountGroups} nextCodes={nextCodes} />
           </CardBody>
         </Card>
       </SplitWorkspace>

@@ -127,7 +127,7 @@ is the only module that calls them; pages and server actions never write SQL.
 ### Accounts (ported rules)
 
 - Requirements match the old form: code, first name and last name. A blank code is generated
-  as `C-0001` / `D-0001` per shop and type.
+  as `C-1000` / `D-1000` per shop and type (always uppercase).
 - A blank group falls back to `ALL CUSTOMERS` / `ALL DISTRIBUTORS`, exactly like the desktop app.
   A group from the wrong domain is ignored rather than trusted.
 - One `Address` (polymorphic, `entityType` 1 = customer, 2 = distributor) and one

@@ -288,7 +288,7 @@ export function BillForm({
                   <td className="px-2 py-2">
                     <Input
                       value={line.batch}
-                      onChange={(event) => updateRow(index, { batch: event.currentTarget.value })} onInput={(event) => updateRow(index, { batch: event.currentTarget.value })}
+                      onChange={(event) => updateRow(index, { batch: event.currentTarget.value.toUpperCase() })} onInput={(event) => updateRow(index, { batch: event.currentTarget.value.toUpperCase() })}
                       placeholder="Batch"
                       className="w-24"
                       aria-label={`Batch, line ${index + 1}`}
@@ -439,6 +439,14 @@ export function BillForm({
               onChange={(event) => setAmountPaid(event.currentTarget.value)}
             />
           </Field>
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              name="useCredit"
+              className="size-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+            />
+            Use distributor credit instead of cash (amount above is taken from the credit)
+          </label>
           <Field label="Receipt no." htmlFor="receiptNo">
             <Input id="receiptNo" name="receiptNo" placeholder="If money paid" />
           </Field>

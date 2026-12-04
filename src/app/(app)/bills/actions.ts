@@ -39,6 +39,7 @@ export async function saveBill(
     client: field(formData, "client"),
     amountPaid: field(formData, "amountPaid") || "0",
     receiptNo: field(formData, "receiptNo"),
+    useCredit: field(formData, "useCredit") === "on",
   });
 
   let rawLines: unknown = [];
@@ -81,6 +82,7 @@ export async function saveBill(
     lines: lines.data,
     amountPaid: input.amountPaid,
     receiptNo: input.receiptNo,
+    useCredit: input.useCredit,
   });
 
   if (!result.ok) {
@@ -119,6 +121,12 @@ export async function saveBill(
         errors: { billType: ["Choose a valid bill type."] },
       };
     }
+    if (result.code === "has_payments") {
+      return {
+        status: "error",
+        message: "This bill has payments attached. Delete its payments before editing it.",
+      };
+    }
     if (result.code === "not_found") {
       return { status: "error", message: "That bill no longer exists." };
     }
@@ -145,7 +153,9 @@ export async function deleteBill(id: string) {
       `/bills?error=${encodeURIComponent(
         result.code === "not_found"
           ? "That bill no longer exists."
-          : "The bill could not be deleted."
+          : result.code === "has_payments"
+            ? "This bill has payments attached. Delete its payments first."
+            : "The bill could not be deleted."
       )}`
     );
   }

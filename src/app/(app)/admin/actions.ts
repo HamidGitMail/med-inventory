@@ -1,0 +1,56 @@
+"use server";
+import { hash } from "bcryptjs";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+import { createSession, requireSuperAdmin } from "@/lib/auth";
+import { createShop as createShopProc, createSuperAdmin as createSuperAdminProc, getShop } from "@/lib/procedures";
+import { field } from "@/lib/validation";
+
+const errorMessages: Record<string, string> = {
+  name_required: "Shop name, owner login name and password are required",
+  duplicate_name: "That login name is already used",
+  password_required: "Password is required",
+};
+
+export async function openShop(shopId: string) {
+  const session = await requireSuperAdmin();
+  const shop = await getShop(shopId);
+  if (!shop) redirect(`/admin?error=${encodeURIComponent("Shop not found")}`);
+  await createSession({ ...session, shopId: shop.id });
+  redirect("/dashboard");
+}
+
+export async function createShop(formData: FormData) {
+  await requireSuperAdmin();
+  const password = field(formData, "ownerPassword");
+  const result = await createShopProc({
+    name: field(formData, "name"),
+    city: field(formData, "city"),
+    phone: field(formData, "phone"),
+    ownerLogin: field(formData, "ownerLoginName"),
+    ownerDisplayName: field(formData, "ownerDisplayName"),
+    ownerPasswordHash: password ? await hash(password, 12) : "",
+  });
+  revalidatePath("/admin");
+  if (!result.ok) {
+    redirect(`/admin?error=${encodeURIComponent(errorMessages[result.code ?? ""] ?? "Shop could not be created")}`);
+  }
+  redirect(`/admin?flash=${encodeURIComponent("Shop created")}`);
+}
+
+export async function createSuperAdmin(formData: FormData) {
+  const session = await requireSuperAdmin();
+  const password = field(formData, "password");
+  const result = await createSuperAdminProc({
+    shopId: session.shopId,
+    loginName: field(formData, "loginName"),
+    displayName: field(formData, "displayName"),
+    passwordHash: password ? await hash(password, 12) : "",
+  });
+  revalidatePath("/admin");
+  if (!result.ok) {
+    redirect(`/admin?error=${encodeURIComponent(errorMessages[result.code ?? ""] ?? "Super admin could not be added")}`);
+  }
+  redirect(`/admin?flash=${encodeURIComponent("Super admin added")}`);
+}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Boxes,
+  Building2,
   FileText,
   FolderTree,
   LayoutDashboard,
@@ -125,7 +126,11 @@ export function AppNav({
   role: string;
 }) {
   const pathname = usePathname();
-  const allItems = sections.flatMap((section) => section.items);
+  const navSections =
+    role === "SUPER_ADMIN"
+      ? [...sections, { title: "Platform", items: [{ href: "/admin", label: "Shops", icon: Building2 }] }]
+      : sections;
+  const allItems = navSections.flatMap((section) => section.items);
 
   return (
     <>
@@ -145,7 +150,7 @@ export function AppNav({
         </div>
 
         <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
-          {sections.map((section) => (
+          {navSections.map((section) => (
             <div key={section.title}>
               <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 {section.title}

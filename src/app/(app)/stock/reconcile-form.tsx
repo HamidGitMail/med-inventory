@@ -15,7 +15,7 @@ export function ReconcileForm({ items }: { items: { id: string; name: string }[]
           {items.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </Select>
       </Field>
-      <Field label="Batch" htmlFor="batch" error={state.errors?.batch}><Input id="batch" name="batch" placeholder="Optional batch" /></Field>
+      <Field label="Batch" htmlFor="batch" error={state.errors?.batch}><Input id="batch" name="batch" placeholder="Optional batch" className="uppercase" /></Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="New qty" htmlFor="newQty" error={state.errors?.newQty}><Input id="newQty" name="newQty" type="number" step="0.001" min="0" defaultValue="0" required /></Field>
         <Field label="New units" htmlFor="newUnits" error={state.errors?.newUnits}><Input id="newUnits" name="newUnits" type="number" step="1" min="0" defaultValue="0" /></Field>

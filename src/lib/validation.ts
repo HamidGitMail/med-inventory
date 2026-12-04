@@ -140,7 +140,16 @@ export const invoiceSchema = z.object({
     .number()
     .min(0, "Amount received cannot be negative.")
     .default(0),
+  useCredit: z.boolean().default(false),
   receiptNo: z.string().trim().max(50, "Receipt number is too long.").default(""),
+}).superRefine((value, ctx) => {
+  if (value.invoiceType === 2 && !value.client) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["client"],
+      message: "Quick invoice needs the customer name.",
+    });
+  }
 });
 
 export type InvoiceInput = z.infer<typeof invoiceSchema>;
@@ -154,7 +163,7 @@ export const invoiceLineSchema = z.object({
   pack: z.string().trim().max(100, "Pack is too long.").default(""),
   qty: z.coerce.number().positive("Quantity must be more than zero."),
   totalUnits: z.number().int().nullable().default(null),
-  batch: z.string().trim().max(100, "Batch is too long.").default(""),
+  batch: z.string().trim().max(100, "Batch is too long.").default("").transform((value) => value.toUpperCase()),
   mrp: z.number().nullable().default(null),
   expDate: z.string().trim().nullable().default(null),
   rate: z.coerce.number().min(0, "Rate cannot be negative.").default(0),
@@ -209,7 +218,16 @@ export const billSchema = z.object({
     .number()
     .min(0, "Amount paid cannot be negative.")
     .default(0),
+  useCredit: z.boolean().default(false),
   receiptNo: z.string().trim().max(50, "Receipt number is too long.").default(""),
+}).superRefine((value, ctx) => {
+  if (value.billType === 2 && !value.client) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["client"],
+      message: "Quick bill needs the supplier name.",
+    });
+  }
 });
 
 export type BillInput = z.infer<typeof billSchema>;
@@ -294,7 +312,7 @@ export const expenseLogSchema = z.object({
 
 export const stockReconcileSchema = z.object({
   itemId: z.string().trim().min(1, "Choose an item."),
-  batch: z.string().trim().max(100).default(""),
+  batch: z.string().trim().max(100).default("").transform((value) => value.toUpperCase()),
   newQty: z.coerce.number().min(0, "Quantity cannot be negative."),
   newUnits: z.coerce.number().int().min(0, "Units cannot be negative.").default(0),
 });
