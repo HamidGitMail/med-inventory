@@ -213,8 +213,8 @@ language sql
 stable
 as $$
   select *
-  from hb_payments_list(p_shop_id, p_kind, '')
-  where hb_payments_list.id = p_id;
+  from hb_payments_list(p_shop_id, p_kind, '') x
+  where x.id = p_id;
 $$;
 
 create or replace function hb_payment_details(p_shop_id text, p_kind text, p_id text)
@@ -341,6 +341,15 @@ begin
   end if;
 
   if p_allocations is not null and jsonb_typeof(p_allocations) <> 'array' then
+    return jsonb_build_object('ok', false, 'code', 'bad_document');
+  end if;
+
+  if exists (
+    select 1
+    from jsonb_array_elements(coalesce(p_allocations, '[]'::jsonb)) e
+    group by e ->> 'docId'
+    having count(*) > 1
+  ) then
     return jsonb_build_object('ok', false, 'code', 'bad_document');
   end if;
 

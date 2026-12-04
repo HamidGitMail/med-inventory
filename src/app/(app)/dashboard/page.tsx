@@ -1,10 +1,12 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import {
   ArrowRight,
+  Banknote,
+  FileText,
   FolderTree,
   Package,
   Receipt,
-  Sparkles,
+  Users,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -12,18 +14,18 @@ import { buttonClasses } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireSession } from "@/lib/auth";
 import { getDashboard, listRecentItems } from "@/lib/procedures";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatMoney } from "@/lib/utils";
 
 const roadmap = [
   { label: "Items & groups", done: true },
   { label: "Accounts (customers & distributors)", done: true },
   { label: "Sales invoices & quick invoices", done: true },
   { label: "Purchase bills & quick bills", done: true },
-  { label: "Receive items & stock", done: false },
-  { label: "Payments & bill payments", done: false },
-  { label: "Expenses & store reconciliation", done: false },
-  { label: "Reports (Crystal → PDF/print)", done: false },
-  { label: "Settings, users & licence fields", done: false },
+  { label: "Payments & bill payments", done: true },
+  { label: "Expenses", done: true },
+  { label: "Reports", done: true },
+  { label: "Settings & users", done: true },
+  { label: "Receive items & stock reconciliation", done: true },
 ];
 
 export default async function DashboardPage() {
@@ -37,8 +39,10 @@ export default async function DashboardPage() {
   const stats = [
     { label: "Items", value: summary?.item_count ?? 0, icon: Package },
     { label: "Groups", value: summary?.group_count ?? 0, icon: FolderTree },
-    { label: "Accounts", value: summary?.account_count ?? 0, icon: Sparkles },
-    { label: "Invoices", value: summary?.invoice_count ?? 0, icon: Receipt },
+    { label: "Accounts", value: summary?.account_count ?? 0, icon: Users },
+    { label: "Invoices", value: summary?.invoice_count ?? 0, icon: FileText },
+    { label: "Bills", value: summary?.bill_count ?? 0, icon: Receipt },
+    { label: "Payments", value: summary?.payment_count ?? 0, icon: Banknote },
   ];
 
   return (
@@ -52,7 +56,7 @@ export default async function DashboardPage() {
         </h1>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {stats.map((stat) => {
           const Icon = stat.icon;
           return (
@@ -115,8 +119,7 @@ export default async function DashboardPage() {
                         {item.name}
                       </p>
                       <p className="text-xs text-slate-500">
-                        {item.group_name ?? "Ungrouped"} ·{" "}
-                        {formatDate(item.updated_at)}
+                        {item.group_name ?? "Ungrouped"} · {formatDate(item.updated_at)}
                       </p>
                     </div>
                     <Badge tone="slate">{item.pack ?? "—"}</Badge>
@@ -130,9 +133,12 @@ export default async function DashboardPage() {
         <Card>
           <CardHeader className="flex items-center justify-between">
             <CardTitle>Migration progress</CardTitle>
-            <Badge tone="emerald">Invoices done</Badge>
+            <Badge tone="emerald">Core complete</Badge>
           </CardHeader>
           <CardBody className="space-y-3">
+            <div className="rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+              Expense total recorded: <span className="font-semibold">{formatMoney(summary?.expense_total)}</span>
+            </div>
             {roadmap.map((step) => (
               <div key={step.label} className="flex items-center gap-3">
                 <span
@@ -162,3 +168,4 @@ export default async function DashboardPage() {
     </div>
   );
 }
+

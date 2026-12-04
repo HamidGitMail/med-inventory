@@ -225,3 +225,72 @@ export const billLinesSchema = z
   .min(1, "Add at least one line item.");
 
 export type BillLine = z.infer<typeof billLineSchema>;
+
+// ---------------------------------------------------------------------------
+// Payments
+// ---------------------------------------------------------------------------
+
+export const paymentKinds = ["customer", "distributor"] as const;
+export type PaymentKind = (typeof paymentKinds)[number];
+
+export const paymentMethods = [1, 2, 3, 4, 5, 6, 7] as const;
+
+export const paymentMethodLabel: Record<number, string> = {
+  1: "Cash",
+  2: "Use retainer / credit",
+  3: "Refund retainer / credit",
+  4: "Cheque",
+  5: "Net banking",
+  6: "Debit card",
+  7: "Credit card",
+};
+
+export const paymentSchema = z.object({
+  kind: z.enum(paymentKinds),
+  accountId: z.string().trim().min(1, "Choose an account."),
+  amount: z.coerce.number().positive("Enter the amount received."),
+  payMethod: z.coerce
+    .number()
+    .int()
+    .refine((value) => paymentMethods.includes(value as 1), {
+      message: "Choose a payment method.",
+    }),
+  paymentDate: z.string().trim().min(1, "Choose a payment date."),
+  memo: z.string().trim().max(2000, "Memo is too long.").default(""),
+  receiptNo: z.string().trim().max(50, "Receipt number is too long.").default(""),
+});
+
+export const paymentAllocationSchema = z.object({
+  docId: z.string().trim().min(1),
+  amount: z.coerce.number().min(0.01, "Enter an amount to apply."),
+});
+
+export const paymentAllocationsSchema = z.array(paymentAllocationSchema);
+
+export type PaymentInput = z.infer<typeof paymentSchema>;
+export type PaymentAllocationInput = z.infer<typeof paymentAllocationSchema>;
+
+export const expenseCodeSchema = z.object({
+  id: z.string().trim().optional(),
+  expense: z.string().trim().min(1, "Expense name is required.").max(200),
+  description: z.string().trim().max(2000).default(""),
+  rate: z.coerce.number().min(0).default(0),
+});
+
+export const expenseLogSchema = z.object({
+  id: z.string().trim().optional(),
+  expense: z.string().trim().min(1, "Choose or enter an expense."),
+  description: z.string().trim().max(2000).default(""),
+  entryDate: z.string().trim().min(1, "Choose a date."),
+  discount: z.coerce.number().min(0).default(0),
+  markup: z.coerce.number().min(0).default(0),
+  rate: z.coerce.number().min(0).default(0),
+  qty: z.coerce.number().positive("Quantity must be more than zero.").default(1),
+});
+
+export const stockReconcileSchema = z.object({
+  itemId: z.string().trim().min(1, "Choose an item."),
+  batch: z.string().trim().max(100).default(""),
+  newQty: z.coerce.number().min(0, "Quantity cannot be negative."),
+  newUnits: z.coerce.number().int().min(0, "Units cannot be negative.").default(0),
+});

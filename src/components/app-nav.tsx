@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -47,24 +47,21 @@ const sections: { title: string; items: NavItem[] }[] = [
   },
   {
     title: "Purchases",
-    items: [{ href: "/bills", label: "Bills", icon: Receipt }],
+    items: [{ href: "/bills", label: "Bills", icon: Receipt }, { href: "/stock", label: "Stock", icon: Boxes }],
   },
   {
     title: "Finance",
-    items: [
-      { href: "/payments", label: "Payments", icon: Wallet, soon: true },
-      { href: "/expenses", label: "Expenses", icon: Receipt, soon: true },
-    ],
+    items: [{ href: "/payments", label: "Payments", icon: Wallet }, { href: "/expenses", label: "Expenses", icon: Receipt }],
   },
   {
     title: "Insights",
     items: [
-      { href: "/reports", label: "Reports", icon: PieChart, soon: true },
+      { href: "/reports", label: "Reports", icon: PieChart },
     ],
   },
   {
     title: "Setup",
-    items: [{ href: "/settings", label: "Settings", icon: Settings, soon: true }],
+    items: [{ href: "/settings", label: "Settings", icon: Settings }],
   },
 ];
 
@@ -164,7 +161,7 @@ export function AppNav({
 
         <div className="border-t border-slate-200 p-3">
           <p className="mb-2 px-2 text-xs text-slate-500">
-            {userName} · {role}
+            {userName} Â· {role}
           </p>
           <form action={logout}>
             <Button variant="ghost" type="submit" className="w-full justify-start">
@@ -208,3 +205,7 @@ export function AppNav({
     </>
   );
 }
+
+
+
+

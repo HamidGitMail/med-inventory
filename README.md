@@ -16,8 +16,11 @@ mechanical port. Business rules and the data model are reused, the WinForms desi
 | Accounts (customers / distributors) | done |
 | Invoices (invoice, quick, manual, expense) | done |
 | Bills (bill, quick, manual) | done |
-| Payments | next |
-| Reports, settings, users | not started |
+| Payments (customer receipts / distributor payments) | done |
+| Expenses (codes & logs) | done |
+| Reports (sales/purchases/payments/expenses summary) | done |
+| Settings (shop profile & users) | done |
+| Receive items & stock reconciliation | done (bills update stock; manual reconcile) |
 
 ## Getting started
 
@@ -173,7 +176,7 @@ stored on `Bill.client`.
   account balance.
 - The account `balance` is the sum of open **invoices and bills** — an account can act as both
   a customer and a distributor.
-- Store stock is deliberately untouched: `ItemStock` is only written once the receive/stock
+- Store stock is updated by bills through `hb_item_stock_upsert/reduce`; the `/stock` screen also supports manual reconciliation. `ItemStock` was previously untouched until receive/stock
   screens are ported, so for now a bill is a purchase document.
 
 ### Rendering
@@ -181,6 +184,31 @@ stored on `Bill.client`.
 Cache Components are enabled. Every route reads the session cookie and the database per
 request, so the authenticated segment and the login route opt out with `export const instant = false`.
 When a route becomes cacheable, wrap the request-time parts in `<Suspense>` and drop that export.
+
+
+### Payments (ported rules)
+
+- `Payment`/`PaymentDetail` record customer receipts; `BillPayment`/`BillPaymentDetail` record distributor payments.
+- A payment is saved with an account, amount, method, date, memo/receipt and explicit allocations to that account's open documents.
+- Allocations are validated against current open balances and cannot exceed the payment amount or a document's balance.
+- Unused money is kept on the account as `retainerAvailable` (customer) or `creditAvailable` (distributor).
+- Saving recalculates affected invoice/bill paid/balance state and the account's open balance. Deleting a payment reverses its allocations, reopens documents, and removes its unused retainer/credit.
+
+### Expenses (ported rules)
+
+- `ExpenseCode` stores reusable expense heads with optional default rate/description.
+- `ExpenseLog` stores dated expense entries: `amount = qty * rate + markup - discount`.
+- Expense codes in use by logs cannot be deleted.
+
+### Stock / reconciliation (ported rules)
+
+- Saving a bill upserts `ItemStock` by resolved item name + batch (free-text item names create a catalogue item if missing). Editing a bill reverses old line stock before applying new lines; deleting a bill reverses its stock impact.
+- `/stock` lists on-hand `ItemStock` and recent `StoreReconciliation` rows.
+- Manual reconciliation sets new qty/units for an item+batch and writes a `StoreReconciliation` delta record.
+### Reports and settings
+
+- Reports provide summary totals for sales, purchases, payments and expenses from stored procedures.
+- Settings saves shop profile fields and manages app users (role, active flag, password hash) through stored procedures.
 
 List screens (items, groups, accounts, invoices, bills) share `SplitWorkspace`, which offers
 **Split**, **Table** and **Editor** layouts. The panels stay mounted while hidden, so

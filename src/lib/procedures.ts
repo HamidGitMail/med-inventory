@@ -1,4 +1,4 @@
-import "server-only";
+﻿import "server-only";
 
 import { Prisma, type UserRole } from "@prisma/client";
 
@@ -23,7 +23,10 @@ export type WriteCode =
   | "account_required"
   | "no_items"
   | "number_required"
-  | "duplicate_number";
+  | "duplicate_number"
+  | "amount_required"
+  | "over_allocated"
+  | "bad_document" | "password_required";
 
 export type WriteResult = {
   ok: boolean;
@@ -37,6 +40,9 @@ export type WriteResult = {
   bill_number?: string;
   bill_amount?: number;
   balance?: number;
+  amount?: number;
+  allocated?: number;
+  unused?: number;
 };
 
 export type LoginRow = {
@@ -55,6 +61,9 @@ export type DashboardRow = {
   group_count: number;
   account_count: number;
   invoice_count: number;
+  bill_count: number;
+  payment_count: number;
+  expense_total: unknown;
 };
 
 export type RecentItemRow = {
@@ -515,4 +524,223 @@ export async function deleteBill(shopId: string, id: string) {
   return write(
     Prisma.sql`select hb_bill_delete(${shopId}::text, ${id}::text) as result`
   );
+}
+
+// ---------------------------------------------------------------------------
+// Payments
+// ---------------------------------------------------------------------------
+
+export type PaymentKind = "customer" | "distributor";
+
+export type PaymentRow = {
+  id: string;
+  kind: PaymentKind;
+  receipt_no: string | null;
+  account_id: string;
+  account_code: string;
+  account_name: string;
+  amount: unknown;
+  allocated: unknown;
+  unused: unknown;
+  pay_method: number;
+  payment_date: Date;
+  memo: string | null;
+  detail_count: number;
+};
+
+export type PaymentDocRow = {
+  doc_id: string;
+  doc_number: string;
+  doc_date: Date;
+  doc_amount: unknown;
+  balance: unknown;
+};
+
+export type PaymentDetailRow = {
+  doc_id: string;
+  doc_number: string;
+  doc_date: Date;
+  amount_paid: unknown;
+  doc_balance: unknown;
+};
+
+export type PaymentAllocation = { docId: string; amount: number };
+
+export async function listPayments(
+  shopId: string,
+  kind: PaymentKind = "customer",
+  search = ""
+) {
+  return prisma.$queryRaw<PaymentRow[]>(
+    Prisma.sql`select * from hb_payments_list(${shopId}::text, ${kind}::text, ${search}::text)`
+  );
+}
+
+export async function getPayment(
+  shopId: string,
+  kind: PaymentKind,
+  id: string
+) {
+  const rows = await prisma.$queryRaw<PaymentRow[]>(
+    Prisma.sql`select * from hb_payment_get(${shopId}::text, ${kind}::text, ${id}::text)`
+  );
+  return rows[0] ?? null;
+}
+
+export async function getPaymentDetails(
+  shopId: string,
+  kind: PaymentKind,
+  id: string
+) {
+  return prisma.$queryRaw<PaymentDetailRow[]>(
+    Prisma.sql`select * from hb_payment_details(${shopId}::text, ${kind}::text, ${id}::text)`
+  );
+}
+
+export async function openPaymentDocuments(
+  shopId: string,
+  kind: PaymentKind,
+  accountId: string
+) {
+  return prisma.$queryRaw<PaymentDocRow[]>(
+    Prisma.sql`select * from hb_payment_open_docs(${shopId}::text, ${kind}::text, ${accountId}::text)`
+  );
+}
+
+export async function savePayment(input: {
+  shopId: string;
+  kind: PaymentKind;
+  accountId: string;
+  amount: number;
+  payMethod: number;
+  paymentDate: string;
+  memo: string;
+  receiptNo: string;
+  allocations: PaymentAllocation[];
+}) {
+  return write(Prisma.sql`
+    select hb_payment_save(
+      ${input.shopId}::text, ${input.kind}::text, ${input.accountId}::text,
+      ${input.amount}::numeric, ${input.payMethod}::int,
+      ${input.paymentDate}::timestamp, ${input.memo}::text,
+      ${text(input.receiptNo)}::text, ${JSON.stringify(input.allocations)}::jsonb
+    ) as result
+  `);
+}
+
+export async function deletePayment(
+  shopId: string,
+  kind: PaymentKind,
+  id: string
+) {
+  return write(
+    Prisma.sql`select hb_payment_delete(${shopId}::text, ${kind}::text, ${id}::text) as result`
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Expenses
+// ---------------------------------------------------------------------------
+
+export type ExpenseCodeRow = {
+  id: string; expense: string; description: string | null; rate: unknown; created_at: Date;
+};
+export type ExpenseLogRow = {
+  id: string; expense: string; description: string | null; entry_date: Date;
+  discount: unknown; markup: unknown; rate: unknown; qty: unknown; amount: unknown;
+};
+
+export async function listExpenseCodes(shopId: string, search = "") {
+  return prisma.$queryRaw<ExpenseCodeRow[]>(Prisma.sql`select * from hb_expense_codes_list(${shopId}::text, ${search}::text)`);
+}
+export async function getExpenseCode(shopId: string, id: string) {
+  const rows = await prisma.$queryRaw<Omit<ExpenseCodeRow, "created_at">[]>(Prisma.sql`select * from hb_expense_code_get(${shopId}::text, ${id}::text)`);
+  return rows[0] ?? null;
+}
+export async function saveExpenseCode(input: { shopId: string; id?: string | null; expense: string; description: string; rate: number }) {
+  return write(Prisma.sql`select hb_expense_code_save(${input.shopId}::text, ${text(input.id)}::text, ${input.expense}::text, ${input.description}::text, ${input.rate}::numeric) as result`);
+}
+export async function deleteExpenseCode(shopId: string, id: string) {
+  return write(Prisma.sql`select hb_expense_code_delete(${shopId}::text, ${id}::text) as result`);
+}
+export async function listExpenseLogs(shopId: string, search = "") {
+  return prisma.$queryRaw<ExpenseLogRow[]>(Prisma.sql`select * from hb_expense_logs_list(${shopId}::text, ${search}::text)`);
+}
+export async function getExpenseLog(shopId: string, id: string) {
+  const rows = await prisma.$queryRaw<ExpenseLogRow[]>(Prisma.sql`select * from hb_expense_log_get(${shopId}::text, ${id}::text)`);
+  return rows[0] ?? null;
+}
+export async function saveExpenseLog(input: {
+  shopId: string; id?: string | null; expense: string; description: string; entryDate: string;
+  discount: number; markup: number; rate: number; qty: number;
+}) {
+  return write(Prisma.sql`select hb_expense_log_save(${input.shopId}::text, ${text(input.id)}::text, ${input.expense}::text, ${input.description}::text, ${input.entryDate}::timestamp, ${input.discount}::numeric, ${input.markup}::numeric, ${input.rate}::numeric, ${input.qty}::numeric) as result`);
+}
+export async function deleteExpenseLog(shopId: string, id: string) {
+  return write(Prisma.sql`select hb_expense_log_delete(${shopId}::text, ${id}::text) as result`);
+}
+
+// ---------------------------------------------------------------------------
+// Settings / Users / Reports
+// ---------------------------------------------------------------------------
+
+export type SettingsRow = {
+  id: string; name: string; address: string | null; city: string | null; state: string | null;
+  phone: string | null; email: string | null; pin: string | null; greeting: string | null;
+  license_number: string | null; gst_tin_number: string | null; cst_number: string | null; website: string | null;
+};
+export type UserRow = { id: string; login_name: string; display_name: string | null; role: string; is_active: boolean; created_at: Date };
+export type SalesReportRow = { invoice_count: number; paid_count: number; unpaid_count: number; total_amount: unknown; total_vat: unknown; total_discount: unknown; invoice_amount: unknown; balance: unknown };
+export type PurchaseReportRow = { bill_count: number; paid_count: number; unpaid_count: number; total_amount: unknown; total_vat: unknown; total_discount: unknown; bill_amount: unknown; balance: unknown };
+export type PaymentReportRow = { customer_count: number; customer_amount: unknown; customer_unused: unknown; distributor_count: number; distributor_amount: unknown; distributor_unused: unknown };
+export type ExpenseReportRow = { log_count: number; total_amount: unknown };
+
+export async function getSettings(shopId: string) {
+  const rows = await prisma.$queryRaw<SettingsRow[]>(Prisma.sql`select * from hb_settings_get(${shopId}::text)`);
+  return rows[0] ?? null;
+}
+export async function saveSettings(input: { shopId: string } & Omit<SettingsRow, "id">) {
+  return write(Prisma.sql`select hb_settings_save(${input.shopId}::text, ${input.name}::text, ${text(input.address)}::text, ${text(input.city)}::text, ${text(input.state)}::text, ${text(input.phone)}::text, ${text(input.email)}::text, ${text(input.pin)}::text, ${text(input.greeting)}::text, ${text(input.license_number)}::text, ${text(input.gst_tin_number)}::text, ${text(input.cst_number)}::text, ${text(input.website)}::text) as result`);
+}
+export async function listUsers(shopId: string) {
+  return prisma.$queryRaw<UserRow[]>(Prisma.sql`select * from hb_users_list(${shopId}::text)`);
+}
+export async function saveUser(input: { shopId: string; id?: string | null; loginName: string; displayName: string; role: string; passwordHash: string | null; isActive: boolean }) {
+  return write(Prisma.sql`select hb_user_save(${input.shopId}::text, ${text(input.id)}::text, ${input.loginName}::text, ${input.displayName}::text, ${input.role}::text, ${text(input.passwordHash)}::text, ${input.isActive}::boolean) as result`);
+}
+export async function deleteUser(shopId: string, id: string) {
+  return write(Prisma.sql`select hb_user_delete(${shopId}::text, ${id}::text) as result`);
+}
+export async function getReports(shopId: string) {
+  const [sales, purchases, payments, expenses] = await Promise.all([
+    prisma.$queryRaw<SalesReportRow[]>(Prisma.sql`select * from hb_report_sales(${shopId}::text)`),
+    prisma.$queryRaw<PurchaseReportRow[]>(Prisma.sql`select * from hb_report_purchases(${shopId}::text)`),
+    prisma.$queryRaw<PaymentReportRow[]>(Prisma.sql`select * from hb_report_payments(${shopId}::text)`),
+    prisma.$queryRaw<ExpenseReportRow[]>(Prisma.sql`select * from hb_report_expenses(${shopId}::text)`),
+  ]);
+  return { sales: sales[0], purchases: purchases[0], payments: payments[0], expenses: expenses[0] };
+}
+
+
+
+// ---------------------------------------------------------------------------
+// Stock
+// ---------------------------------------------------------------------------
+
+export type StockRow = {
+  id: string; item_id: string; item_name: string; batch: string | null; pack: string | null;
+  qty: unknown; units: number; mrp: unknown; exp_date: Date | null; updated_at: Date;
+};
+export type ReconciliationRow = {
+  id: string; is_up: boolean; item_name: string | null; qty: unknown; total_units: unknown; batch: string | null; created_at: Date;
+};
+
+export async function listStock(shopId: string, search = "") {
+  return prisma.$queryRaw<StockRow[]>(Prisma.sql`select * from hb_stock_list(${shopId}::text, ${search}::text)`);
+}
+export async function reconcileStock(input: { shopId: string; itemId: string; batch: string; newQty: number; newUnits: number }) {
+  return write(Prisma.sql`select hb_stock_reconcile(${input.shopId}::text, ${input.itemId}::text, ${text(input.batch)}::text, ${input.newQty}::numeric, ${input.newUnits}::int) as result`);
+}
+export async function listReconciliations(shopId: string, search = "") {
+  return prisma.$queryRaw<ReconciliationRow[]>(Prisma.sql`select * from hb_reconciliations_list(${shopId}::text, ${search}::text)`);
 }
