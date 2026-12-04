@@ -135,7 +135,14 @@ export async function paymentOpenDocuments(
   const session = await requireSession();
   if (kind !== "customer" && kind !== "distributor") return [];
   if (!accountId) return [];
-  return openPaymentDocuments(session.shopId, kind, accountId);
+  const rows = await openPaymentDocuments(session.shopId, kind, accountId);
+  // Server actions can only serialize plain values; convert raw numeric
+  // columns (Prisma Decimal) before they cross the server/client boundary.
+  return rows.map((row) => ({
+    ...row,
+    doc_amount: Number(row.doc_amount),
+    balance: Number(row.balance),
+  }));
 }
 
 export async function deletePayment(kind: PaymentKind, id: string) {

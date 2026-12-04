@@ -105,6 +105,10 @@ export const accountSchema = z.object({
   state: z.string().trim().max(100, "State is too long.").default(""),
   zip: z.string().trim().max(20, "PIN / ZIP is too long.").default(""),
   memo: z.string().trim().max(2000, "Memo is too long.").default(""),
+  openingBalance: z.coerce
+    .number()
+    .min(0, "Opening balance cannot be negative.")
+    .default(0),
 });
 
 export type AccountInput = z.infer<typeof accountSchema>;

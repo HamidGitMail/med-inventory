@@ -104,6 +104,7 @@ export default async function AccountsPage({
         status: editingAccount.status,
         website: editingAccount.website,
         memo: editingAccount.memo,
+        openingBalance: Number(editingAccount.opening_balance ?? 0),
         phone: editingAccount.phone,
         mobile: editingAccount.mobile,
         email: editingAccount.email,

@@ -45,6 +45,7 @@ export async function saveAccount(
     state: field(formData, "state"),
     zip: field(formData, "zip"),
     memo: field(formData, "memo"),
+    openingBalance: field(formData, "openingBalance") || "0",
   });
 
   if (!parsed.success) {
@@ -77,6 +78,7 @@ export async function saveAccount(
     state: input.state,
     zip: input.zip,
     memo: input.memo,
+    openingBalance: input.openingBalance,
   });
 
   if (!result.ok) {

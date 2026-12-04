@@ -128,6 +128,7 @@ export async function saveBill(
   revalidatePath("/bills");
   revalidatePath("/dashboard");
   revalidatePath("/accounts");
+  revalidatePath("/stock");
   redirect(
     `/bills?flash=${encodeURIComponent(
       input.id ? "Bill updated" : `Bill ${result.bill_number} saved`
@@ -152,5 +153,6 @@ export async function deleteBill(id: string) {
   revalidatePath("/bills");
   revalidatePath("/dashboard");
   revalidatePath("/accounts");
+  revalidatePath("/stock");
   redirect("/bills?flash=Bill%20deleted");
 }

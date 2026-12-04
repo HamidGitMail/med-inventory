@@ -113,9 +113,11 @@ export type AccountRow = {
   phone: string | null;
   mobile: string | null;
   email: string | null;
+  opening_balance?: unknown;
 };
 
 export type AccountDetailRow = AccountRow & {
+  opening_balance: unknown;
   address1: string | null;
   city: string | null;
   state: string | null;
@@ -294,6 +296,7 @@ export async function saveAccount(input: {
   state: string;
   zip: string;
   memo: string;
+  openingBalance: number;
 }) {
   return write(Prisma.sql`
     select hb_account_save(
@@ -303,7 +306,8 @@ export async function saveAccount(input: {
       ${input.parent}::text, ${input.groupId}::text, ${input.status}::int,
       ${input.phone}::text, ${input.mobile}::text, ${input.email}::text,
       ${input.website}::text, ${input.address1}::text, ${input.city}::text,
-      ${input.state}::text, ${input.zip}::text, ${input.memo}::text
+      ${input.state}::text, ${input.zip}::text, ${input.memo}::text,
+      ${input.openingBalance}::numeric
     ) as result
   `);
 }

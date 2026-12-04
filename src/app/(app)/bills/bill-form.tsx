@@ -242,16 +242,21 @@ export function BillForm({
       </Field>
 
       <div className="overflow-x-auto rounded-xl border border-slate-200">
-        <table className="w-full min-w-[850px] text-sm">
+        <table className="w-full min-w-[1320px] text-sm">
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50 text-left text-[11px] uppercase tracking-wider text-slate-500">
               <th className="px-2 py-2 font-semibold">Item</th>
               <th className="px-2 py-2 font-semibold">Pack</th>
+              <th className="px-2 py-2 font-semibold">Batch</th>
+              <th className="px-2 py-2 font-semibold">Expiry</th>
               <th className="px-2 py-2 font-semibold">Qty</th>
               <th className="px-2 py-2 font-semibold">Free</th>
+              <th className="px-2 py-2 font-semibold">Units</th>
+              <th className="px-2 py-2 font-semibold">MRP</th>
               <th className="px-2 py-2 font-semibold">Rate</th>
               <th className="px-2 py-2 font-semibold">Disc %</th>
               <th className="px-2 py-2 font-semibold">VAT %</th>
+              <th className="px-2 py-2 font-semibold">HSN</th>
               <th className="px-2 py-2 text-right font-semibold">Amount</th>
               <th className="px-2 py-2" />
             </tr>
@@ -265,9 +270,7 @@ export function BillForm({
                     <Input
                       list="bill-items"
                       value={line.itemName}
-                      onChange={(event) =>
-                        pickItem(index, event.currentTarget.value)
-                      }
+                      onChange={(event) => pickItem(index, event.currentTarget.value)} onInput={(event) => pickItem(index, event.currentTarget.value)}
                       placeholder="Item name"
                       className="min-w-40"
                       aria-label={`Item name, line ${index + 1}`}
@@ -276,12 +279,28 @@ export function BillForm({
                   <td className="px-2 py-2">
                     <Input
                       value={line.pack}
-                      onChange={(event) =>
-                        updateRow(index, { pack: event.currentTarget.value })
-                      }
+                      onChange={(event) => updateRow(index, { pack: event.currentTarget.value })} onInput={(event) => updateRow(index, { pack: event.currentTarget.value })}
                       placeholder="1*10"
-                      className="w-24"
+                      className="w-20"
                       aria-label={`Pack, line ${index + 1}`}
+                    />
+                  </td>
+                  <td className="px-2 py-2">
+                    <Input
+                      value={line.batch}
+                      onChange={(event) => updateRow(index, { batch: event.currentTarget.value })} onInput={(event) => updateRow(index, { batch: event.currentTarget.value })}
+                      placeholder="Batch"
+                      className="w-24"
+                      aria-label={`Batch, line ${index + 1}`}
+                    />
+                  </td>
+                  <td className="px-2 py-2">
+                    <Input
+                      type="date"
+                      value={line.expDate}
+                      onChange={(event) => updateRow(index, { expDate: event.currentTarget.value })} onInput={(event) => updateRow(index, { expDate: event.currentTarget.value })}
+                      className="w-32"
+                      aria-label={`Expiry date, line ${index + 1}`}
                     />
                   </td>
                   <td className="px-2 py-2">
@@ -290,10 +309,8 @@ export function BillForm({
                       step="0.001"
                       min="0"
                       value={line.qty}
-                      onChange={(event) =>
-                        updateRow(index, { qty: event.currentTarget.value })
-                      }
-                      className="w-24"
+                      onChange={(event) => updateRow(index, { qty: event.currentTarget.value })} onInput={(event) => updateRow(index, { qty: event.currentTarget.value })}
+                      className="w-20"
                       aria-label={`Quantity, line ${index + 1}`}
                     />
                   </td>
@@ -303,11 +320,31 @@ export function BillForm({
                       step="1"
                       min="0"
                       value={line.free}
-                      onChange={(event) =>
-                        updateRow(index, { free: event.currentTarget.value })
-                      }
-                      className="w-20"
+                      onChange={(event) => updateRow(index, { free: event.currentTarget.value })} onInput={(event) => updateRow(index, { free: event.currentTarget.value })}
+                      className="w-16"
                       aria-label={`Free quantity, line ${index + 1}`}
+                    />
+                  </td>
+                  <td className="px-2 py-2">
+                    <Input
+                      type="number"
+                      step="1"
+                      min="0"
+                      value={line.totalUnits}
+                      onChange={(event) => updateRow(index, { totalUnits: event.currentTarget.value })} onInput={(event) => updateRow(index, { totalUnits: event.currentTarget.value })}
+                      className="w-20"
+                      aria-label={`Units, line ${index + 1}`}
+                    />
+                  </td>
+                  <td className="px-2 py-2">
+                    <Input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={line.mrp}
+                      onChange={(event) => updateRow(index, { mrp: event.currentTarget.value })} onInput={(event) => updateRow(index, { mrp: event.currentTarget.value })}
+                      className="w-24"
+                      aria-label={`MRP, line ${index + 1}`}
                     />
                   </td>
                   <td className="px-2 py-2">
@@ -316,10 +353,8 @@ export function BillForm({
                       step="0.01"
                       min="0"
                       value={line.rate}
-                      onChange={(event) =>
-                        updateRow(index, { rate: event.currentTarget.value })
-                      }
-                      className="w-28"
+                      onChange={(event) => updateRow(index, { rate: event.currentTarget.value })} onInput={(event) => updateRow(index, { rate: event.currentTarget.value })}
+                      className="w-24"
                       aria-label={`Rate, line ${index + 1}`}
                     />
                   </td>
@@ -330,10 +365,8 @@ export function BillForm({
                       min="0"
                       max="100"
                       value={line.discount}
-                      onChange={(event) =>
-                        updateRow(index, { discount: event.currentTarget.value })
-                      }
-                      className="w-20"
+                      onChange={(event) => updateRow(index, { discount: event.currentTarget.value })} onInput={(event) => updateRow(index, { discount: event.currentTarget.value })}
+                      className="w-16"
                       aria-label={`Discount percent, line ${index + 1}`}
                     />
                   </td>
@@ -344,11 +377,18 @@ export function BillForm({
                       min="0"
                       max="100"
                       value={line.vat}
-                      onChange={(event) =>
-                        updateRow(index, { vat: event.currentTarget.value })
-                      }
-                      className="w-20"
+                      onChange={(event) => updateRow(index, { vat: event.currentTarget.value })} onInput={(event) => updateRow(index, { vat: event.currentTarget.value })}
+                      className="w-16"
                       aria-label={`VAT percent, line ${index + 1}`}
+                    />
+                  </td>
+                  <td className="px-2 py-2">
+                    <Input
+                      value={line.hsnCode}
+                      onChange={(event) => updateRow(index, { hsnCode: event.currentTarget.value })} onInput={(event) => updateRow(index, { hsnCode: event.currentTarget.value })}
+                      placeholder="HSN"
+                      className="w-20"
+                      aria-label={`HSN code, line ${index + 1}`}
                     />
                   </td>
                   <td className="px-2 py-2 text-right font-medium text-slate-700">
@@ -484,10 +524,8 @@ export function BillForm({
         ) : null}
       </div>
 
-      <p className="text-xs text-slate-400">
-        Batch, expiry, MRP and HSN are stored by the API but are not shown in
-        this compact grid yet.
-      </p>
+      <p className="text-xs text-slate-400">Batch, expiry, units, MRP and HSN are captured and saved with each line; batch/units drive stock.</p>
     </form>
   );
 }
+

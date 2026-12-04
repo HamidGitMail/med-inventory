@@ -24,6 +24,7 @@ export type AccountDefaults = {
   status: number;
   website: string | null;
   memo: string | null;
+  openingBalance: number;
   phone: string | null;
   mobile: string | null;
   email: string | null;
@@ -233,6 +234,24 @@ export function AccountForm({
 
         <Field label="PIN / ZIP" htmlFor="zip" error={state.errors?.zip}>
           <Input id="zip" name="zip" defaultValue={account?.zip ?? ""} />
+        </Field>
+      </Section>
+
+      <Section title="Opening balance">
+        <Field
+          label="Previous / opening balance"
+          htmlFor="openingBalance"
+          error={state.errors?.openingBalance}
+        >
+          <Input
+            id="openingBalance"
+            name="openingBalance"
+            type="number"
+            min="0"
+            step="0.01"
+            defaultValue={account?.openingBalance ?? 0}
+          />
+          <p className="mt-1 text-xs text-slate-500">Creates/updates a compensating opening document (negative invoice for customers, bill for distributors) when unpaid.</p>
         </Field>
       </Section>
 

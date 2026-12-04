@@ -141,7 +141,10 @@ export function PaymentForm({
                         min="0"
                         max={doc.balance}
                         value={applied[doc.doc_id] ?? ""}
-                        onChange={(e) => setApplied((current) => ({ ...current, [doc.doc_id]: e.currentTarget.value }))}
+                        onChange={(e) => {
+                          const value = e.currentTarget.value;
+                          setApplied((current) => ({ ...current, [doc.doc_id]: value }));
+                        }}
                         className="ml-auto w-28"
                         aria-label={`Apply to ${doc.doc_number}`}
                       />

@@ -13,14 +13,14 @@ mechanical port. Business rules and the data model are reused, the WinForms desi
 | Shop / user + session auth | done |
 | Groups (items, customers, distributors) | done |
 | Items | done |
-| Accounts (customers / distributors) | done |
-| Invoices (invoice, quick, manual, expense) | done |
-| Bills (bill, quick, manual) | done |
+| Accounts (customers / distributors) | done (includes opening balance compensating doc) |
+| Invoices (invoice, quick, manual, expense) | done (sales decrement stock; delete restores) |
+| Bills (bill, quick, manual) | done (receive stock on save; reverse on delete/edit) |
 | Payments (customer receipts / distributor payments) | done |
 | Expenses (codes & logs) | done |
 | Reports (sales/purchases/payments/expenses summary) | done |
 | Settings (shop profile & users) | done |
-| Receive items & stock reconciliation | done (bills update stock; manual reconcile) |
+| Receive items & stock reconciliation | done (bill receive + manual reconcile) |
 
 ## Getting started
 
@@ -176,8 +176,7 @@ stored on `Bill.client`.
   account balance.
 - The account `balance` is the sum of open **invoices and bills** — an account can act as both
   a customer and a distributor.
-- Store stock is updated by bills through `hb_item_stock_upsert/reduce`; the `/stock` screen also supports manual reconciliation. `ItemStock` was previously untouched until receive/stock
-  screens are ported, so for now a bill is a purchase document.
+- Store stock is updated by bills through `hb_item_stock_upsert/reduce`; the `/stock` screen also supports manual reconciliation. Invoices/sales do not decrement stock yet.
 
 ### Rendering
 

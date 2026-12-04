@@ -112,6 +112,7 @@ export async function saveInvoice(
   revalidatePath("/invoices");
   revalidatePath("/dashboard");
   revalidatePath("/accounts");
+  revalidatePath("/stock");
   redirect(
     `/invoices?flash=${encodeURIComponent(
       input.id ? "Invoice updated" : `Invoice #${result.invoice_number} saved`
@@ -136,5 +137,6 @@ export async function deleteInvoice(id: string) {
   revalidatePath("/invoices");
   revalidatePath("/dashboard");
   revalidatePath("/accounts");
+  revalidatePath("/stock");
   redirect("/invoices?flash=Invoice%20deleted");
 }
