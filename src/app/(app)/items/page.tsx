@@ -1,33 +1,36 @@
 import Link from "next/link";
-import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Percent, Pencil, Plus, Search, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { Flash } from "@/components/ui/flash";
-import { Input } from "@/components/ui/form-controls";
+import { Field, Input } from "@/components/ui/form-controls";
 import { SplitWorkspace } from "@/components/ui/split-workspace";
 import { requireSession } from "@/lib/auth";
-import { getItem, listGroups, listItems } from "@/lib/procedures";
+import { getItem, listGroups, listItemDefaults, listItems } from "@/lib/procedures";
 import { formatDate } from "@/lib/utils";
 
-import { deleteItem } from "./actions";
+import { deleteItem, deleteItemDefault, saveItemDefault } from "./actions";
 import { ItemForm } from "./item-form";
 
 export default async function ItemsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; edit?: string; flash?: string }>;
+  searchParams: Promise<{ q?: string; edit?: string; defaults?: string; flash?: string; error?: string }>;
 }) {
   const session = await requireSession();
-  const { q = "", edit, flash } = await searchParams;
+  const { q = "", edit, defaults, flash, error } = await searchParams;
 
-  const [items, groups, editingItem] = await Promise.all([
+  const [items, groups, editingItem, defaultsItem, defaultRows] = await Promise.all([
     listItems(session.shopId, q),
     listGroups(session.shopId),
     edit ? getItem(session.shopId, edit) : Promise.resolve(null),
+    defaults ? getItem(session.shopId, defaults) : Promise.resolve(null),
+    defaults ? listItemDefaults(session.shopId) : Promise.resolve([]),
   ]);
+  const defaultsForItem = defaultRows.filter((row) => row.item_id === defaults);
 
   const itemGroups = groups
     .filter((group) => group.domain === "ITEM")
@@ -64,6 +67,7 @@ export default async function ItemsPage({
       </div>
 
       <Flash message={flash} />
+      {error ? <p role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{error}</p> : null}
 
       {edit && !editing ? (
         <p className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -152,6 +156,13 @@ export default async function ItemsPage({
                       <td className="px-5 py-3">
                         <div className="flex items-center justify-end gap-1">
                           <Link
+                            href={`/items?defaults=${item.id}`}
+                            className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                            aria-label={`Default prices for ${item.name}`}
+                          >
+                            <Percent size={15} />
+                          </Link>
+                          <Link
                             href={`/items?edit=${item.id}`}
                             className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                             aria-label={`Edit ${item.name}`}
@@ -176,6 +187,89 @@ export default async function ItemsPage({
           )}
         </Card>
 
+        <div className="space-y-6">
+        {defaultsItem ? (
+          <Card className="overflow-hidden">
+            <CardHeader className="flex items-center justify-between gap-3">
+              <CardTitle>Default prices &amp; taxes · {defaultsItem.name}</CardTitle>
+              <Link href="/items" className="text-xs font-medium text-slate-500 hover:text-slate-900">Close</Link>
+            </CardHeader>
+            <CardBody className="space-y-5">
+              {defaultsForItem.length === 0 ? (
+                <p className="text-sm text-slate-500">No defaults yet. Add one below.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-100 text-left uppercase tracking-wider text-slate-500">
+                        <th className="py-2 pr-3 font-semibold">Batch</th>
+                        <th className="py-2 pr-3 text-right font-semibold">Rate</th>
+                        <th className="py-2 pr-3 text-right font-semibold">MRP</th>
+                        <th className="py-2 pr-3 text-right font-semibold">Bill disc %</th>
+                        <th className="py-2 pr-3 text-right font-semibold">Bill VAT %</th>
+                        <th className="py-2 pr-3 text-right font-semibold">Inv disc %</th>
+                        <th className="py-2 pr-3 text-right font-semibold">Inv markup %</th>
+                        <th className="py-2 text-right font-semibold"><span className="sr-only">Actions</span></th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {defaultsForItem.map((row) => (
+                        <tr key={row.id}>
+                          <td className="py-2 pr-3 text-slate-700">{row.batch ?? "All batches"}</td>
+                          <td className="py-2 pr-3 text-right">{row.default_rate == null ? "—" : Number(row.default_rate)}</td>
+                          <td className="py-2 pr-3 text-right">{row.default_mrp == null ? "—" : Number(row.default_mrp)}</td>
+                          <td className="py-2 pr-3 text-right">{row.bill_discount == null ? "—" : Number(row.bill_discount)}</td>
+                          <td className="py-2 pr-3 text-right">{row.bill_vat == null ? "—" : Number(row.bill_vat)}</td>
+                          <td className="py-2 pr-3 text-right">{row.invoice_discount == null ? "—" : Number(row.invoice_discount)}</td>
+                          <td className="py-2 pr-3 text-right">{row.invoice_markup == null ? "—" : Number(row.invoice_markup)}</td>
+                          <td className="py-2 text-right">
+                            <form action={deleteItemDefault.bind(null, defaultsItem.id, row.id)}>
+                              <ConfirmSubmit message="Delete these defaults?" className="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600">
+                                <Trash2 size={14} />
+                              </ConfirmSubmit>
+                            </form>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              <form action={saveItemDefault} className="grid gap-3 sm:grid-cols-2">
+                <input type="hidden" name="itemId" value={defaultsItem.id} />
+                <Field label="Batch" htmlFor="batch">
+                  <Input id="batch" name="batch" placeholder="Blank = all batches" />
+                </Field>
+                <Field label="Default rate" htmlFor="defaultRate">
+                  <Input id="defaultRate" name="defaultRate" type="number" step="0.01" min="0" />
+                </Field>
+                <Field label="Default MRP" htmlFor="defaultMrp">
+                  <Input id="defaultMrp" name="defaultMrp" type="number" step="0.01" min="0" />
+                </Field>
+                <Field label="Bill discount %" htmlFor="billDiscount">
+                  <Input id="billDiscount" name="billDiscount" type="number" step="0.01" min="0" />
+                </Field>
+                <Field label="Bill VAT %" htmlFor="billVat">
+                  <Input id="billVat" name="billVat" type="number" step="0.01" min="0" />
+                </Field>
+                <Field label="Invoice discount %" htmlFor="invoiceDiscount">
+                  <Input id="invoiceDiscount" name="invoiceDiscount" type="number" step="0.01" min="0" />
+                </Field>
+                <Field label="Invoice markup % (applied as VAT)" htmlFor="invoiceMarkup">
+                  <Input id="invoiceMarkup" name="invoiceMarkup" type="number" step="0.01" min="0" />
+                </Field>
+                <div className="sm:col-span-2 flex items-center justify-between gap-3">
+                  <p className="text-xs text-slate-500">
+                    Saving the same batch again updates it. Empty values fall back to the global settings.
+                  </p>
+                  <button type="submit" className={buttonClasses("primary")}>Save defaults</button>
+                </div>
+              </form>
+            </CardBody>
+          </Card>
+        ) : null}
+
         <Card className="h-fit">
           <CardHeader>
             <CardTitle>{editing ? "Edit item" : "New item"}</CardTitle>
@@ -188,6 +282,7 @@ export default async function ItemsPage({
             />
           </CardBody>
         </Card>
+        </div>
       </SplitWorkspace>
     </div>
   );

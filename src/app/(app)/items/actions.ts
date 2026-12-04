@@ -6,7 +6,10 @@ import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/auth";
 import {
   deleteItem as deleteItemProcedure,
+  deleteItemDefault as deleteItemDefaultProcedure,
+  lookupItemDefaults as lookupItemDefaultsProcedure,
   saveItem as saveItemProcedure,
+  saveItemDefault as saveItemDefaultProcedure,
 } from "@/lib/procedures";
 import { field, issuesToErrors, itemSchema } from "@/lib/validation";
 
@@ -80,4 +83,79 @@ export async function deleteItem(id: string) {
   revalidatePath("/items");
   revalidatePath("/dashboard");
   redirect("/items?flash=Item%20deleted");
+}
+
+function optionalNumber(formData: FormData, name: string): number | null | "invalid" {
+  const raw = field(formData, name).trim();
+  if (raw === "") return null;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : "invalid";
+}
+
+export async function saveItemDefault(formData: FormData) {
+  const session = await requireSession();
+  const itemId = field(formData, "itemId");
+  const values = {
+    defaultRate: optionalNumber(formData, "defaultRate"),
+    defaultMrp: optionalNumber(formData, "defaultMrp"),
+    billDiscount: optionalNumber(formData, "billDiscount"),
+    billVat: optionalNumber(formData, "billVat"),
+    invoiceDiscount: optionalNumber(formData, "invoiceDiscount"),
+    invoiceMarkup: optionalNumber(formData, "invoiceMarkup"),
+  };
+  const invalid = Object.values(values).includes("invalid");
+  if (invalid) {
+    redirect(`/items?defaults=${encodeURIComponent(itemId)}&error=${encodeURIComponent("Enter zero or a positive number in every default.")}`);
+  }
+
+  const result = await saveItemDefaultProcedure({
+    shopId: session.shopId,
+    id: field(formData, "id") || null,
+    itemId,
+    batch: field(formData, "batch").trim(),
+    defaultRate: values.defaultRate as number | null,
+    defaultMrp: values.defaultMrp as number | null,
+    billDiscount: values.billDiscount as number | null,
+    billVat: values.billVat as number | null,
+    invoiceDiscount: values.invoiceDiscount as number | null,
+    invoiceMarkup: values.invoiceMarkup as number | null,
+  });
+
+  if (!result.ok) {
+    redirect(
+      `/items?defaults=${encodeURIComponent(itemId)}&error=${encodeURIComponent(
+        result.code === "duplicate"
+          ? "A default for this item and batch already exists."
+          : "The defaults could not be saved."
+      )}`
+    );
+  }
+
+  revalidatePath("/items");
+  redirect(`/items?defaults=${encodeURIComponent(itemId)}&flash=${encodeURIComponent("Defaults saved")}`);
+}
+
+export async function deleteItemDefault(itemId: string, id: string) {
+  const session = await requireSession();
+  const result = await deleteItemDefaultProcedure(session.shopId, id);
+  if (!result.ok) {
+    redirect(`/items?defaults=${encodeURIComponent(itemId)}&error=${encodeURIComponent("The defaults could not be deleted.")}`);
+  }
+  revalidatePath("/items");
+  redirect(`/items?defaults=${encodeURIComponent(itemId)}&flash=${encodeURIComponent("Defaults deleted")}`);
+}
+
+/** Called by the bill and invoice forms when an item is picked. */
+export async function lookupItemDefaults(itemName: string, batch: string) {
+  const session = await requireSession();
+  const row = await lookupItemDefaultsProcedure(session.shopId, itemName, batch);
+  if (!row) return null;
+  return {
+    defaultRate: Number(row.default_rate ?? 0),
+    defaultMrp: Number(row.default_mrp ?? 0),
+    billDiscount: Number(row.bill_discount ?? 0),
+    billVat: Number(row.bill_vat ?? 0),
+    invoiceDiscount: Number(row.invoice_discount ?? 0),
+    invoiceMarkup: Number(row.invoice_markup ?? 0),
+  };
 }

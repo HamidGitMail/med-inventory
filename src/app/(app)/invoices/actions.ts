@@ -7,6 +7,7 @@ import { requireSession } from "@/lib/auth";
 import {
   deleteInvoice as deleteInvoiceProcedure,
   saveInvoice as saveInvoiceProcedure,
+  saveQuickInvoice as saveQuickInvoiceProcedure,
 } from "@/lib/procedures";
 import {
   field,
@@ -109,6 +110,13 @@ export async function saveInvoice(
       return { status: "error", message: "That invoice no longer exists." };
     }
     return { status: "error", message: "The invoice could not be saved." };
+  }
+
+  if (input.invoiceType === 2 && result.invoice_number) {
+    await saveQuickInvoiceProcedure(session.shopId, Number(result.invoice_number), {
+      name: input.client,
+      phone: input.clientPhone,
+    });
   }
 
   revalidatePath("/invoices");

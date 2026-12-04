@@ -31,7 +31,11 @@ export type WriteCode =
   | "insufficient_credit"
   | "allocation_required"
   | "has_payments"
-  | "credit_used";
+  | "credit_used"
+  | "duplicate"
+  | "opening_document"
+  | "bad_number"
+  | "same_value";
 
 export type WriteResult = {
   ok: boolean;
@@ -826,4 +830,131 @@ export async function reconcileStock(input: { shopId: string; itemId: string; ba
 }
 export async function listReconciliations(shopId: string, search = "") {
   return prisma.$queryRaw<ReconciliationRow[]>(Prisma.sql`select * from hb_reconciliations_list(${shopId}::text, ${search}::text)`);
+}
+
+// ---------------------------------------------------------------------------
+// Item default prices & taxes, per-account item lists, Change ID, quick docs
+// ---------------------------------------------------------------------------
+
+export type ItemDefaultRow = {
+  id: string;
+  item_id: string;
+  item_name: string;
+  batch: string | null;
+  bill_discount: unknown;
+  bill_vat: unknown;
+  invoice_discount: unknown;
+  invoice_markup: unknown;
+  default_rate: unknown;
+  default_mrp: unknown;
+};
+
+export type ItemDefaults = {
+  default_rate: unknown;
+  default_mrp: unknown;
+  bill_discount: unknown;
+  bill_vat: unknown;
+  invoice_discount: unknown;
+  invoice_markup: unknown;
+};
+
+export async function listItemDefaults(shopId: string) {
+  return prisma.$queryRaw<ItemDefaultRow[]>(
+    Prisma.sql`select * from hb_item_tax_list(${shopId}::text)`
+  );
+}
+
+export async function saveItemDefault(input: {
+  shopId: string;
+  id?: string | null;
+  itemId: string;
+  batch: string;
+  billDiscount: number | null;
+  billVat: number | null;
+  invoiceDiscount: number | null;
+  invoiceMarkup: number | null;
+  defaultRate: number | null;
+  defaultMrp: number | null;
+}) {
+  return write(Prisma.sql`
+    select hb_item_tax_save(
+      ${input.shopId}::text, ${text(input.id)}::text, ${input.itemId}::text, ${text(input.batch)}::text,
+      ${input.billDiscount}::numeric, ${input.billVat}::numeric,
+      ${input.invoiceDiscount}::numeric, ${input.invoiceMarkup}::numeric,
+      ${input.defaultRate}::numeric, ${input.defaultMrp}::numeric
+    ) as result
+  `);
+}
+
+export async function deleteItemDefault(shopId: string, id: string) {
+  return write(Prisma.sql`select hb_item_tax_delete(${shopId}::text, ${id}::text) as result`);
+}
+
+export async function lookupItemDefaults(shopId: string, itemName: string, batch: string) {
+  const rows = await prisma.$queryRaw<ItemDefaults[]>(
+    Prisma.sql`select * from hb_item_defaults_lookup(${shopId}::text, ${itemName}::text, ${batch}::text)`
+  );
+  return rows[0] ?? null;
+}
+
+export async function listAccountItemRestrictions(shopId: string) {
+  return prisma.$queryRaw<{ account_id: string; item_name: string }[]>(
+    Prisma.sql`select * from hb_account_item_restrictions(${shopId}::text)`
+  );
+}
+
+export async function listAccountItems(shopId: string, accountId: string) {
+  return prisma.$queryRaw<{ item_name: string }[]>(
+    Prisma.sql`select * from hb_account_items_list(${shopId}::text, ${accountId}::text)`
+  );
+}
+
+export async function saveAccountItems(shopId: string, accountId: string, items: string[]) {
+  return write(Prisma.sql`
+    select hb_account_items_save(${shopId}::text, ${accountId}::text, ${JSON.stringify(items)}::jsonb) as result
+  `);
+}
+
+export async function changeId(shopId: string, kind: string, oldValue: string, newValue: string) {
+  return write(Prisma.sql`
+    select hb_change_id(${shopId}::text, ${kind}::text, ${oldValue}::text, ${newValue}::text) as result
+  `);
+}
+
+export type QuickContact = { name: string | null; address: string | null; phone: string | null; email: string | null };
+
+export async function saveQuickBill(
+  shopId: string,
+  billNumber: string,
+  contact: { name: string; address?: string; phone: string; email?: string }
+) {
+  return write(Prisma.sql`
+    select hb_quick_bill_save(${shopId}::text, ${billNumber}::text, ${contact.name}::text,
+      ${contact.address ?? ""}::text, ${contact.phone}::text, ${contact.email ?? ""}::text) as result
+  `);
+}
+
+export async function getQuickBill(shopId: string, billNumber: string) {
+  const rows = await prisma.$queryRaw<QuickContact[]>(
+    Prisma.sql`select * from hb_quick_bill_get(${shopId}::text, ${billNumber}::text)`
+  );
+  return rows[0] ?? null;
+}
+
+export async function saveQuickInvoice(
+  shopId: string,
+  invoiceNumber: number,
+  contact: { name: string; address?: string; phone: string; email?: string }
+) {
+  return write(Prisma.sql`
+    select hb_quick_invoice_save(${shopId}::text, ${invoiceNumber}::int, ${contact.name}::text,
+      ${contact.address ?? ""}::text, ${contact.phone}::text, ${contact.email ?? ""}::text) as result
+  `);
+}
+
+export async function getQuickInvoice(shopId: string, invoiceNumber: number) {
+  const rows = await prisma.$queryRaw<QuickContact[]>(
+    Prisma.sql`select * from hb_quick_invoice_get(${shopId}::text, ${invoiceNumber}::int)`
+  );
+  return rows[0] ?? null;
 }

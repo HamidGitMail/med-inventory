@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileText, Pencil, Plus, Search, Trash2, Users } from "lucide-react";
+import { FileText, ListChecks, Pencil, Plus, Search, Trash2, Users } from "lucide-react";
 
 import { Badge, domainTone } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
@@ -15,6 +15,8 @@ import {
   getAccount,
   getAccountBalances,
   getAccountStatement,
+  listAccountItems,
+  listItems,
   listAccounts,
   listGroups,
   nextAccountCodes,
@@ -23,7 +25,7 @@ import { formatDate, formatMoney } from "@/lib/utils";
 import { paymentMethodLabel, type AccountType } from "@/lib/validation";
 
 import { AccountForm, type AccountDefaults } from "./account-form";
-import { deleteAccount } from "./actions";
+import { deleteAccount, saveAccountItems } from "./actions";
 
 const tabs = [
   { key: "all", label: "All" },
@@ -45,6 +47,7 @@ export default async function AccountsPage({
     q?: string;
     edit?: string;
     statement?: string;
+    items?: string;
     flash?: string;
     error?: string;
   }>;
@@ -55,13 +58,14 @@ export default async function AccountsPage({
     q = "",
     edit,
     statement,
+    items,
     flash,
     error,
   } = await searchParams;
 
   const activeTab = tabs.some((tab) => tab.key === kind) ? kind : "all";
 
-  const [accountRows, counts, groups, nextCodes, editingAccount, statementAccount, statementBalances, statementRows] =
+  const [accountRows, counts, groups, nextCodes, editingAccount, statementAccount, statementBalances, statementRows, itemsAccount, allItems, allowedItems] =
     await Promise.all([
       listAccounts(session.shopId, activeTab, q),
       accountCounts(session.shopId),
@@ -71,7 +75,11 @@ export default async function AccountsPage({
       statement ? getAccount(session.shopId, statement) : Promise.resolve(null),
       statement ? getAccountBalances(session.shopId, statement) : Promise.resolve(null),
       statement ? getAccountStatement(session.shopId, statement) : Promise.resolve([]),
+      items ? getAccount(session.shopId, items) : Promise.resolve(null),
+      items ? listItems(session.shopId, "") : Promise.resolve([]),
+      items ? listAccountItems(session.shopId, items) : Promise.resolve([]),
     ]);
+  const allowedSet = new Set(allowedItems.map((row) => row.item_name));
 
   const accounts = accountRows.map((row) => ({
     id: row.id,
@@ -291,6 +299,13 @@ export default async function AccountsPage({
                               <FileText size={15} />
                             </Link>
                             <Link
+                              href={`/accounts?items=${account.id}`}
+                              className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                              aria-label={`Allowed items for ${accountDisplayName(account)}`}
+                            >
+                              <ListChecks size={15} />
+                            </Link>
+                            <Link
                               href={`/accounts?edit=${account.id}`}
                               className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                               aria-label={`Edit ${accountDisplayName(account)}`}
@@ -315,6 +330,52 @@ export default async function AccountsPage({
             </div>
           )}
         </Card>
+
+        {itemsAccount ? (
+          <Card>
+            <CardHeader className="flex items-center justify-between gap-3">
+              <CardTitle>
+                Allowed items · {accountDisplayName({
+                  salutation: itemsAccount.salutation,
+                  firstName: itemsAccount.first_name,
+                  middleName: itemsAccount.middle_name,
+                  lastName: itemsAccount.last_name,
+                  parent: itemsAccount.parent,
+                })}
+              </CardTitle>
+              <Link href="/accounts" className="text-xs font-medium text-slate-500 hover:text-slate-900">
+                Close
+              </Link>
+            </CardHeader>
+            <CardBody className="space-y-4">
+              <p className="text-xs text-slate-500">
+                Tick the items this account is billed with. Leave all unticked to allow every item.
+              </p>
+              <form action={saveAccountItems} className="space-y-4">
+                <input type="hidden" name="accountId" value={itemsAccount.id} />
+                <div className="max-h-96 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">
+                  {allItems.length === 0 ? (
+                    <p className="p-3 text-sm text-slate-500">No items yet.</p>
+                  ) : (
+                    allItems.map((item) => (
+                      <label key={item.id} className="flex items-center gap-3 px-3 py-2 text-sm text-slate-700">
+                        <input
+                          type="checkbox"
+                          name="items"
+                          value={item.name}
+                          defaultChecked={allowedSet.has(item.name)}
+                          className="size-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                        />
+                        {item.name}
+                      </label>
+                    ))
+                  )}
+                </div>
+                <button type="submit" className={buttonClasses("primary")}>Save allowed items</button>
+              </form>
+            </CardBody>
+          </Card>
+        ) : null}
 
         {statementAccount && statementBalances ? (
           <Card>

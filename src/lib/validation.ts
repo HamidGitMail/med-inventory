@@ -141,6 +141,7 @@ export const invoiceSchema = z.object({
     .min(0, "Amount received cannot be negative.")
     .default(0),
   useCredit: z.boolean().default(false),
+  clientPhone: z.string().trim().max(50, "Phone is too long.").default(""),
   receiptNo: z.string().trim().max(50, "Receipt number is too long.").default(""),
 }).superRefine((value, ctx) => {
   if (value.invoiceType === 2 && !value.client) {
@@ -148,6 +149,13 @@ export const invoiceSchema = z.object({
       code: "custom",
       path: ["client"],
       message: "Quick invoice needs the customer name.",
+    });
+  }
+  if (value.invoiceType === 2 && !value.clientPhone) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["clientPhone"],
+      message: "Quick invoice needs the customer phone.",
     });
   }
 });
@@ -219,6 +227,7 @@ export const billSchema = z.object({
     .min(0, "Amount paid cannot be negative.")
     .default(0),
   useCredit: z.boolean().default(false),
+  clientPhone: z.string().trim().max(50, "Phone is too long.").default(""),
   receiptNo: z.string().trim().max(50, "Receipt number is too long.").default(""),
 }).superRefine((value, ctx) => {
   if (value.billType === 2 && !value.client) {
@@ -226,6 +235,13 @@ export const billSchema = z.object({
       code: "custom",
       path: ["client"],
       message: "Quick bill needs the supplier name.",
+    });
+  }
+  if (value.billType === 2 && !value.clientPhone) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["clientPhone"],
+      message: "Quick bill needs the supplier phone.",
     });
   }
 });

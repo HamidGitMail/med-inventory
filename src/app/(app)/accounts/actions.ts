@@ -8,6 +8,7 @@ import { requireSession } from "@/lib/auth";
 import {
   deleteAccount as deleteAccountProcedure,
   saveAccount as saveAccountProcedure,
+  saveAccountItems as saveAccountItemsProcedure,
 } from "@/lib/procedures";
 import { accountSchema, field, issuesToErrors } from "@/lib/validation";
 
@@ -125,4 +126,23 @@ export async function deleteAccount(id: string) {
   revalidatePath("/accounts");
   revalidatePath("/dashboard");
   redirect("/accounts?flash=Account%20deleted");
+}
+
+export async function saveAccountItems(formData: FormData) {
+  const session = await requireSession();
+  const accountId = field(formData, "accountId");
+  const items = formData.getAll("items").map((value) => String(value));
+  const result = await saveAccountItemsProcedure(session.shopId, accountId, items);
+
+  if (!result.ok) {
+    redirect(
+      `/accounts?items=${encodeURIComponent(accountId)}&error=${encodeURIComponent(
+        result.code === "not_found" ? "That account no longer exists." : "The item list could not be saved."
+      )}`
+    );
+  }
+
+  revalidatePath("/invoices");
+  revalidatePath("/bills");
+  redirect(`/accounts?items=${encodeURIComponent(accountId)}&flash=${encodeURIComponent("Allowed items saved")}`);
 }

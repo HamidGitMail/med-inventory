@@ -7,6 +7,7 @@ import { requireSession } from "@/lib/auth";
 import {
   deleteBill as deleteBillProcedure,
   saveBill as saveBillProcedure,
+  saveQuickBill as saveQuickBillProcedure,
 } from "@/lib/procedures";
 import {
   billLinesSchema,
@@ -40,6 +41,7 @@ export async function saveBill(
     amountPaid: field(formData, "amountPaid") || "0",
     receiptNo: field(formData, "receiptNo"),
     useCredit: field(formData, "useCredit") === "on",
+    clientPhone: field(formData, "clientPhone"),
   });
 
   let rawLines: unknown = [];
@@ -131,6 +133,13 @@ export async function saveBill(
       return { status: "error", message: "That bill no longer exists." };
     }
     return { status: "error", message: "The bill could not be saved." };
+  }
+
+  if (input.billType === 2) {
+    await saveQuickBillProcedure(session.shopId, result.bill_number ?? input.billNumber, {
+      name: input.client,
+      phone: input.clientPhone,
+    });
   }
 
   revalidatePath("/bills");
