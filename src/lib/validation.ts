@@ -142,6 +142,13 @@ export const invoiceSchema = z.object({
     .default(0),
   useCredit: z.boolean().default(false),
   clientPhone: z.string().trim().max(50, "Phone is too long.").default(""),
+  clientAddress: z.string().trim().max(300, "Address is too long.").default(""),
+  clientEmail: z
+    .string()
+    .trim()
+    .max(200, "Email is too long.")
+    .default("")
+    .refine((value) => value === "" || /^\S+@\S+\.\S+$/.test(value), "Enter a valid email."),
   receiptNo: z.string().trim().max(50, "Receipt number is too long.").default(""),
 }).superRefine((value, ctx) => {
   if (value.invoiceType === 2 && !value.client) {
@@ -228,6 +235,13 @@ export const billSchema = z.object({
     .default(0),
   useCredit: z.boolean().default(false),
   clientPhone: z.string().trim().max(50, "Phone is too long.").default(""),
+  clientAddress: z.string().trim().max(300, "Address is too long.").default(""),
+  clientEmail: z
+    .string()
+    .trim()
+    .max(200, "Email is too long.")
+    .default("")
+    .refine((value) => value === "" || /^\S+@\S+\.\S+$/.test(value), "Enter a valid email."),
   receiptNo: z.string().trim().max(50, "Receipt number is too long.").default(""),
 }).superRefine((value, ctx) => {
   if (value.billType === 2 && !value.client) {

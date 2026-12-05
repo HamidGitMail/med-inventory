@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/auth";
 import {
   deleteInvoice as deleteInvoiceProcedure,
+  listAccountItems,
   saveInvoice as saveInvoiceProcedure,
   saveQuickInvoice as saveQuickInvoiceProcedure,
 } from "@/lib/procedures";
@@ -41,6 +42,8 @@ export async function saveInvoice(
     receiptNo: field(formData, "receiptNo"),
     useCredit: field(formData, "useCredit") === "on",
     clientPhone: field(formData, "clientPhone"),
+    clientAddress: field(formData, "clientAddress"),
+    clientEmail: field(formData, "clientEmail"),
   });
 
   let rawLines: unknown = [];
@@ -71,6 +74,18 @@ export async function saveInvoice(
   }
 
   const input = header.data;
+  const allowedRows = await listAccountItems(session.shopId, input.accountId);
+  if (allowedRows.length > 0) {
+    const permitted = new Set(allowedRows.map((row) => row.item_name));
+    const blocked = [...new Set(lines.data.map((line) => line.itemName).filter((name) => !permitted.has(name)))];
+    if (blocked.length > 0) {
+      return {
+        status: "error",
+        message: "Some items are not allowed for this account.",
+        errors: { lines: blocked.map((name) => `${name} is not in this account's allowed items.`) },
+      };
+    }
+  }
   const result = await saveInvoiceProcedure({
     shopId: session.shopId,
     id: input.id,
@@ -117,6 +132,8 @@ export async function saveInvoice(
     await saveQuickInvoiceProcedure(session.shopId, Number(result.invoice_number), {
       name: input.client,
       phone: input.clientPhone,
+      address: input.clientAddress,
+      email: input.clientEmail,
     });
   }
 

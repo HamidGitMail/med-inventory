@@ -332,6 +332,8 @@ export default async function InvoicesPage({
               items={items.map((item) => ({ name: item.name, pack: item.pack }))}
               restrictions={restrictions}
               quickPhone={quickInvoice?.phone ?? ""}
+              quickAddress={quickInvoice?.address ?? ""}
+              quickEmail={quickInvoice?.email ?? ""}
             />
           </CardBody>
         </Card>

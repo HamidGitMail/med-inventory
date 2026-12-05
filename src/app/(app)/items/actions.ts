@@ -1,4 +1,4 @@
-"use server";
+﻿"use server";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -11,6 +11,7 @@ import {
   saveItem as saveItemProcedure,
   saveItemDefault as saveItemDefaultProcedure,
 } from "@/lib/procedures";
+import type { SimpleFormState } from "@/lib/form-state";
 import { field, issuesToErrors, itemSchema } from "@/lib/validation";
 
 export type FormState = {
@@ -92,7 +93,7 @@ function optionalNumber(formData: FormData, name: string): number | null | "inva
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : "invalid";
 }
 
-export async function saveItemDefault(formData: FormData) {
+export async function saveItemDefault(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
   const session = await requireSession();
   const itemId = field(formData, "itemId");
   const values = {
@@ -105,7 +106,7 @@ export async function saveItemDefault(formData: FormData) {
   };
   const invalid = Object.values(values).includes("invalid");
   if (invalid) {
-    redirect(`/items?defaults=${encodeURIComponent(itemId)}&error=${encodeURIComponent("Enter zero or a positive number in every default.")}`);
+    return { status: "error", message: "Enter zero or a positive number in every default." };
   }
 
   const result = await saveItemDefaultProcedure({
@@ -122,13 +123,13 @@ export async function saveItemDefault(formData: FormData) {
   });
 
   if (!result.ok) {
-    redirect(
-      `/items?defaults=${encodeURIComponent(itemId)}&error=${encodeURIComponent(
+    return {
+      status: "error",
+      message:
         result.code === "duplicate"
           ? "A default for this item and batch already exists."
-          : "The defaults could not be saved."
-      )}`
-    );
+          : "The defaults could not be saved.",
+    };
   }
 
   revalidatePath("/items");

@@ -746,7 +746,7 @@ export type SettingsRow = {
 export type UserRow = { id: string; login_name: string; display_name: string | null; role: string; is_active: boolean; created_at: Date };
 export type SalesReportRow = { invoice_count: number; paid_count: number; unpaid_count: number; total_amount: unknown; total_vat: unknown; total_discount: unknown; invoice_amount: unknown; balance: unknown };
 export type PurchaseReportRow = { bill_count: number; paid_count: number; unpaid_count: number; total_amount: unknown; total_vat: unknown; total_discount: unknown; bill_amount: unknown; balance: unknown };
-export type PaymentReportRow = { customer_count: number; customer_amount: unknown; customer_unused: unknown; distributor_count: number; distributor_amount: unknown; distributor_unused: unknown };
+export type PaymentReportRow = { customer_count: number; customer_cash: unknown; customer_retainer_applied: unknown; customer_refunded: unknown; customer_retainer_created: unknown; distributor_count: number; distributor_cash: unknown; distributor_credit_applied: unknown; distributor_refunded: unknown; distributor_credit_created: unknown };
 export type ExpenseReportRow = { log_count: number; total_amount: unknown };
 
 export async function getSettings(shopId: string) {
@@ -781,12 +781,12 @@ export async function listSuperAdmins() {
 export async function createSuperAdmin(input: { shopId: string; loginName: string; displayName: string; passwordHash: string }) {
   return write(Prisma.sql`select hb_super_admin_create(${input.shopId}::text, ${input.loginName}::text, ${input.displayName}::text, ${input.passwordHash}::text) as result`);
 }
-export async function getReports(shopId: string) {
+export async function getReports(shopId: string, from: string | null = null, to: string | null = null) {
   const [sales, purchases, payments, expenses] = await Promise.all([
-    prisma.$queryRaw<SalesReportRow[]>(Prisma.sql`select * from hb_report_sales(${shopId}::text)`),
-    prisma.$queryRaw<PurchaseReportRow[]>(Prisma.sql`select * from hb_report_purchases(${shopId}::text)`),
-    prisma.$queryRaw<PaymentReportRow[]>(Prisma.sql`select * from hb_report_payments(${shopId}::text)`),
-    prisma.$queryRaw<ExpenseReportRow[]>(Prisma.sql`select * from hb_report_expenses(${shopId}::text)`),
+    prisma.$queryRaw<SalesReportRow[]>(Prisma.sql`select * from hb_report_sales(${shopId}::text, ${from}::date, ${to}::date)`),
+    prisma.$queryRaw<PurchaseReportRow[]>(Prisma.sql`select * from hb_report_purchases(${shopId}::text, ${from}::date, ${to}::date)`),
+    prisma.$queryRaw<PaymentReportRow[]>(Prisma.sql`select * from hb_report_payments(${shopId}::text, ${from}::date, ${to}::date)`),
+    prisma.$queryRaw<ExpenseReportRow[]>(Prisma.sql`select * from hb_report_expenses(${shopId}::text, ${from}::date, ${to}::date)`),
   ]);
   return { sales: sales[0], purchases: purchases[0], payments: payments[0], expenses: expenses[0] };
 }
@@ -957,4 +957,30 @@ export async function getQuickInvoice(shopId: string, invoiceNumber: number) {
     Prisma.sql`select * from hb_quick_invoice_get(${shopId}::text, ${invoiceNumber}::int)`
   );
   return rows[0] ?? null;
+}
+
+export type AccountContactRow = {
+  home: string | null;
+  work_contact: string | null;
+  fax: string | null;
+  skype: string | null;
+  facebook: string | null;
+};
+
+export async function getAccountContacts(shopId: string, accountId: string) {
+  const rows = await prisma.$queryRaw<AccountContactRow[]>(
+    Prisma.sql`select * from hb_account_contacts_get(${shopId}::text, ${accountId}::text)`
+  );
+  return rows[0] ?? null;
+}
+
+export async function saveAccountContacts(
+  shopId: string,
+  accountId: string,
+  contacts: { home: string; work: string; fax: string; skype: string; facebook: string }
+) {
+  return write(Prisma.sql`
+    select hb_account_contacts_save(${shopId}::text, ${accountId}::text, ${contacts.home}::text,
+      ${contacts.work}::text, ${contacts.fax}::text, ${contacts.skype}::text, ${contacts.facebook}::text) as result
+  `);
 }

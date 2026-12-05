@@ -2,11 +2,13 @@
 import { hash } from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+
 import { requireSession } from "@/lib/auth";
+import type { SimpleFormState } from "@/lib/form-state";
 import { changeId as changeIdProc, deleteUser as delUser, saveSettings as saveShop, saveUser as saveUserProc } from "@/lib/procedures";
 import { field } from "@/lib/validation";
 
-export async function saveSettings(formData: FormData) {
+export async function saveSettings(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
   const session = await requireSession();
   const result = await saveShop({
     shopId: session.shopId,
@@ -23,16 +25,17 @@ export async function saveSettings(formData: FormData) {
     cst_number: field(formData, "cstNumber"),
     website: field(formData, "website"),
   });
+  if (!result.ok) return { status: "error", message: "Settings could not be saved." };
   revalidatePath("/settings");
   revalidatePath("/dashboard");
-  redirect(`/settings?flash=${encodeURIComponent(result.ok ? "Settings saved" : "Settings could not be saved")}`);
+  redirect("/settings?flash=Settings%20saved");
 }
 
-export async function saveUser(formData: FormData) {
+export async function saveUser(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
   const session = await requireSession();
   const password = field(formData, "password");
   const id = field(formData, "id") || null;
-  if (!id && !password) redirect("/settings?tab=users&error=Password%20is%20required%20for%20a%20new%20user");
+  if (!id && !password) return { status: "error", message: "Password is required for a new user." };
   const passwordHash = password ? await hash(password, 12) : null;
   const result = await saveUserProc({
     shopId: session.shopId,
@@ -45,8 +48,13 @@ export async function saveUser(formData: FormData) {
   });
   revalidatePath("/settings");
   if (!result.ok) {
-    const msg = result.code === "duplicate_name" ? "That login name is already used" : result.code === "password_required" ? "Password is required for a new user" : "User could not be saved";
-    redirect(`/settings?tab=users&error=${encodeURIComponent(msg)}`);
+    const message =
+      result.code === "duplicate_name"
+        ? "That login name is already used."
+        : result.code === "password_required"
+          ? "Password is required for a new user."
+          : "User could not be saved.";
+    return { status: "error", message };
   }
   redirect(`/settings?tab=users&flash=${encodeURIComponent(id ? "User updated" : "User added")}`);
 }
@@ -69,7 +77,7 @@ const changeIdMessages: Record<string, string> = {
   bad_type: "Choose what to change.",
 };
 
-export async function changeIdRecord(formData: FormData) {
+export async function changeIdRecord(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
   const session = await requireSession();
   const result = await changeIdProc(
     session.shopId,
@@ -78,7 +86,7 @@ export async function changeIdRecord(formData: FormData) {
     field(formData, "newValue")
   );
   if (!result.ok) {
-    redirect(`/settings?tab=change-id&error=${encodeURIComponent(changeIdMessages[result.code ?? ""] ?? "The ID could not be changed.")}`);
+    return { status: "error", message: changeIdMessages[result.code ?? ""] ?? "The ID could not be changed." };
   }
   revalidatePath("/accounts");
   revalidatePath("/bills");

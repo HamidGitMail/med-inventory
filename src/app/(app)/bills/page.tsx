@@ -320,6 +320,8 @@ export default async function BillsPage({
               items={items.map((item) => ({ name: item.name, pack: item.pack }))}
               restrictions={restrictions}
               quickPhone={quickBill?.phone ?? ""}
+              quickAddress={quickBill?.address ?? ""}
+              quickEmail={quickBill?.email ?? ""}
               nextNumber={nextNumber ?? editing?.billNumber ?? ""}
             />
           </CardBody>

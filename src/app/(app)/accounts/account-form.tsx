@@ -21,6 +21,11 @@ export type AccountDefaults = {
   middleName: string | null;
   lastName: string | null;
   parent: string | null;
+  home?: string;
+  workContact?: string;
+  fax?: string;
+  skype?: string;
+  facebook?: string;
   groupId: string | null;
   status: number;
   website: string | null;
@@ -210,6 +215,24 @@ export function AccountForm({
 
           <Field label="Mobile" htmlFor="mobile" error={state.errors?.mobile}>
             <Input id="mobile" name="mobile" defaultValue={account?.mobile ?? ""} />
+          </Field>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Home phone" htmlFor="home">
+            <Input id="home" name="home" defaultValue={account?.home ?? ""} />
+          </Field>
+          <Field label="Work phone" htmlFor="workContact">
+            <Input id="workContact" name="workContact" defaultValue={account?.workContact ?? ""} />
+          </Field>
+          <Field label="Fax" htmlFor="fax">
+            <Input id="fax" name="fax" defaultValue={account?.fax ?? ""} />
+          </Field>
+          <Field label="Skype" htmlFor="skype">
+            <Input id="skype" name="skype" defaultValue={account?.skype ?? ""} />
+          </Field>
+          <Field label="Facebook" htmlFor="facebook">
+            <Input id="facebook" name="facebook" defaultValue={account?.facebook ?? ""} />
           </Field>
         </div>
 

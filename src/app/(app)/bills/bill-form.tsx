@@ -18,8 +18,30 @@ import { lookupItemDefaults } from "../items/actions";
 
 import { saveBill, type FormState } from "./actions";
 
-const fillIfBlank = (current: string, value: number) =>
-  value > 0 && (current === "" || Number(current) === 0) ? String(value) : current;
+type DefaultField = "rate" | "mrp" | "discount" | "vat";
+
+function applyDefaultFields(
+  row: LineDraft,
+  values: Partial<Record<DefaultField, number>>
+): LineDraft {
+  const autoFilled = new Set(row.autoFilled ?? []);
+  const next: LineDraft = { ...row };
+  const filled = new Set<DefaultField>();
+  (Object.keys(values) as DefaultField[]).forEach((field) => {
+    const current = row[field];
+    const blank = current === "" || Number(current) === 0;
+    if (!blank && !autoFilled.has(field)) return;
+    const value = values[field] ?? 0;
+    if (value > 0) {
+      next[field] = String(value);
+      filled.add(field);
+    } else if (autoFilled.has(field)) {
+      next[field] = "";
+    }
+  });
+  next.autoFilled = [...filled];
+  return next;
+}
 
 type BillDefaults = {
   id: string;
@@ -44,6 +66,7 @@ export type LineDraft = {
   vat: string;
   free: string;
   hsnCode: string;
+  autoFilled?: DefaultField[];
 };
 
 const emptyLine: LineDraft = {
@@ -82,6 +105,8 @@ export function BillForm({
   items,
   restrictions,
   quickPhone,
+  quickAddress,
+  quickEmail,
   nextNumber,
 }: {
   bill: BillDefaults;
@@ -90,6 +115,8 @@ export function BillForm({
   items: { name: string; pack: string | null }[];
   restrictions: Record<string, string[]>;
   quickPhone: string;
+  quickAddress: string;
+  quickEmail: string;
   nextNumber: string;
 }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(
@@ -130,9 +157,41 @@ export function BillForm({
   function updateRow(index: number, patch: Partial<LineDraft>) {
     setRows((current) =>
       current.map((row, rowIndex) =>
-        rowIndex === index ? { ...row, ...patch } : row
+        rowIndex === index
+          ? {
+              ...row,
+              ...patch,
+              autoFilled: (row.autoFilled ?? []).filter((field) => !(field in patch)),
+            }
+          : row
       )
     );
+  }
+
+  function applyDefaults(index: number, name: string, batch: string) {
+    lookupItemDefaults(name, batch)
+      .then((defaults) => {
+        if (!defaults) return;
+        setRows((current) =>
+          current.map((row, rowIndex) =>
+            rowIndex === index && row.itemName === name && row.batch === batch
+              ? applyDefaultFields(row, {
+                  rate: defaults.defaultRate,
+                  mrp: defaults.defaultMrp,
+                  discount: defaults.billDiscount,
+                  vat: defaults.billVat,
+                })
+              : row
+          )
+        );
+      })
+      .catch(() => undefined);
+  }
+
+  function setBatch(index: number, batch: string) {
+    updateRow(index, { batch });
+    const name = rows[index]?.itemName ?? "";
+    if (items.some((item) => item.name === name)) applyDefaults(index, name, batch);
   }
 
   function addRow() {
@@ -153,26 +212,7 @@ export function BillForm({
       itemName: name,
       ...(item?.pack && !rows[index]?.pack ? { pack: item.pack } : {}),
     });
-    if (item) {
-      lookupItemDefaults(name, rows[index]?.batch ?? "")
-        .then((defaults) => {
-          if (!defaults) return;
-          setRows((current) =>
-            current.map((row, rowIndex) =>
-              rowIndex === index && row.itemName === name
-                ? {
-                    ...row,
-                    rate: fillIfBlank(row.rate, defaults.defaultRate),
-                    mrp: fillIfBlank(row.mrp, defaults.defaultMrp),
-                    discount: fillIfBlank(row.discount, defaults.billDiscount),
-                    vat: fillIfBlank(row.vat, defaults.billVat),
-                  }
-                : row
-            )
-          );
-        })
-        .catch(() => undefined);
-    }
+    if (item) applyDefaults(index, name, rows[index]?.batch ?? "");
   }
 
   const payload = JSON.stringify(
@@ -279,9 +319,17 @@ export function BillForm({
       </Field>
 
       {type === "2" ? (
-        <Field label="Quick supplier phone" htmlFor="clientPhone" error={state.errors?.clientPhone}>
-          <Input id="clientPhone" name="clientPhone" defaultValue={quickPhone} placeholder="Phone number" />
-        </Field>
+        <>
+          <Field label="Quick supplier phone" htmlFor="clientPhone" error={state.errors?.clientPhone}>
+            <Input id="clientPhone" name="clientPhone" defaultValue={quickPhone} placeholder="Phone number" />
+          </Field>
+          <Field label="Quick supplier address" htmlFor="clientAddress" error={state.errors?.clientAddress}>
+            <Input id="clientAddress" name="clientAddress" defaultValue={quickAddress} placeholder="Optional" />
+          </Field>
+          <Field label="Quick supplier email" htmlFor="clientEmail" error={state.errors?.clientEmail}>
+            <Input id="clientEmail" name="clientEmail" type="email" defaultValue={quickEmail} placeholder="Optional" />
+          </Field>
+        </>
       ) : null}
 
       <div className="overflow-x-auto rounded-xl border border-slate-200">
@@ -331,7 +379,7 @@ export function BillForm({
                   <td className="px-2 py-2">
                     <Input
                       value={line.batch}
-                      onChange={(event) => updateRow(index, { batch: event.currentTarget.value.toUpperCase() })} onInput={(event) => updateRow(index, { batch: event.currentTarget.value.toUpperCase() })}
+                      onChange={(event) => setBatch(index, event.currentTarget.value.toUpperCase())} onInput={(event) => setBatch(index, event.currentTarget.value.toUpperCase())}
                       placeholder="Batch"
                       className="w-24"
                       aria-label={`Batch, line ${index + 1}`}
@@ -553,6 +601,13 @@ export function BillForm({
         </div>
       </div>
 
+      {state.errors?.lines?.length ? (
+        <ul role="alert" className="space-y-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">
+          {state.errors.lines.map((message) => (
+            <li key={message}>{message}</li>
+          ))}
+        </ul>
+      ) : null}
       {state.message ? (
         <p
           role="alert"

@@ -1,9 +1,10 @@
-"use server";
+﻿"use server";
 import { hash } from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { createSession, requireSuperAdmin } from "@/lib/auth";
+import type { SimpleFormState } from "@/lib/form-state";
 import { createShop as createShopProc, createSuperAdmin as createSuperAdminProc, getShop } from "@/lib/procedures";
 import { field } from "@/lib/validation";
 
@@ -21,7 +22,7 @@ export async function openShop(shopId: string) {
   redirect("/dashboard");
 }
 
-export async function createShop(formData: FormData) {
+export async function createShop(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
   await requireSuperAdmin();
   const password = field(formData, "ownerPassword");
   const result = await createShopProc({
@@ -34,12 +35,12 @@ export async function createShop(formData: FormData) {
   });
   revalidatePath("/admin");
   if (!result.ok) {
-    redirect(`/admin?error=${encodeURIComponent(errorMessages[result.code ?? ""] ?? "Shop could not be created")}`);
+    return { status: "error", message: errorMessages[result.code ?? ""] ?? "Shop could not be created" };
   }
   redirect(`/admin?flash=${encodeURIComponent("Shop created")}`);
 }
 
-export async function createSuperAdmin(formData: FormData) {
+export async function createSuperAdmin(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
   const session = await requireSuperAdmin();
   const password = field(formData, "password");
   const result = await createSuperAdminProc({
@@ -50,7 +51,7 @@ export async function createSuperAdmin(formData: FormData) {
   });
   revalidatePath("/admin");
   if (!result.ok) {
-    redirect(`/admin?error=${encodeURIComponent(errorMessages[result.code ?? ""] ?? "Super admin could not be added")}`);
+    return { status: "error", message: errorMessages[result.code ?? ""] ?? "Super admin could not be added" };
   }
   redirect(`/admin?flash=${encodeURIComponent("Super admin added")}`);
 }

@@ -1,9 +1,10 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { FileText, ListChecks, Pencil, Plus, Search, Trash2, Users } from "lucide-react";
 
 import { Badge, domainTone } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
+import { StatefulForm } from "@/components/ui/stateful-form";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { Flash } from "@/components/ui/flash";
 import { Input } from "@/components/ui/form-controls";
@@ -14,6 +15,7 @@ import {
   accountCounts,
   getAccount,
   getAccountBalances,
+  getAccountContacts,
   getAccountStatement,
   listAccountItems,
   listItems,
@@ -108,6 +110,7 @@ export default async function AccountsPage({
     .filter((group) => group.domain === "CUSTOMER" || group.domain === "DISTRIBUTOR")
     .map((group) => ({ id: group.id, name: group.name, domain: group.domain }));
 
+  const editingContacts = editingAccount && edit ? await getAccountContacts(session.shopId, edit) : null;
   const editing: AccountDefaults | null = editingAccount
     ? {
         id: editingAccount.id,
@@ -121,6 +124,11 @@ export default async function AccountsPage({
         groupId: editingAccount.group_id,
         status: editingAccount.status,
         website: editingAccount.website,
+        home: editingContacts?.home ?? "",
+        workContact: editingContacts?.work_contact ?? "",
+        fax: editingContacts?.fax ?? "",
+        skype: editingContacts?.skype ?? "",
+        facebook: editingContacts?.facebook ?? "",
         memo: editingAccount.memo,
         openingBalance: Number(editingAccount.opening_balance ?? 0),
         phone: editingAccount.phone,
@@ -147,9 +155,9 @@ export default async function AccountsPage({
             Accounts
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            {customerCount} customer{customerCount === 1 ? "" : "s"} ·{" "}
+            {customerCount} customer{customerCount === 1 ? "" : "s"} Â·{" "}
             {distributorCount} distributor{distributorCount === 1 ? "" : "s"}
-            {q ? ` · matching “${q}”` : ""}
+            {q ? ` Â· matching â€œ${q}â€` : ""}
           </p>
         </div>
         <Link href="/accounts" className={buttonClasses("primary")}>
@@ -206,7 +214,7 @@ export default async function AccountsPage({
               <Input
                 name="q"
                 defaultValue={q}
-                placeholder="Search code, name, group…"
+                placeholder="Search code, name, groupâ€¦"
                 className="pl-9"
               />
             </form>
@@ -279,11 +287,11 @@ export default async function AccountsPage({
                           {account.group ? (
                             <Badge tone="slate">{account.group.name}</Badge>
                           ) : (
-                            <span className="text-slate-400">—</span>
+                            <span className="text-slate-400">â€”</span>
                           )}
                         </td>
                         <td className="px-3 py-3 text-slate-600">
-                          {account.mobile ?? account.phone ?? account.email ?? "—"}
+                          {account.mobile ?? account.phone ?? account.email ?? "â€”"}
                         </td>
                         <td className="px-3 py-3">{statusBadge(account.status)}</td>
                         <td className="whitespace-nowrap px-3 py-3 text-slate-500">
@@ -314,7 +322,7 @@ export default async function AccountsPage({
                             </Link>
                             <form action={deleteAccount.bind(null, account.id)}>
                               <ConfirmSubmit
-                                message={`Delete “${accountDisplayName(account)}”? Address and contact details are removed too.`}
+                                message={`Delete â€œ${accountDisplayName(account)}â€? Address and contact details are removed too.`}
                                 className="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
                               >
                                 <Trash2 size={15} />
@@ -335,7 +343,7 @@ export default async function AccountsPage({
           <Card>
             <CardHeader className="flex items-center justify-between gap-3">
               <CardTitle>
-                Allowed items · {accountDisplayName({
+                Allowed items Â· {accountDisplayName({
                   salutation: itemsAccount.salutation,
                   firstName: itemsAccount.first_name,
                   middleName: itemsAccount.middle_name,
@@ -351,7 +359,7 @@ export default async function AccountsPage({
               <p className="text-xs text-slate-500">
                 Tick the items this account is billed with. Leave all unticked to allow every item.
               </p>
-              <form action={saveAccountItems} className="space-y-4">
+              <StatefulForm action={saveAccountItems} className="space-y-4">
                 <input type="hidden" name="accountId" value={itemsAccount.id} />
                 <div className="max-h-96 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">
                   {allItems.length === 0 ? (
@@ -372,7 +380,7 @@ export default async function AccountsPage({
                   )}
                 </div>
                 <button type="submit" className={buttonClasses("primary")}>Save allowed items</button>
-              </form>
+              </StatefulForm>
             </CardBody>
           </Card>
         ) : null}
@@ -381,7 +389,7 @@ export default async function AccountsPage({
           <Card>
             <CardHeader className="flex items-center justify-between gap-3">
               <CardTitle>
-                Statement · {accountDisplayName({
+                Statement Â· {accountDisplayName({
                   salutation: statementAccount.salutation,
                   firstName: statementAccount.first_name,
                   middleName: statementAccount.middle_name,
@@ -440,7 +448,7 @@ export default async function AccountsPage({
                             ) : (
                               <span className="font-medium text-slate-800">
                                 {statementBalances.is_customer ? "Receipt" : "Payment"}
-                                {row.reference ? ` · ${row.reference}` : ""}
+                                {row.reference ? ` Â· ${row.reference}` : ""}
                               </span>
                             )}
                             <div className="text-xs text-slate-500">

@@ -18,8 +18,30 @@ import { lookupItemDefaults } from "../items/actions";
 
 import { saveInvoice, type FormState } from "./actions";
 
-const fillIfBlank = (current: string, value: number) =>
-  value > 0 && (current === "" || Number(current) === 0) ? String(value) : current;
+type DefaultField = "rate" | "mrp" | "discount" | "vat";
+
+function applyDefaultFields(
+  row: LineDraft,
+  values: Partial<Record<DefaultField, number>>
+): LineDraft {
+  const autoFilled = new Set(row.autoFilled ?? []);
+  const next: LineDraft = { ...row };
+  const filled = new Set<DefaultField>();
+  (Object.keys(values) as DefaultField[]).forEach((field) => {
+    const current = row[field];
+    const blank = current === "" || Number(current) === 0;
+    if (!blank && !autoFilled.has(field)) return;
+    const value = values[field] ?? 0;
+    if (value > 0) {
+      next[field] = String(value);
+      filled.add(field);
+    } else if (autoFilled.has(field)) {
+      next[field] = "";
+    }
+  });
+  next.autoFilled = [...filled];
+  return next;
+}
 
 type InvoiceDefaults = {
   id: string;
@@ -43,6 +65,7 @@ export type LineDraft = {
   vat: string;
   free: string;
   hsnCode: string;
+  autoFilled?: DefaultField[];
 };
 
 const emptyLine: LineDraft = {
@@ -80,6 +103,8 @@ export function InvoiceForm({
   items,
   restrictions,
   quickPhone,
+  quickAddress,
+  quickEmail,
 }: {
   invoice: InvoiceDefaults;
   lines: LineDraft[];
@@ -87,6 +112,8 @@ export function InvoiceForm({
   items: { name: string; pack: string | null }[];
   restrictions: Record<string, string[]>;
   quickPhone: string;
+  quickAddress: string;
+  quickEmail: string;
 }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     saveInvoice,
@@ -126,9 +153,33 @@ export function InvoiceForm({
   function updateRow(index: number, patch: Partial<LineDraft>) {
     setRows((current) =>
       current.map((row, rowIndex) =>
-        rowIndex === index ? { ...row, ...patch } : row
+        rowIndex === index
+          ? {
+              ...row,
+              ...patch,
+              autoFilled: (row.autoFilled ?? []).filter((field) => !(field in patch)),
+            }
+          : row
       )
     );
+  }
+
+  function applyDefaults(index: number, name: string, batch: string) {
+    lookupItemDefaults(name, batch)
+      .then((defaults) => {
+        if (!defaults) return;
+        setRows((current) =>
+          current.map((row, rowIndex) =>
+            rowIndex === index && row.itemName === name
+              ? applyDefaultFields(row, {
+                  discount: defaults.invoiceDiscount,
+                  vat: defaults.invoiceMarkup,
+                })
+              : row
+          )
+        );
+      })
+      .catch(() => undefined);
   }
 
   function addRow() {
@@ -149,24 +200,7 @@ export function InvoiceForm({
       itemName: name,
       ...(item?.pack && !rows[index]?.pack ? { pack: item.pack } : {}),
     });
-    if (item) {
-      lookupItemDefaults(name, rows[index]?.batch ?? "")
-        .then((defaults) => {
-          if (!defaults) return;
-          setRows((current) =>
-            current.map((row, rowIndex) =>
-              rowIndex === index && row.itemName === name
-                ? {
-                    ...row,
-                    discount: fillIfBlank(row.discount, defaults.invoiceDiscount),
-                    vat: fillIfBlank(row.vat, defaults.invoiceMarkup),
-                  }
-                : row
-            )
-          );
-        })
-        .catch(() => undefined);
-    }
+    if (item) applyDefaults(index, name, rows[index]?.batch ?? "");
   }
 
   const payload = JSON.stringify(
@@ -250,9 +284,17 @@ export function InvoiceForm({
           />
         </Field>
         {type === "2" ? (
-          <Field label="Quick customer phone" htmlFor="clientPhone" error={state.errors?.clientPhone}>
-            <Input id="clientPhone" name="clientPhone" defaultValue={quickPhone} placeholder="Phone number" />
-          </Field>
+          <>
+            <Field label="Quick customer phone" htmlFor="clientPhone" error={state.errors?.clientPhone}>
+              <Input id="clientPhone" name="clientPhone" defaultValue={quickPhone} placeholder="Phone number" />
+            </Field>
+            <Field label="Quick customer address" htmlFor="clientAddress" error={state.errors?.clientAddress}>
+              <Input id="clientAddress" name="clientAddress" defaultValue={quickAddress} placeholder="Optional" />
+            </Field>
+            <Field label="Quick customer email" htmlFor="clientEmail" error={state.errors?.clientEmail}>
+              <Input id="clientEmail" name="clientEmail" type="email" defaultValue={quickEmail} placeholder="Optional" />
+            </Field>
+          </>
         ) : null}
       </div>
 
@@ -468,6 +510,13 @@ export function InvoiceForm({
         </div>
       </div>
 
+      {state.errors?.lines?.length ? (
+        <ul role="alert" className="space-y-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">
+          {state.errors.lines.map((message) => (
+            <li key={message}>{message}</li>
+          ))}
+        </ul>
+      ) : null}
       {state.message ? (
         <p
           role="alert"

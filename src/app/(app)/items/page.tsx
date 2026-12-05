@@ -1,9 +1,10 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Percent, Pencil, Plus, Search, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
+import { StatefulForm } from "@/components/ui/stateful-form";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { Flash } from "@/components/ui/flash";
 import { Field, Input } from "@/components/ui/form-controls";
@@ -57,7 +58,7 @@ export default async function ItemsPage({
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             {items.length} item{items.length === 1 ? "" : "s"} in your catalogue
-            {q ? ` matching “${q}”` : ""}.
+            {q ? ` matching â€œ${q}â€` : ""}.
           </p>
         </div>
         <Link href="/items" className={buttonClasses("primary")}>
@@ -87,7 +88,7 @@ export default async function ItemsPage({
               <Input
                 name="q"
                 defaultValue={q}
-                placeholder="Search name, group, maker…"
+                placeholder="Search name, group, makerâ€¦"
                 className="pl-9"
               />
             </form>
@@ -138,7 +139,7 @@ export default async function ItemsPage({
                         ) : null}
                       </td>
                       <td className="px-3 py-3 text-slate-600">
-                        {item.pack ?? "—"}
+                        {item.pack ?? "â€”"}
                       </td>
                       <td className="px-3 py-3">
                         {item.group_name ? (
@@ -148,7 +149,7 @@ export default async function ItemsPage({
                         )}
                       </td>
                       <td className="px-3 py-3 text-slate-600">
-                        {item.location ?? "—"}
+                        {item.location ?? "â€”"}
                       </td>
                       <td className="px-3 py-3 text-slate-500">
                         {formatDate(item.updated_at)}
@@ -171,7 +172,7 @@ export default async function ItemsPage({
                           </Link>
                           <form action={deleteItem.bind(null, item.id)}>
                             <ConfirmSubmit
-                              message={`Delete “${item.name}”? This cannot be undone.`}
+                              message={`Delete â€œ${item.name}â€? This cannot be undone.`}
                               className="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
                             >
                               <Trash2 size={15} />
@@ -191,7 +192,7 @@ export default async function ItemsPage({
         {defaultsItem ? (
           <Card className="overflow-hidden">
             <CardHeader className="flex items-center justify-between gap-3">
-              <CardTitle>Default prices &amp; taxes · {defaultsItem.name}</CardTitle>
+              <CardTitle>Default prices &amp; taxes Â· {defaultsItem.name}</CardTitle>
               <Link href="/items" className="text-xs font-medium text-slate-500 hover:text-slate-900">Close</Link>
             </CardHeader>
             <CardBody className="space-y-5">
@@ -216,12 +217,12 @@ export default async function ItemsPage({
                       {defaultsForItem.map((row) => (
                         <tr key={row.id}>
                           <td className="py-2 pr-3 text-slate-700">{row.batch ?? "All batches"}</td>
-                          <td className="py-2 pr-3 text-right">{row.default_rate == null ? "—" : Number(row.default_rate)}</td>
-                          <td className="py-2 pr-3 text-right">{row.default_mrp == null ? "—" : Number(row.default_mrp)}</td>
-                          <td className="py-2 pr-3 text-right">{row.bill_discount == null ? "—" : Number(row.bill_discount)}</td>
-                          <td className="py-2 pr-3 text-right">{row.bill_vat == null ? "—" : Number(row.bill_vat)}</td>
-                          <td className="py-2 pr-3 text-right">{row.invoice_discount == null ? "—" : Number(row.invoice_discount)}</td>
-                          <td className="py-2 pr-3 text-right">{row.invoice_markup == null ? "—" : Number(row.invoice_markup)}</td>
+                          <td className="py-2 pr-3 text-right">{row.default_rate == null ? "â€”" : Number(row.default_rate)}</td>
+                          <td className="py-2 pr-3 text-right">{row.default_mrp == null ? "â€”" : Number(row.default_mrp)}</td>
+                          <td className="py-2 pr-3 text-right">{row.bill_discount == null ? "â€”" : Number(row.bill_discount)}</td>
+                          <td className="py-2 pr-3 text-right">{row.bill_vat == null ? "â€”" : Number(row.bill_vat)}</td>
+                          <td className="py-2 pr-3 text-right">{row.invoice_discount == null ? "â€”" : Number(row.invoice_discount)}</td>
+                          <td className="py-2 pr-3 text-right">{row.invoice_markup == null ? "â€”" : Number(row.invoice_markup)}</td>
                           <td className="py-2 text-right">
                             <form action={deleteItemDefault.bind(null, defaultsItem.id, row.id)}>
                               <ConfirmSubmit message="Delete these defaults?" className="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600">
@@ -236,7 +237,7 @@ export default async function ItemsPage({
                 </div>
               )}
 
-              <form action={saveItemDefault} className="grid gap-3 sm:grid-cols-2">
+              <StatefulForm action={saveItemDefault} className="grid gap-3 sm:grid-cols-2">
                 <input type="hidden" name="itemId" value={defaultsItem.id} />
                 <Field label="Batch" htmlFor="batch">
                   <Input id="batch" name="batch" placeholder="Blank = all batches" />
@@ -265,7 +266,7 @@ export default async function ItemsPage({
                   </p>
                   <button type="submit" className={buttonClasses("primary")}>Save defaults</button>
                 </div>
-              </form>
+              </StatefulForm>
             </CardBody>
           </Card>
         ) : null}

@@ -1,13 +1,15 @@
-"use server";
+﻿"use server";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { accountStatusValue } from "@/lib/accounts";
+import type { SimpleFormState } from "@/lib/form-state";
 import { requireSession } from "@/lib/auth";
 import {
   deleteAccount as deleteAccountProcedure,
   saveAccount as saveAccountProcedure,
+  saveAccountContacts as saveAccountContactsProcedure,
   saveAccountItems as saveAccountItemsProcedure,
 } from "@/lib/procedures";
 import { accountSchema, field, issuesToErrors } from "@/lib/validation";
@@ -96,6 +98,17 @@ export async function saveAccount(
     return { status: "error", message: "The account could not be saved." };
   }
 
+  const accountId = input.id ?? result.id;
+  if (accountId) {
+    await saveAccountContactsProcedure(session.shopId, accountId, {
+      home: field(formData, "home"),
+      work: field(formData, "workContact"),
+      fax: field(formData, "fax"),
+      skype: field(formData, "skype"),
+      facebook: field(formData, "facebook"),
+    });
+  }
+
   revalidatePath("/accounts");
   revalidatePath("/dashboard");
   redirect(
@@ -128,18 +141,17 @@ export async function deleteAccount(id: string) {
   redirect("/accounts?flash=Account%20deleted");
 }
 
-export async function saveAccountItems(formData: FormData) {
+export async function saveAccountItems(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
   const session = await requireSession();
   const accountId = field(formData, "accountId");
   const items = formData.getAll("items").map((value) => String(value));
   const result = await saveAccountItemsProcedure(session.shopId, accountId, items);
 
   if (!result.ok) {
-    redirect(
-      `/accounts?items=${encodeURIComponent(accountId)}&error=${encodeURIComponent(
-        result.code === "not_found" ? "That account no longer exists." : "The item list could not be saved."
-      )}`
-    );
+    return {
+      status: "error",
+      message: result.code === "not_found" ? "That account no longer exists." : "The item list could not be saved.",
+    };
   }
 
   revalidatePath("/invoices");

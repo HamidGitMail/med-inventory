@@ -4,6 +4,7 @@ import { Trash2, UserPlus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
+import { StatefulForm } from "@/components/ui/stateful-form";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { Flash } from "@/components/ui/flash";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
@@ -50,7 +51,7 @@ export default async function SettingsPage({
         <Card>
           <CardHeader><CardTitle>Shop profile</CardTitle></CardHeader>
           <CardBody>
-            <form action={saveSettings} className="grid gap-4 sm:grid-cols-2">
+            <StatefulForm action={saveSettings} className="grid gap-4 sm:grid-cols-2">
               <Field label="Shop name" htmlFor="name"><Input id="name" name="name" defaultValue={settings?.name ?? ""} required /></Field>
               <Field label="Greeting" htmlFor="greeting"><Input id="greeting" name="greeting" defaultValue={settings?.greeting ?? ""} /></Field>
               <div className="sm:col-span-2"><Field label="Address" htmlFor="address"><Textarea id="address" name="address" defaultValue={settings?.address ?? ""} /></Field></div>
@@ -64,7 +65,7 @@ export default async function SettingsPage({
               <Field label="GST/TIN number" htmlFor="gstTinNumber"><Input id="gstTinNumber" name="gstTinNumber" defaultValue={settings?.gst_tin_number ?? ""} /></Field>
               <Field label="CST number" htmlFor="cstNumber"><Input id="cstNumber" name="cstNumber" defaultValue={settings?.cst_number ?? ""} /></Field>
               <div className="sm:col-span-2"><Button type="submit">Save settings</Button></div>
-            </form>
+            </StatefulForm>
           </CardBody>
         </Card>
       ) : activeTab === "change-id" ? (
@@ -74,7 +75,7 @@ export default async function SettingsPage({
             <p className="mb-4 text-sm text-slate-500">
               Renames an account code, bill number, invoice number or item name, and updates the records that refer to it. Use it to correct a typo; the new ID must not already be in use.
             </p>
-            <form action={changeIdRecord} className="grid gap-4 sm:grid-cols-2">
+            <StatefulForm action={changeIdRecord} className="grid gap-4 sm:grid-cols-2">
               <Field label="What to change" htmlFor="kind">
                 <Select id="kind" name="kind" defaultValue="account">
                   <option value="account">Account code</option>
@@ -91,7 +92,7 @@ export default async function SettingsPage({
                 <Input id="newValue" name="newValue" required />
               </Field>
               <div className="sm:col-span-2"><Button type="submit">Change ID</Button></div>
-            </form>
+            </StatefulForm>
           </CardBody>
         </Card>
       ) : (
@@ -118,14 +119,14 @@ export default async function SettingsPage({
           <Card className="h-fit">
             <CardHeader><CardTitle className="flex items-center gap-2"><UserPlus size={16} /> Add user</CardTitle></CardHeader>
             <CardBody>
-              <form action={saveUser} className="space-y-4">
+              <StatefulForm action={saveUser} className="space-y-4">
                 <Field label="Login name" htmlFor="loginName"><Input id="loginName" name="loginName" required /></Field>
                 <Field label="Display name" htmlFor="displayName"><Input id="displayName" name="displayName" /></Field>
                 <Field label="Role" htmlFor="role"><Select id="role" name="role" defaultValue="STAFF"><option value="OWNER">Owner</option><option value="ADMIN">Admin</option><option value="STAFF">Staff</option></Select></Field>
                 <Field label="Password" htmlFor="password"><Input id="password" name="password" type="password" required /></Field>
                 <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="isActive" defaultChecked className="rounded border-slate-300" /> Active</label>
                 <Button type="submit">Add user</Button>
-              </form>
+              </StatefulForm>
             </CardBody>
           </Card>
         </div>

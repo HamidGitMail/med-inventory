@@ -1,8 +1,9 @@
-import { Building2, ShieldCheck, UserPlus } from "lucide-react";
+﻿import { Building2, ShieldCheck, UserPlus } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
+import { StatefulForm } from "@/components/ui/stateful-form";
 import { Flash } from "@/components/ui/flash";
 import { Field, Input } from "@/components/ui/form-controls";
 import { requireSuperAdmin } from "@/lib/auth";
@@ -44,8 +45,8 @@ export default async function AdminPage({
                 <tbody className="divide-y divide-slate-100">
                   {shops.map((shop) => (
                     <tr key={shop.id}>
-                      <td className="px-5 py-3"><p className="font-medium text-slate-900">{shop.name}</p><p className="text-xs text-slate-500">{shop.phone ?? "—"}</p></td>
-                      <td className="px-3 py-3 text-slate-600">{shop.city ?? "—"}</td>
+                      <td className="px-5 py-3"><p className="font-medium text-slate-900">{shop.name}</p><p className="text-xs text-slate-500">{shop.phone ?? "â€”"}</p></td>
+                      <td className="px-3 py-3 text-slate-600">{shop.city ?? "â€”"}</td>
                       <td className="px-3 py-3 text-slate-600">{shop.user_count}</td>
                       <td className="px-3 py-3 text-slate-600">{formatDate(shop.created_at)}</td>
                       <td className="px-5 py-3">
@@ -87,7 +88,7 @@ export default async function AdminPage({
           <Card className="h-fit">
             <CardHeader><CardTitle className="flex items-center gap-2"><Building2 size={16} /> New shop</CardTitle></CardHeader>
             <CardBody>
-              <form action={createShop} className="space-y-4">
+              <StatefulForm action={createShop} className="space-y-4">
                 <Field label="Shop name" htmlFor="name"><Input id="name" name="name" required /></Field>
                 <Field label="City" htmlFor="city"><Input id="city" name="city" /></Field>
                 <Field label="Phone" htmlFor="phone"><Input id="phone" name="phone" /></Field>
@@ -96,19 +97,19 @@ export default async function AdminPage({
                 <Field label="Display name" htmlFor="ownerDisplayName"><Input id="ownerDisplayName" name="ownerDisplayName" /></Field>
                 <Field label="Password" htmlFor="ownerPassword"><Input id="ownerPassword" name="ownerPassword" type="password" required /></Field>
                 <Button type="submit">Create shop</Button>
-              </form>
+              </StatefulForm>
             </CardBody>
           </Card>
 
           <Card className="h-fit">
             <CardHeader><CardTitle className="flex items-center gap-2"><UserPlus size={16} /> Add super admin</CardTitle></CardHeader>
             <CardBody>
-              <form action={createSuperAdmin} className="space-y-4">
+              <StatefulForm action={createSuperAdmin} className="space-y-4">
                 <Field label="Login name" htmlFor="loginName"><Input id="loginName" name="loginName" required /></Field>
                 <Field label="Display name" htmlFor="displayName"><Input id="displayName" name="displayName" /></Field>
                 <Field label="Password" htmlFor="password"><Input id="password" name="password" type="password" required /></Field>
                 <Button type="submit">Add super admin</Button>
-              </form>
+              </StatefulForm>
             </CardBody>
           </Card>
         </div>
