@@ -1,5 +1,6 @@
 ﻿"use client";
 import { useActionState } from "react";
+import { submitFormAction } from "@/lib/form-action";
 import { Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form-controls";
@@ -8,7 +9,7 @@ import { reconcileStock, type FormState } from "./actions";
 export function ReconcileForm({ items }: { items: { id: string; name: string }[] }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(reconcileStock, { status: "idle" });
   return (
-    <form action={formAction} className="space-y-4">
+    <form onSubmit={submitFormAction(formAction)} className="space-y-4">
       <Field label="Item" htmlFor="itemId" error={state.errors?.itemId}>
         <Select id="itemId" name="itemId" required defaultValue="">
           <option value="">Choose item...</option>

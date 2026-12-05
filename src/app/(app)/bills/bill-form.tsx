@@ -1,7 +1,8 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
+import { submitFormAction } from "@/lib/form-action";
 import { Plus, Save, Trash2, X } from "lucide-react";
 
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -13,7 +14,12 @@ import {
 } from "@/components/ui/form-controls";
 import { formatMoney } from "@/lib/utils";
 
+import { lookupItemDefaults } from "../items/actions";
+
 import { saveBill, type FormState } from "./actions";
+
+const fillIfBlank = (current: string, value: number) =>
+  value > 0 && (current === "" || Number(current) === 0) ? String(value) : current;
 
 type BillDefaults = {
   id: string;
@@ -74,12 +80,16 @@ export function BillForm({
   lines,
   accounts,
   items,
+  restrictions,
+  quickPhone,
   nextNumber,
 }: {
   bill: BillDefaults;
   lines: LineDraft[];
   accounts: { id: string; name: string; code: string }[];
   items: { name: string; pack: string | null }[];
+  restrictions: Record<string, string[]>;
+  quickPhone: string;
   nextNumber: string;
 }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(
@@ -92,6 +102,12 @@ export function BillForm({
   );
   const [amountPaid, setAmountPaid] = useState("0");
   const [type, setType] = useState(String(bill?.billType ?? 1));
+  const [accountId, setAccountId] = useState(bill?.accountId ?? "");
+  const allowedItems = accountId ? restrictions[accountId] : undefined;
+  const visibleItems =
+    allowedItems && allowedItems.length > 0
+      ? items.filter((item) => allowedItems.includes(item.name))
+      : items;
 
   const totals = useMemo(() => {
     let total = 0;
@@ -137,6 +153,26 @@ export function BillForm({
       itemName: name,
       ...(item?.pack && !rows[index]?.pack ? { pack: item.pack } : {}),
     });
+    if (item) {
+      lookupItemDefaults(name, rows[index]?.batch ?? "")
+        .then((defaults) => {
+          if (!defaults) return;
+          setRows((current) =>
+            current.map((row, rowIndex) =>
+              rowIndex === index && row.itemName === name
+                ? {
+                    ...row,
+                    rate: fillIfBlank(row.rate, defaults.defaultRate),
+                    mrp: fillIfBlank(row.mrp, defaults.defaultMrp),
+                    discount: fillIfBlank(row.discount, defaults.billDiscount),
+                    vat: fillIfBlank(row.vat, defaults.billVat),
+                  }
+                : row
+            )
+          );
+        })
+        .catch(() => undefined);
+    }
   }
 
   const payload = JSON.stringify(
@@ -157,7 +193,7 @@ export function BillForm({
   );
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form onSubmit={submitFormAction(formAction)} className="space-y-5">
       {bill ? <input type="hidden" name="id" value={bill.id} /> : null}
       <input type="hidden" name="lines" value={payload} />
 
@@ -170,7 +206,8 @@ export function BillForm({
           <Select
             id="accountId"
             name="accountId"
-            defaultValue={bill?.accountId ?? ""}
+            value={accountId}
+            onChange={(event) => setAccountId(event.currentTarget.value)}
             required
           >
             <option value="">Choose a distributor...</option>
@@ -240,6 +277,12 @@ export function BillForm({
           }
         />
       </Field>
+
+      {type === "2" ? (
+        <Field label="Quick supplier phone" htmlFor="clientPhone" error={state.errors?.clientPhone}>
+          <Input id="clientPhone" name="clientPhone" defaultValue={quickPhone} placeholder="Phone number" />
+        </Field>
+      ) : null}
 
       <div className="overflow-x-auto rounded-xl border border-slate-200">
         <table className="w-full min-w-[1320px] text-sm">
@@ -412,7 +455,7 @@ export function BillForm({
       </div>
 
       <datalist id="bill-items">
-        {items.map((item) => (
+        {visibleItems.map((item) => (
           <option key={item.name} value={item.name} />
         ))}
       </datalist>

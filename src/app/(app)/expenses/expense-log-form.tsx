@@ -1,5 +1,6 @@
 ﻿"use client";
 import { useActionState } from "react";
+import { submitFormAction } from "@/lib/form-action";
 import { Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
@@ -8,7 +9,7 @@ import { saveExpenseLog, type FormState } from "./actions";
 export function ExpenseLogForm({ item, codes }: { item: any; codes: { expense: string }[] }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(saveExpenseLog, { status: "idle" });
   return (
-    <form action={formAction} className="space-y-4">
+    <form onSubmit={submitFormAction(formAction)} className="space-y-4">
       {item ? <input type="hidden" name="id" value={item.id} /> : null}
       <Field label="Expense" htmlFor="expense" error={state.errors?.expense}>
         <Select id="expense" name="expense" defaultValue={item?.expense ?? ""} required>

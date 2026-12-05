@@ -1,7 +1,8 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
+import { submitFormAction } from "@/lib/form-action";
 import { Plus, Save, Trash2, X } from "lucide-react";
 
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -13,7 +14,12 @@ import {
 } from "@/components/ui/form-controls";
 import { formatMoney } from "@/lib/utils";
 
+import { lookupItemDefaults } from "../items/actions";
+
 import { saveInvoice, type FormState } from "./actions";
+
+const fillIfBlank = (current: string, value: number) =>
+  value > 0 && (current === "" || Number(current) === 0) ? String(value) : current;
 
 type InvoiceDefaults = {
   id: string;
@@ -72,11 +78,15 @@ export function InvoiceForm({
   lines,
   accounts,
   items,
+  restrictions,
+  quickPhone,
 }: {
   invoice: InvoiceDefaults;
   lines: LineDraft[];
   accounts: { id: string; name: string; code: string; isCustomer: boolean }[];
   items: { name: string; pack: string | null }[];
+  restrictions: Record<string, string[]>;
+  quickPhone: string;
 }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     saveInvoice,
@@ -88,6 +98,12 @@ export function InvoiceForm({
   );
   const [amountPaid, setAmountPaid] = useState("0");
   const [type, setType] = useState(String(invoice?.invoiceType ?? 1));
+  const [accountId, setAccountId] = useState(invoice?.accountId ?? "");
+  const allowedItems = accountId ? restrictions[accountId] : undefined;
+  const visibleItems =
+    allowedItems && allowedItems.length > 0
+      ? items.filter((item) => allowedItems.includes(item.name))
+      : items;
 
   const totals = useMemo(() => {
     let total = 0;
@@ -133,6 +149,24 @@ export function InvoiceForm({
       itemName: name,
       ...(item?.pack && !rows[index]?.pack ? { pack: item.pack } : {}),
     });
+    if (item) {
+      lookupItemDefaults(name, rows[index]?.batch ?? "")
+        .then((defaults) => {
+          if (!defaults) return;
+          setRows((current) =>
+            current.map((row, rowIndex) =>
+              rowIndex === index && row.itemName === name
+                ? {
+                    ...row,
+                    discount: fillIfBlank(row.discount, defaults.invoiceDiscount),
+                    vat: fillIfBlank(row.vat, defaults.invoiceMarkup),
+                  }
+                : row
+            )
+          );
+        })
+        .catch(() => undefined);
+    }
   }
 
   const payload = JSON.stringify(
@@ -153,7 +187,7 @@ export function InvoiceForm({
   );
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form onSubmit={submitFormAction(formAction)} className="space-y-5">
       {invoice ? <input type="hidden" name="id" value={invoice.id} /> : null}
       <input type="hidden" name="lines" value={payload} />
 
@@ -162,10 +196,11 @@ export function InvoiceForm({
           <Select
             id="accountId"
             name="accountId"
-            defaultValue={invoice?.accountId ?? ""}
+            value={accountId}
+            onChange={(event) => setAccountId(event.currentTarget.value)}
             required
           >
-            <option value="">Choose an account…</option>
+            <option value="">Choose an accountâ€¦</option>
             {accounts.map((account) => (
               <option key={account.id} value={account.id}>
                 {account.name} ({account.code})
@@ -214,6 +249,11 @@ export function InvoiceForm({
             }
           />
         </Field>
+        {type === "2" ? (
+          <Field label="Quick customer phone" htmlFor="clientPhone" error={state.errors?.clientPhone}>
+            <Input id="clientPhone" name="clientPhone" defaultValue={quickPhone} placeholder="Phone number" />
+          </Field>
+        ) : null}
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-slate-200">
@@ -333,7 +373,7 @@ export function InvoiceForm({
       </div>
 
       <datalist id="invoice-items">
-        {items.map((item) => (
+        {visibleItems.map((item) => (
           <option key={item.name} value={item.name} />
         ))}
       </datalist>
@@ -398,7 +438,7 @@ export function InvoiceForm({
             <div className="flex justify-between">
               <dt className="text-slate-500">Discount</dt>
               <dd className="font-medium text-slate-900">
-                − {formatMoney(totals.discount)}
+                âˆ’ {formatMoney(totals.discount)}
               </dd>
             </div>
             <div className="flex justify-between border-t border-slate-200 pt-2">
@@ -440,7 +480,7 @@ export function InvoiceForm({
       <div className="flex items-center gap-2">
         <Button type="submit" disabled={pending}>
           <Save size={16} />
-          {pending ? "Saving…" : invoice ? "Save changes" : "Save invoice"}
+          {pending ? "Savingâ€¦" : invoice ? "Save changes" : "Save invoice"}
         </Button>
         {invoice ? (
           <Link href="/invoices" className={buttonClasses("outline")}>

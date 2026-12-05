@@ -40,6 +40,7 @@ export async function saveInvoice(
     amountPaid: field(formData, "amountPaid") || "0",
     receiptNo: field(formData, "receiptNo"),
     useCredit: field(formData, "useCredit") === "on",
+    clientPhone: field(formData, "clientPhone"),
   });
 
   let rawLines: unknown = [];

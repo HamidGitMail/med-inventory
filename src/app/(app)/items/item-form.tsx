@@ -1,7 +1,8 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { submitFormAction } from "@/lib/form-action";
 import { Save, X } from "lucide-react";
 
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -32,7 +33,7 @@ export function ItemForm({
   );
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form onSubmit={submitFormAction(formAction)} className="space-y-4">
       {item ? <input type="hidden" name="id" value={item.id} /> : null}
 
       <Field label="Item name" htmlFor="name" error={state.errors?.name}>
@@ -124,7 +125,7 @@ export function ItemForm({
       <div className="flex items-center gap-2 pt-1">
         <Button type="submit" disabled={pending}>
           <Save size={16} />
-          {pending ? "Saving…" : item ? "Save changes" : "Add item"}
+          {pending ? "Savingâ€¦" : item ? "Save changes" : "Add item"}
         </Button>
         {item ? (
           <Link href="/items" className={buttonClasses("outline")}>

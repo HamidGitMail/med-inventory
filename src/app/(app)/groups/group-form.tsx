@@ -1,7 +1,8 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { submitFormAction } from "@/lib/form-action";
 import { Save, X } from "lucide-react";
 
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -29,7 +30,7 @@ export function GroupForm({ group }: { group: GroupDefaults }) {
   );
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form onSubmit={submitFormAction(formAction)} className="space-y-4">
       {group ? <input type="hidden" name="id" value={group.id} /> : null}
 
       <Field label="Group name" htmlFor="name" error={state.errors?.name}>
@@ -75,7 +76,7 @@ export function GroupForm({ group }: { group: GroupDefaults }) {
       <div className="flex items-center gap-2 pt-1">
         <Button type="submit" disabled={pending}>
           <Save size={16} />
-          {pending ? "Saving…" : group ? "Save changes" : "Add group"}
+          {pending ? "Savingâ€¦" : group ? "Save changes" : "Add group"}
         </Button>
         {group ? (
           <Link href="/groups" className={buttonClasses("outline")}>

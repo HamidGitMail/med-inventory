@@ -13,6 +13,8 @@ import { requireSession } from "@/lib/auth";
 import {
   getBill,
   getBillDetails,
+  getQuickBill,
+  listAccountItemRestrictions,
   listAccounts,
   listBills,
   listItems,
@@ -69,14 +71,24 @@ export default async function BillsPage({
     ? filter
     : "all";
 
-  const [bills, accountRows, items, editingBill, editingLines] =
+  const [bills, accountRows, items, editingBill, editingLines, restrictionRows] =
     await Promise.all([
       listBills(session.shopId, activeFilter, q),
       listAccounts(session.shopId, "distributor", ""),
       listItems(session.shopId, ""),
       edit ? getBill(session.shopId, edit) : Promise.resolve(null),
       edit ? getBillDetails(session.shopId, edit) : Promise.resolve([]),
+      listAccountItemRestrictions(session.shopId),
     ]);
+
+  const restrictions: Record<string, string[]> = {};
+  for (const row of restrictionRows) {
+    (restrictions[row.account_id] ??= []).push(row.item_name);
+  }
+  const quickBill =
+    editingBill && editingBill.bill_type === 2
+      ? await getQuickBill(session.shopId, editingBill.bill_number)
+      : null;
 
   const accounts = accountRows.map((row) => ({
     id: row.id,
@@ -306,6 +318,8 @@ export default async function BillsPage({
               lines={lines}
               accounts={accounts}
               items={items.map((item) => ({ name: item.name, pack: item.pack }))}
+              restrictions={restrictions}
+              quickPhone={quickBill?.phone ?? ""}
               nextNumber={nextNumber ?? editing?.billNumber ?? ""}
             />
           </CardBody>

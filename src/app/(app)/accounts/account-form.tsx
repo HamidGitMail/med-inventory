@@ -1,7 +1,8 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { submitFormAction } from "@/lib/form-action";
 import { Save, X } from "lucide-react";
 
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -68,7 +69,7 @@ export function AccountForm({
   const defaultGroup = type === "CUSTOMER" ? "ALL CUSTOMERS" : "ALL DISTRIBUTORS";
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form onSubmit={submitFormAction(formAction)} className="space-y-6">
       {account ? <input type="hidden" name="id" value={account.id} /> : null}
 
       <Section title="Type">
@@ -123,7 +124,7 @@ export function AccountForm({
               name="salutation"
               defaultValue={account?.salutation ?? ""}
             >
-              <option value="">—</option>
+              <option value="">â€”</option>
               {salutations.map((option) => (
                 <option key={option} value={option}>
                   {option}
@@ -283,7 +284,7 @@ export function AccountForm({
       <div className="flex items-center gap-2">
         <Button type="submit" disabled={pending}>
           <Save size={16} />
-          {pending ? "Saving…" : account ? "Save changes" : "Add account"}
+          {pending ? "Savingâ€¦" : account ? "Save changes" : "Add account"}
         </Button>
         {account ? (
           <Link href="/accounts" className={buttonClasses("outline")}>

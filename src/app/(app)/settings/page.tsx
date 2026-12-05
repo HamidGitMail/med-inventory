@@ -10,7 +10,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { requireSession } from "@/lib/auth";
 import { getSettings, listUsers } from "@/lib/procedures";
 
-import { deleteUser, saveSettings, saveUser } from "./actions";
+import { changeIdRecord, deleteUser, saveSettings, saveUser } from "./actions";
 
 export const instant = false;
 
@@ -21,7 +21,7 @@ export default async function SettingsPage({
 }) {
   const session = await requireSession();
   const { tab = "shop", flash, error } = await searchParams;
-  const activeTab = tab === "users" ? "users" : "shop";
+  const activeTab = tab === "users" ? "users" : tab === "change-id" ? "change-id" : "shop";
   const [settings, users] = await Promise.all([
     getSettings(session.shopId),
     listUsers(session.shopId),
@@ -35,9 +35,9 @@ export default async function SettingsPage({
           <p className="mt-1 text-sm text-slate-500">Shop profile and user access.</p>
         </div>
         <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
-          {["shop", "users"].map((item) => (
+          {["shop", "users", "change-id"].map((item) => (
             <Link key={item} href={`/settings?tab=${item}`} className={activeTab === item ? "rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 shadow-sm" : "rounded-md px-3 py-1.5 text-xs font-medium text-slate-500 hover:text-slate-800"}>
-              {item === "shop" ? "Shop profile" : "Users"}
+              {item === "shop" ? "Shop profile" : item === "users" ? "Users" : "Change ID"}
             </Link>
           ))}
         </div>
@@ -64,6 +64,33 @@ export default async function SettingsPage({
               <Field label="GST/TIN number" htmlFor="gstTinNumber"><Input id="gstTinNumber" name="gstTinNumber" defaultValue={settings?.gst_tin_number ?? ""} /></Field>
               <Field label="CST number" htmlFor="cstNumber"><Input id="cstNumber" name="cstNumber" defaultValue={settings?.cst_number ?? ""} /></Field>
               <div className="sm:col-span-2"><Button type="submit">Save settings</Button></div>
+            </form>
+          </CardBody>
+        </Card>
+      ) : activeTab === "change-id" ? (
+        <Card className="max-w-2xl">
+          <CardHeader><CardTitle>Change ID</CardTitle></CardHeader>
+          <CardBody>
+            <p className="mb-4 text-sm text-slate-500">
+              Renames an account code, bill number, invoice number or item name, and updates the records that refer to it. Use it to correct a typo; the new ID must not already be in use.
+            </p>
+            <form action={changeIdRecord} className="grid gap-4 sm:grid-cols-2">
+              <Field label="What to change" htmlFor="kind">
+                <Select id="kind" name="kind" defaultValue="account">
+                  <option value="account">Account code</option>
+                  <option value="bill">Bill number</option>
+                  <option value="invoice">Invoice number</option>
+                  <option value="item">Item name</option>
+                </Select>
+              </Field>
+              <div />
+              <Field label="Current ID" htmlFor="oldValue">
+                <Input id="oldValue" name="oldValue" required />
+              </Field>
+              <Field label="New ID" htmlFor="newValue">
+                <Input id="newValue" name="newValue" required />
+              </Field>
+              <div className="sm:col-span-2"><Button type="submit">Change ID</Button></div>
             </form>
           </CardBody>
         </Card>

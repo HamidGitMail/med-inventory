@@ -3,7 +3,7 @@ import { hash } from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/auth";
-import { deleteUser as delUser, saveSettings as saveShop, saveUser as saveUserProc } from "@/lib/procedures";
+import { changeId as changeIdProc, deleteUser as delUser, saveSettings as saveShop, saveUser as saveUserProc } from "@/lib/procedures";
 import { field } from "@/lib/validation";
 
 export async function saveSettings(formData: FormData) {
@@ -57,4 +57,33 @@ export async function deleteUser(id: string) {
   revalidatePath("/settings");
   if (!result.ok) redirect(`/settings?tab=users&error=${encodeURIComponent(result.code === "in_use" ? "You cannot delete the last user" : "User could not be deleted")}`);
   redirect("/settings?tab=users&flash=User%20deleted");
+}
+
+const changeIdMessages: Record<string, string> = {
+  duplicate: "That ID is already in use.",
+  not_found: "No record has that ID.",
+  opening_document: "Opening balance documents cannot be renamed.",
+  bad_number: "Invoice numbers must be positive whole numbers.",
+  same_value: "The new ID is the same as the old one.",
+  name_required: "Enter both the old and the new ID.",
+  bad_type: "Choose what to change.",
+};
+
+export async function changeIdRecord(formData: FormData) {
+  const session = await requireSession();
+  const result = await changeIdProc(
+    session.shopId,
+    field(formData, "kind"),
+    field(formData, "oldValue"),
+    field(formData, "newValue")
+  );
+  if (!result.ok) {
+    redirect(`/settings?tab=change-id&error=${encodeURIComponent(changeIdMessages[result.code ?? ""] ?? "The ID could not be changed.")}`);
+  }
+  revalidatePath("/accounts");
+  revalidatePath("/bills");
+  revalidatePath("/invoices");
+  revalidatePath("/items");
+  revalidatePath("/stock");
+  redirect("/settings?tab=change-id&flash=ID%20changed");
 }

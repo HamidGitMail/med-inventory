@@ -1,6 +1,7 @@
-"use client";
+﻿"use client";
 
 import { useActionState } from "react";
+import { submitFormAction } from "@/lib/form-action";
 import { ArrowRight, LockKeyhole, User } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,7 @@ export function LoginForm() {
   const [state, formAction, pending] = useActionState(login, initialState);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form onSubmit={submitFormAction(formAction)} className="space-y-4">
       <div>
         <Label htmlFor="loginName">Login name</Label>
         <div className="relative">
@@ -44,7 +45,7 @@ export function LoginForm() {
             name="password"
             type="password"
             autoComplete="current-password"
-            placeholder="••••••••"
+            placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
             required
             className="pl-9"
           />
@@ -58,7 +59,7 @@ export function LoginForm() {
       ) : null}
 
       <Button type="submit" disabled={pending} className="w-full">
-        {pending ? "Signing in…" : "Sign in"}
+        {pending ? "Signing inâ€¦" : "Sign in"}
         {!pending && <ArrowRight size={16} />}
       </Button>
     </form>

@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
+import { submitFormAction } from "@/lib/form-action";
 import { Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -69,7 +70,7 @@ export function PaymentForm({
   const unused = Math.max(Number(amount || 0) - allocated, 0);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form onSubmit={submitFormAction(formAction)} className="space-y-4">
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="allocations" value={JSON.stringify(allocations)} />
 
