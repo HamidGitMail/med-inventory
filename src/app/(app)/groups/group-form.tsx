@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useActionState } from "react";
@@ -76,7 +76,7 @@ export function GroupForm({ group }: { group: GroupDefaults }) {
       <div className="flex items-center gap-2 pt-1">
         <Button type="submit" disabled={pending}>
           <Save size={16} />
-          {pending ? "Savingâ€¦" : group ? "Save changes" : "Add group"}
+          {pending ? "Saving…" : group ? "Save changes" : "Add group"}
         </Button>
         {group ? (
           <Link href="/groups" className={buttonClasses("outline")}>

@@ -1,4 +1,4 @@
-﻿import { Building2, ShieldCheck, UserPlus } from "lucide-react";
+import { Building2, ShieldCheck, UserPlus } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -45,8 +45,8 @@ export default async function AdminPage({
                 <tbody className="divide-y divide-slate-100">
                   {shops.map((shop) => (
                     <tr key={shop.id}>
-                      <td className="px-5 py-3"><p className="font-medium text-slate-900">{shop.name}</p><p className="text-xs text-slate-500">{shop.phone ?? "â€”"}</p></td>
-                      <td className="px-3 py-3 text-slate-600">{shop.city ?? "â€”"}</td>
+                      <td className="px-5 py-3"><p className="font-medium text-slate-900">{shop.name}</p><p className="text-xs text-slate-500">{shop.phone ?? "—"}</p></td>
+                      <td className="px-3 py-3 text-slate-600">{shop.city ?? "—"}</td>
                       <td className="px-3 py-3 text-slate-600">{shop.user_count}</td>
                       <td className="px-3 py-3 text-slate-600">{formatDate(shop.created_at)}</td>
                       <td className="px-5 py-3">

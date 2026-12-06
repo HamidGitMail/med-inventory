@@ -160,7 +160,7 @@ export function PaymentForm({
 
       <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
         <div className="flex justify-between"><span className="text-slate-500">Allocated</span><span className="font-medium">{formatMoney(allocated)}</span></div>
-        <div className="flex justify-between"><span className="text-slate-500">Unused / retainer</span><span className={unused > 0 ? "font-semibold text-amber-700" : "font-medium"}>{formatMoney(unused)}</span></div>
+        <div className="flex justify-between"><span className="text-slate-500">Unused (becomes retainer/credit balance)</span><span className={unused > 0 ? "font-semibold text-amber-700" : "font-medium"}>{formatMoney(unused)}</span></div>
       </div>
 
       {state.message ? (
@@ -173,3 +173,5 @@ export function PaymentForm({
     </form>
   );
 }
+
+

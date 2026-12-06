@@ -6,7 +6,7 @@ import { formatMoney } from "@/lib/utils";
 export const instant = false;
 
 function Stat({ label, value }: { label: string; value: string | number }) {
-  return <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3"><p className="text-xs font-medium uppercase tracking-wider text-slate-500">{label}</p><p className="mt-1 text-xl font-semibold text-slate-900">{value}</p></div>;
+  return <div className="rounded-xl border border-slate-200/70 bg-gradient-to-b from-white/70 to-slate-50/70 px-4 py-3"><p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">{label}</p><p className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-slate-900">{value}</p></div>;
 }
 
 const ranges = [
@@ -17,6 +17,8 @@ const ranges = [
   { key: "last_week", label: "Last week" },
   { key: "month", label: "This month" },
   { key: "last_month", label: "Last month" },
+  { key: "year", label: "This year" },
+  { key: "last_year", label: "Last year" },
 ] as const;
 
 function isoDate(date: Date) {
@@ -53,6 +55,16 @@ function resolveRange(key: string, from: string | undefined, to: string | undefi
       return {
         from: isoDate(new Date(today.getFullYear(), today.getMonth() - 1, 1)),
         to: isoDate(new Date(today.getFullYear(), today.getMonth(), 0)),
+      };
+    case "year":
+      return {
+        from: isoDate(new Date(today.getFullYear(), 0, 1)),
+        to: isoDate(new Date(today.getFullYear(), 11, 31)),
+      };
+    case "last_year":
+      return {
+        from: isoDate(new Date(today.getFullYear() - 1, 0, 1)),
+        to: isoDate(new Date(today.getFullYear() - 1, 11, 31)),
       };
     case "custom":
       return { from: validDate(from), to: validDate(to) };

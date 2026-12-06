@@ -1,4 +1,4 @@
-import { AppNav } from "@/components/app-nav";
+import { AppShell } from "@/components/app-nav";
 import { requireSession } from "@/lib/auth";
 import { getShop } from "@/lib/procedures";
 
@@ -15,13 +15,14 @@ export default async function AppLayout({
   const shop = await getShop(session.shopId);
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <AppNav
+    <div className="min-h-screen">
+      <AppShell
         shopName={shop?.name ?? "Your shop"}
         userName={session.loginName}
         role={session.role}
-      />
-      <main className="md:pl-64">{children}</main>
+      >
+        {children}
+      </AppShell>
     </div>
   );
 }

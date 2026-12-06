@@ -115,14 +115,14 @@ export async function savePayment(
     if (result.code === "insufficient_credit") {
       return {
         status: "error",
-        message: "Not enough retainer or credit is available for this amount.",
-        errors: { amount: ["Exceeds the available retainer or credit."] },
+        message: "Insufficient available balance for this transaction.",
+        errors: { amount: ["Insufficient available balance."] },
       };
     }
     if (result.code === "allocation_required") {
       return {
         status: "error",
-        message: "Select the documents to apply the retainer or credit to.",
+        message: "Select the documents to apply this payment to.",
         errors: { allocations: ["Apply an amount to at least one document."] },
       };
     }
@@ -182,4 +182,7 @@ export async function deletePayment(kind: PaymentKind, id: string) {
   revalidatePath("/dashboard");
   redirect(`/payments?kind=${kind}&flash=${encodeURIComponent("Payment deleted")}`);
 }
+
+
+
 

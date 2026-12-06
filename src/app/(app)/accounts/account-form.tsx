@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
@@ -129,7 +129,7 @@ export function AccountForm({
               name="salutation"
               defaultValue={account?.salutation ?? ""}
             >
-              <option value="">â€”</option>
+              <option value="">—</option>
               {salutations.map((option) => (
                 <option key={option} value={option}>
                   {option}
@@ -307,7 +307,7 @@ export function AccountForm({
       <div className="flex items-center gap-2">
         <Button type="submit" disabled={pending}>
           <Save size={16} />
-          {pending ? "Savingâ€¦" : account ? "Save changes" : "Add account"}
+          {pending ? "Saving…" : account ? "Save changes" : "Add account"}
         </Button>
         {account ? (
           <Link href="/accounts" className={buttonClasses("outline")}>

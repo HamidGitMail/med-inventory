@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
+import { DateRangeFilter, validDateParam } from "@/components/ui/date-range";
 import { Flash } from "@/components/ui/flash";
 import { Input } from "@/components/ui/form-controls";
 import { SplitWorkspace } from "@/components/ui/split-workspace";
@@ -60,6 +61,8 @@ export default async function InvoicesPage({
   searchParams: Promise<{
     q?: string;
     filter?: string;
+    from?: string;
+    to?: string;
     edit?: string;
     flash?: string;
     error?: string;
@@ -69,6 +72,8 @@ export default async function InvoicesPage({
   const {
     q = "",
     filter = "all",
+    from: fromParam,
+    to: toParam,
     edit,
     flash,
     error,
@@ -77,10 +82,12 @@ export default async function InvoicesPage({
   const activeFilter = filters.some((item) => item.key === filter)
     ? filter
     : "all";
+  const from = validDateParam(fromParam);
+  const to = validDateParam(toParam);
 
   const [invoices, accountRows, items, editingInvoice, editingLines, restrictionRows] =
     await Promise.all([
-      listInvoices(session.shopId, activeFilter, q),
+      listInvoices(session.shopId, activeFilter, q, from, to),
       listAccounts(session.shopId, "all", ""),
       listItems(session.shopId, ""),
       edit ? getInvoice(session.shopId, edit) : Promise.resolve(null),
@@ -195,7 +202,7 @@ export default async function InvoicesPage({
                 {filters.map((item) => (
                   <Link
                     key={item.key}
-                    href={`/invoices?filter=${item.key}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
+                    href={`/invoices?filter=${item.key}${q ? `&q=${encodeURIComponent(q)}` : ""}${from ? `&from=${from}` : ""}${to ? `&to=${to}` : ""}`}
                     className={
                       activeFilter === item.key
                         ? "rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 shadow-sm"
@@ -212,6 +219,8 @@ export default async function InvoicesPage({
                   className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                 />
                 <input type="hidden" name="filter" value={activeFilter} />
+                {from ? <input type="hidden" name="from" value={from} /> : null}
+                {to ? <input type="hidden" name="to" value={to} /> : null}
                 <Input
                   name="q"
                   defaultValue={q}
@@ -219,6 +228,13 @@ export default async function InvoicesPage({
                   className="pl-9"
                 />
               </form>
+              <DateRangeFilter
+                action="/invoices"
+                from={from}
+                to={to}
+                active={Boolean(from || to)}
+                hidden={{ filter: activeFilter, q }}
+              />
             </div>
           </CardHeader>
 
@@ -227,14 +243,18 @@ export default async function InvoicesPage({
               <div className="rounded-xl border border-dashed border-slate-300 px-6 py-12 text-center">
                 <Receipt className="mx-auto mb-3 text-slate-300" size={28} />
                 <p className="text-sm font-medium text-slate-700">
-                  {q
+                  {from || to
+                    ? "No invoices in that date range."
+                    : q
                     ? "No invoices match your search."
                     : activeFilter === "all"
                       ? "No invoices yet."
                       : `No ${activeFilter} invoices.`}
                 </p>
                 <p className="mt-1 text-sm text-slate-500">
-                  {q
+                  {from || to
+                    ? "Widen the dates or clear them to see more."
+                    : q
                     ? "Try a different search, or clear the search box."
                     : "Create your first invoice using the form on the right."}
                 </p>

@@ -1,4 +1,4 @@
-import { z } from "zod";
+﻿import { z } from "zod";
 
 export function field(formData: FormData, key: string): string {
   return String(formData.get(key) ?? "");
@@ -140,7 +140,6 @@ export const invoiceSchema = z.object({
     .number()
     .min(0, "Amount received cannot be negative.")
     .default(0),
-  useCredit: z.boolean().default(false),
   clientPhone: z.string().trim().max(50, "Phone is too long.").default(""),
   clientAddress: z.string().trim().max(300, "Address is too long.").default(""),
   clientEmail: z
@@ -233,7 +232,6 @@ export const billSchema = z.object({
     .number()
     .min(0, "Amount paid cannot be negative.")
     .default(0),
-  useCredit: z.boolean().default(false),
   clientPhone: z.string().trim().max(50, "Phone is too long.").default(""),
   clientAddress: z.string().trim().max(300, "Address is too long.").default(""),
   clientEmail: z
@@ -285,11 +283,11 @@ export type BillLine = z.infer<typeof billLineSchema>;
 export const paymentKinds = ["customer", "distributor"] as const;
 export type PaymentKind = (typeof paymentKinds)[number];
 
-export const paymentMethods = [1, 2, 3, 4, 5, 6, 7] as const;
+export const paymentMethods = [1, 4, 5, 6, 7] as const;
 
 export const paymentMethodLabel: Record<number, string> = {
   1: "Cash",
-  2: "Use retainer / credit",
+  2: "Apply retainer / credit",
   3: "Refund retainer / credit",
   4: "Cheque",
   5: "Net banking",
@@ -346,3 +344,6 @@ export const stockReconcileSchema = z.object({
   newQty: z.coerce.number().min(0, "Quantity cannot be negative."),
   newUnits: z.coerce.number().int().min(0, "Units cannot be negative.").default(0),
 });
+
+
+

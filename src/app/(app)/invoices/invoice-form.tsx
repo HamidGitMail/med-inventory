@@ -480,7 +480,7 @@ export function InvoiceForm({
             <div className="flex justify-between">
               <dt className="text-slate-500">Discount</dt>
               <dd className="font-medium text-slate-900">
-                âˆ’ {formatMoney(totals.discount)}
+                Ã¢Ë†â€™ {formatMoney(totals.discount)}
               </dd>
             </div>
             <div className="flex justify-between border-t border-slate-200 pt-2">
@@ -546,3 +546,4 @@ export function InvoiceForm({
     </form>
   );
 }
+

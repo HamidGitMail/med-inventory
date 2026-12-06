@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { FileText, ListChecks, Pencil, Plus, Search, Trash2, Users } from "lucide-react";
 
 import { Badge, domainTone } from "@/components/ui/badge";
@@ -155,9 +155,9 @@ export default async function AccountsPage({
             Accounts
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            {customerCount} customer{customerCount === 1 ? "" : "s"} Â·{" "}
+            {customerCount} customer{customerCount === 1 ? "" : "s"} ·{" "}
             {distributorCount} distributor{distributorCount === 1 ? "" : "s"}
-            {q ? ` Â· matching â€œ${q}â€` : ""}
+            {q ? ` · matching “${q}”` : ""}
           </p>
         </div>
         <Link href="/accounts" className={buttonClasses("primary")}>
@@ -214,7 +214,7 @@ export default async function AccountsPage({
               <Input
                 name="q"
                 defaultValue={q}
-                placeholder="Search code, name, groupâ€¦"
+                placeholder="Search code, name, group…"
                 className="pl-9"
               />
             </form>
@@ -287,11 +287,11 @@ export default async function AccountsPage({
                           {account.group ? (
                             <Badge tone="slate">{account.group.name}</Badge>
                           ) : (
-                            <span className="text-slate-400">â€”</span>
+                            <span className="text-slate-400">—</span>
                           )}
                         </td>
                         <td className="px-3 py-3 text-slate-600">
-                          {account.mobile ?? account.phone ?? account.email ?? "â€”"}
+                          {account.mobile ?? account.phone ?? account.email ?? "—"}
                         </td>
                         <td className="px-3 py-3">{statusBadge(account.status)}</td>
                         <td className="whitespace-nowrap px-3 py-3 text-slate-500">
@@ -322,7 +322,7 @@ export default async function AccountsPage({
                             </Link>
                             <form action={deleteAccount.bind(null, account.id)}>
                               <ConfirmSubmit
-                                message={`Delete â€œ${accountDisplayName(account)}â€? Address and contact details are removed too.`}
+                                message={`Delete “${accountDisplayName(account)}”? Address and contact details are removed too.`}
                                 className="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
                               >
                                 <Trash2 size={15} />
@@ -343,7 +343,7 @@ export default async function AccountsPage({
           <Card>
             <CardHeader className="flex items-center justify-between gap-3">
               <CardTitle>
-                Allowed items Â· {accountDisplayName({
+                Allowed items · {accountDisplayName({
                   salutation: itemsAccount.salutation,
                   firstName: itemsAccount.first_name,
                   middleName: itemsAccount.middle_name,
@@ -389,7 +389,7 @@ export default async function AccountsPage({
           <Card>
             <CardHeader className="flex items-center justify-between gap-3">
               <CardTitle>
-                Statement Â· {accountDisplayName({
+                Statement · {accountDisplayName({
                   salutation: statementAccount.salutation,
                   firstName: statementAccount.first_name,
                   middleName: statementAccount.middle_name,
@@ -448,7 +448,7 @@ export default async function AccountsPage({
                             ) : (
                               <span className="font-medium text-slate-800">
                                 {statementBalances.is_customer ? "Receipt" : "Payment"}
-                                {row.reference ? ` Â· ${row.reference}` : ""}
+                                {row.reference ? ` · ${row.reference}` : ""}
                               </span>
                             )}
                             <div className="text-xs text-slate-500">

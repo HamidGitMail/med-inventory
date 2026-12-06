@@ -1,4 +1,4 @@
-"use server";
+﻿"use server";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -40,7 +40,6 @@ export async function saveInvoice(
     client: field(formData, "client"),
     amountPaid: field(formData, "amountPaid") || "0",
     receiptNo: field(formData, "receiptNo"),
-    useCredit: field(formData, "useCredit") === "on",
     clientPhone: field(formData, "clientPhone"),
     clientAddress: field(formData, "clientAddress"),
     clientEmail: field(formData, "clientEmail"),
@@ -97,7 +96,6 @@ export async function saveInvoice(
     lines: lines.data,
     amountPaid: input.amountPaid,
     receiptNo: input.receiptNo,
-    useCredit: input.useCredit,
   });
 
   if (!result.ok) {
@@ -168,3 +166,5 @@ export async function deleteInvoice(id: string) {
   revalidatePath("/stock");
   redirect("/invoices?flash=Invoice%20deleted");
 }
+
+

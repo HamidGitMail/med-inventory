@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import {
   Boxes,
   Building2,
+  ChevronLeft,
+  ChevronRight,
   FileText,
   FolderTree,
   LayoutDashboard,
@@ -19,7 +22,6 @@ import {
 } from "lucide-react";
 
 import { logout } from "@/app/(app)/actions";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
@@ -30,7 +32,11 @@ type NavItem = {
   soon?: boolean;
 };
 
-const sections: { title: string; items: NavItem[] }[] = [
+type NavSection = { title: string; items: NavItem[] };
+
+type Crumb = { label: string; href?: string };
+
+const sections: NavSection[] = [
   {
     title: "Core",
     items: [
@@ -42,23 +48,25 @@ const sections: { title: string; items: NavItem[] }[] = [
   },
   {
     title: "Sales",
-    items: [
-      { href: "/invoices", label: "Invoices", icon: FileText },
-    ],
+    items: [{ href: "/invoices", label: "Invoices", icon: FileText }],
   },
   {
     title: "Purchases",
-    items: [{ href: "/bills", label: "Bills", icon: Receipt }, { href: "/stock", label: "Stock", icon: Boxes }],
+    items: [
+      { href: "/bills", label: "Bills", icon: Receipt },
+      { href: "/stock", label: "Stock", icon: Boxes },
+    ],
   },
   {
     title: "Finance",
-    items: [{ href: "/payments", label: "Payments", icon: Wallet }, { href: "/expenses", label: "Expenses", icon: Receipt }],
+    items: [
+      { href: "/payments", label: "Payments", icon: Wallet },
+      { href: "/expenses", label: "Expenses", icon: Receipt },
+    ],
   },
   {
     title: "Insights",
-    items: [
-      { href: "/reports", label: "Reports", icon: PieChart },
-    ],
+    items: [{ href: "/reports", label: "Reports", icon: PieChart }],
   },
   {
     title: "Setup",
@@ -66,144 +74,282 @@ const sections: { title: string; items: NavItem[] }[] = [
   },
 ];
 
+function navSectionsFor(role: string): NavSection[] {
+  return role === "SUPER_ADMIN"
+    ? [
+        ...sections,
+        {
+          title: "Platform",
+          items: [{ href: "/admin", label: "Shops", icon: Building2 }],
+        },
+      ]
+    : sections;
+}
+
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function breadcrumbsFor(pathname: string, navSections: NavSection[]): Crumb[] {
+  const crumbs: Crumb[] = [{ label: "Home", href: "/dashboard" }];
+  for (const section of navSections) {
+    const item = section.items.find((entry) => isActive(pathname, entry.href));
+    if (item && item.href !== "/dashboard") {
+      crumbs.push({ label: section.title }, { label: item.label, href: item.href });
+    }
+  }
+  return crumbs;
+}
+
+function roleLabel(role: string) {
+  const labels: Record<string, string> = {
+    SUPER_ADMIN: "Super admin",
+    OWNER: "Owner",
+    ADMIN: "Admin",
+    STAFF: "Staff",
+  };
+  return labels[role] ?? role.replaceAll("_", " ").toLowerCase();
 }
 
 function NavLink({
   item,
   pathname,
+  collapsed = false,
   compact = false,
 }: {
   item: NavItem;
   pathname: string;
+  collapsed?: boolean;
   compact?: boolean;
 }) {
   const Icon = item.icon;
+  const active = !item.soon && isActive(pathname, item.href);
+
+  if (compact) {
+    return (
+      <Link
+        href={item.href}
+        className={cn(
+          "flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+          active
+            ? "bg-emerald-700 text-white"
+            : "bg-white text-slate-600 ring-1 ring-inset ring-slate-200 hover:text-slate-900"
+        )}
+      >
+        <Icon size={14} />
+        {item.label}
+      </Link>
+    );
+  }
 
   if (item.soon) {
     return (
       <span
         className={cn(
-          "flex cursor-not-allowed items-center gap-2 rounded-lg text-sm text-slate-400",
-          compact ? "shrink-0 px-3 py-2" : "px-3 py-2"
+          "flex cursor-not-allowed items-center gap-3 rounded-lg px-2.5 py-2 text-sm text-slate-400",
+          collapsed && "mx-auto h-10 w-10 justify-center p-0"
         )}
         title="Coming next"
       >
-        <Icon size={16} />
-        {item.label}
-        {!compact && <Badge className="ml-auto">Soon</Badge>}
+        <Icon size={17} />
+        {!collapsed && item.label}
+        {!collapsed && <Badge className="ml-auto">Soon</Badge>}
       </span>
     );
   }
 
-  const active = isActive(pathname, item.href);
-
   return (
     <Link
       href={item.href}
+      title={collapsed ? item.label : undefined}
+      aria-label={collapsed ? item.label : undefined}
       className={cn(
-        "flex items-center gap-2 rounded-lg text-sm font-medium transition-colors",
-        compact ? "shrink-0 px-3 py-2" : "px-3 py-2",
+        "flex items-center gap-3 rounded-lg text-sm font-medium transition-colors",
+        collapsed ? "mx-auto h-10 w-10 justify-center" : "px-2.5 py-2",
         active
-          ? "bg-emerald-50 text-emerald-700"
+          ? "bg-emerald-50 text-emerald-800"
           : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
       )}
     >
-      <Icon size={16} />
-      {item.label}
+      <Icon
+        size={17}
+        className={cn("shrink-0", active ? "text-emerald-600" : "text-slate-400")}
+      />
+      {!collapsed && item.label}
     </Link>
   );
 }
 
-export function AppNav({
+function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
+  if (crumbs.length < 2) return null;
+  return (
+    <nav
+      aria-label="Breadcrumb"
+      className="hidden flex-wrap items-center gap-1.5 px-4 pt-5 text-sm text-slate-500 sm:px-6 md:flex lg:px-8"
+    >
+      {crumbs.map((crumb, index) => {
+        const current = index === crumbs.length - 1;
+        return (
+          <span key={`${index}-${crumb.label}`} className="flex items-center gap-1.5">
+            {index > 0 ? <ChevronRight size={14} className="text-slate-300" /> : null}
+            {crumb.href && !current ? (
+              <Link href={crumb.href} className="transition-colors hover:text-slate-900">
+                {crumb.label}
+              </Link>
+            ) : (
+              <span
+                aria-current={current ? "page" : undefined}
+                className={current ? "font-medium text-slate-900" : undefined}
+              >
+                {crumb.label}
+              </span>
+            )}
+          </span>
+        );
+      })}
+    </nav>
+  );
+}
+
+function AppNav({
   shopName,
   userName,
   role,
+  collapsed,
+  onToggle,
 }: {
   shopName: string;
   userName: string;
   role: string;
+  collapsed: boolean;
+  onToggle: () => void;
 }) {
   const pathname = usePathname();
-  const navSections =
-    role === "SUPER_ADMIN"
-      ? [...sections, { title: "Platform", items: [{ href: "/admin", label: "Shops", icon: Building2 }] }]
-      : sections;
+  const navSections = navSectionsFor(role);
   const allItems = navSections.flatMap((section) => section.items);
+  const initials = userName.slice(0, 2).toUpperCase();
+  const toggleLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
 
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-slate-200 bg-white md:flex">
-        <div className="flex h-16 items-center gap-2.5 border-b border-slate-200 px-5">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-600 text-white shadow-sm">
-            <Boxes size={18} />
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-slate-200 bg-white transition-[width] duration-300 md:flex",
+          collapsed ? "w-20" : "w-64"
+        )}
+      >
+        <div
+          className={cn(
+            "flex shrink-0 items-center gap-3 px-4 py-5",
+            collapsed && "flex-col"
+          )}
+        >
+          <span className="brand-mark grid h-10 w-10 shrink-0 place-items-center rounded-xl">
+            <Boxes size={19} />
           </span>
-          <span className="min-w-0 leading-tight">
-            <span className="block text-sm font-semibold text-slate-900">
-              HissaabBook
+          {!collapsed && (
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block text-[15px] font-semibold tracking-tight text-slate-900">
+                HissaabBook
+              </span>
+              <span className="block truncate text-xs text-slate-500">
+                {shopName}
+              </span>
             </span>
-            <span className="block truncate text-xs text-slate-500">
-              {shopName}
-            </span>
-          </span>
+          )}
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-label={toggleLabel}
+            title={toggleLabel}
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+          >
+            {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+          </button>
         </div>
 
-        <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
+        <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
           {navSections.map((section) => (
             <div key={section.title}>
-              <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <p
+                className={cn(
+                  "mb-1.5 px-2.5 text-xs font-medium text-slate-400",
+                  collapsed && "sr-only"
+                )}
+              >
                 {section.title}
               </p>
               <div className="space-y-0.5">
                 {section.items.map((item) => (
-                  <NavLink key={item.href} item={item} pathname={pathname} />
+                  <NavLink
+                    key={item.href}
+                    item={item}
+                    pathname={pathname}
+                    collapsed={collapsed}
+                  />
                 ))}
               </div>
             </div>
           ))}
         </nav>
 
-        <div className="border-t border-slate-200 p-3">
-          <p className="mb-2 px-2 text-xs text-slate-500">
-            {userName} Â· {role}
-          </p>
-          <form action={logout}>
-            <Button variant="ghost" type="submit" className="w-full justify-start">
-              <LogOut size={16} />
-              Sign out
-            </Button>
-          </form>
+        <div className="shrink-0 border-t border-slate-200 p-3">
+          <div className={cn("flex items-center gap-3", collapsed && "flex-col")}>
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-100 text-xs font-semibold text-emerald-800">
+              {initials}
+            </span>
+            {!collapsed && (
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className="block truncate text-sm font-medium text-slate-900">
+                  {userName}
+                </span>
+                <span className="block truncate text-xs text-slate-500">
+                  {roleLabel(role)}
+                </span>
+              </span>
+            )}
+            <form action={logout}>
+              <button
+                type="submit"
+                aria-label="Sign out"
+                title="Sign out"
+                className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
+              >
+                <LogOut size={16} />
+              </button>
+            </form>
+          </div>
         </div>
       </aside>
 
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white md:hidden">
-        <div className="flex h-14 items-center justify-between px-4">
-          <div className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-emerald-600 text-white">
-              <Boxes size={16} />
+        <div className="flex h-16 items-center justify-between px-4">
+          <div className="flex items-center gap-2.5">
+            <span className="brand-mark grid h-9 w-9 place-items-center rounded-xl">
+              <Boxes size={17} />
             </span>
             <div className="leading-tight">
-              <p className="text-sm font-semibold text-slate-900">HissaabBook</p>
+              <p className="text-sm font-semibold tracking-tight text-slate-900">
+                HissaabBook
+              </p>
               <p className="max-w-[10rem] truncate text-xs text-slate-500">
                 {shopName}
               </p>
             </div>
           </div>
           <form action={logout}>
-            <Button variant="ghost" type="submit" aria-label="Sign out">
+            <button
+              type="submit"
+              aria-label="Sign out"
+              className="grid h-9 w-9 place-items-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            >
               <LogOut size={16} />
-            </Button>
+            </button>
           </form>
         </div>
-        <nav className="flex gap-1 overflow-x-auto px-2 pb-2">
+        <nav className="flex gap-1.5 overflow-x-auto px-3 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {allItems.map((item) => (
-            <NavLink
-              key={item.href}
-              item={item}
-              pathname={pathname}
-              compact
-            />
+            <NavLink key={item.href} item={item} pathname={pathname} compact />
           ))}
         </nav>
       </header>
@@ -211,6 +357,41 @@ export function AppNav({
   );
 }
 
+export function AppShell({
+  shopName,
+  userName,
+  role,
+  children,
+}: {
+  shopName: string;
+  userName: string;
+  role: string;
+  children: React.ReactNode;
+}) {
+  const pathname = usePathname();
+  const [collapsed, setCollapsed] = useState(false);
+  const crumbs = breadcrumbsFor(pathname, navSectionsFor(role));
 
-
-
+  return (
+    <>
+      <AppNav
+        shopName={shopName}
+        userName={userName}
+        role={role}
+        collapsed={collapsed}
+        onToggle={() => setCollapsed((value) => !value)}
+      />
+      <main
+        className={cn(
+          "transition-[padding] duration-300",
+          collapsed ? "md:pl-20" : "md:pl-64"
+        )}
+      >
+        <div className="mx-auto w-full max-w-[1600px]">
+          <Breadcrumbs crumbs={crumbs} />
+          {children}
+        </div>
+      </main>
+    </>
+  );
+}

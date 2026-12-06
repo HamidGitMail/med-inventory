@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useActionState } from "react";
@@ -125,7 +125,7 @@ export function ItemForm({
       <div className="flex items-center gap-2 pt-1">
         <Button type="submit" disabled={pending}>
           <Save size={16} />
-          {pending ? "Savingâ€¦" : item ? "Save changes" : "Add item"}
+          {pending ? "Saving…" : item ? "Save changes" : "Add item"}
         </Button>
         {item ? (
           <Link href="/items" className={buttonClasses("outline")}>

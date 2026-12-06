@@ -392,10 +392,12 @@ export type InvoiceLineInput = {
 export async function listInvoices(
   shopId: string,
   filter = "all",
-  search = ""
+  search = "",
+  from: string | null = null,
+  to: string | null = null
 ) {
   return prisma.$queryRaw<InvoiceRow[]>(
-    Prisma.sql`select * from hb_invoices_list(${shopId}::text, ${filter}::text, ${search}::text)`
+    Prisma.sql`select * from hb_invoices_list(${shopId}::text, ${filter}::text, ${search}::text, ${from}::date, ${to}::date)`
   );
 }
 
@@ -430,14 +432,14 @@ export async function saveInvoice(input: {
   lines: InvoiceLineInput[];
   amountPaid: number;
   receiptNo: string;
-  useCredit?: boolean;
+  
 }) {
   return write(Prisma.sql`
     select hb_invoice_save(
       ${input.shopId}::text, ${text(input.id)}::text, ${input.accountId}::text,
       ${input.invoiceType}::int, ${input.invoiceDate}::timestamp,
       ${input.memo}::text, ${input.client}::text, ${JSON.stringify(input.lines)}::jsonb,
-      ${input.amountPaid}::numeric, ${text(input.receiptNo)}::text, ${input.useCredit ?? false}::boolean
+      ${input.amountPaid}::numeric, ${text(input.receiptNo)}::text, false::boolean
     ) as result
   `);
 }
@@ -491,9 +493,15 @@ export type BillDetailRow = {
 
 export type BillLineInput = InvoiceLineInput;
 
-export async function listBills(shopId: string, filter = "all", search = "") {
+export async function listBills(
+  shopId: string,
+  filter = "all",
+  search = "",
+  from: string | null = null,
+  to: string | null = null
+) {
   return prisma.$queryRaw<BillRow[]>(
-    Prisma.sql`select * from hb_bills_list(${shopId}::text, ${filter}::text, ${search}::text)`
+    Prisma.sql`select * from hb_bills_list(${shopId}::text, ${filter}::text, ${search}::text, ${from}::date, ${to}::date)`
   );
 }
 
@@ -529,14 +537,14 @@ export async function saveBill(input: {
   lines: BillLineInput[];
   amountPaid: number;
   receiptNo: string;
-  useCredit?: boolean;
+  
 }) {
   return write(Prisma.sql`
     select hb_bill_save(
       ${input.shopId}::text, ${text(input.id)}::text, ${input.accountId}::text,
       ${input.billNumber}::text, ${input.billType}::int, ${input.billDate}::timestamp,
       ${input.memo}::text, ${input.client}::text, ${JSON.stringify(input.lines)}::jsonb,
-      ${input.amountPaid}::numeric, ${text(input.receiptNo)}::text, ${input.useCredit ?? false}::boolean
+      ${input.amountPaid}::numeric, ${text(input.receiptNo)}::text, false::boolean
     ) as result
   `);
 }
@@ -623,10 +631,12 @@ export async function getAccountStatement(shopId: string, accountId: string) {
 export async function listPayments(
   shopId: string,
   kind: PaymentKind = "customer",
-  search = ""
+  search = "",
+  from: string | null = null,
+  to: string | null = null
 ) {
   return prisma.$queryRaw<PaymentRow[]>(
-    Prisma.sql`select * from hb_payments_list(${shopId}::text, ${kind}::text, ${search}::text)`
+    Prisma.sql`select * from hb_payments_list(${shopId}::text, ${kind}::text, ${search}::text, ${from}::date, ${to}::date)`
   );
 }
 
@@ -984,3 +994,30 @@ export async function saveAccountContacts(
       ${contacts.work}::text, ${contacts.fax}::text, ${contacts.skype}::text, ${contacts.facebook}::text) as result
   `);
 }
+export type RetainerRow = {
+  id: string; entry_date: Date; account_id: string; account_code: string; account_name: string;
+  kind: "RECEIVE" | "APPLY" | "REFUND" | "OPENING"; amount: unknown; applied: unknown;
+  balance_effect: unknown; method: number | null; memo: string | null; reference: string | null;
+};
+export type CreditRow = RetainerRow;
+
+export async function listRetainers(shopId: string, search = "", from: string | null = null, to: string | null = null) {
+  return prisma.$queryRaw<RetainerRow[]>(Prisma.sql`select * from hb_retainers_list(${shopId}::text, ${search}::text, ${from}::date, ${to}::date)`);
+}
+export async function listCredits(shopId: string, search = "", from: string | null = null, to: string | null = null) {
+  return prisma.$queryRaw<CreditRow[]>(Prisma.sql`select * from hb_credits_list(${shopId}::text, ${search}::text, ${from}::date, ${to}::date)`);
+}
+
+export async function saveRetainer(input: {
+  shopId: string; accountId: string; kind: "RECEIVE" | "APPLY" | "REFUND"; amount: number;
+  date: string; memo: string; receiptNo: string; allocations: PaymentAllocation[];
+}) {
+  return write(Prisma.sql`select hb_retainer_save(${input.shopId}::text, ${input.accountId}::text, ${input.kind}::text, ${input.amount}::numeric, ${input.date}::timestamp, ${input.memo}::text, ${input.receiptNo}::text, ${JSON.stringify(input.allocations)}::jsonb) as result`);
+}
+export async function saveCredit(input: {
+  shopId: string; accountId: string; kind: "RECEIVE" | "APPLY" | "REFUND"; amount: number;
+  date: string; memo: string; receiptNo: string; allocations: PaymentAllocation[];
+}) {
+  return write(Prisma.sql`select hb_credit_save(${input.shopId}::text, ${input.accountId}::text, ${input.kind}::text, ${input.amount}::numeric, ${input.date}::timestamp, ${input.memo}::text, ${input.receiptNo}::text, ${JSON.stringify(input.allocations)}::jsonb) as result`);
+}
+

@@ -1,6 +1,6 @@
 "use client";
 
-import { Children, useEffect, useState } from "react";
+import { Children, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Columns2, Maximize2, Table2 } from "lucide-react";
 
@@ -28,38 +28,43 @@ export function SplitWorkspace({
 }) {
   const [mode, setMode] = useState<Mode>("split");
   const edit = useSearchParams().get("edit");
+  const [lastEdit, setLastEdit] = useState(edit);
   const [list, form] = Children.toArray(children);
 
-  useEffect(() => {
+  // Adjust state during render when the edit target changes, so opening an
+  // editor always restores the split view without an effect round-trip.
+  if (edit !== lastEdit) {
+    setLastEdit(edit);
     if (edit) setMode("split");
-  }, [edit]);
+  }
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center justify-end gap-1">
-        <span className="mr-1 text-xs font-medium text-slate-400">Layout</span>
-        {options.map((option) => {
-          const Icon = option.icon;
-          const active = mode === option.key;
-          return (
-            <button
-              key={option.key}
-              type="button"
-              title={option.title}
-              aria-pressed={active}
-              onClick={() => setMode(option.key)}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition",
-                active
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                  : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"
-              )}
-            >
-              <Icon size={14} />
-              {option.label}
-            </button>
-          );
-        })}
+      <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
+        <div className="flex items-center gap-1 rounded-xl border border-slate-200/70 bg-white/70 p-1 shadow-card backdrop-blur">
+          {options.map((option) => {
+            const Icon = option.icon;
+            const active = mode === option.key;
+            return (
+              <button
+                key={option.key}
+                type="button"
+                title={option.title}
+                aria-pressed={active}
+                onClick={() => setMode(option.key)}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all",
+                  active
+                    ? "bg-white text-slate-900 shadow-sm ring-1 ring-inset ring-slate-200/70"
+                    : "text-slate-500 hover:text-slate-800"
+                )}
+              >
+                <Icon size={14} />
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className={cn(mode === "split" && gridClassName)}>
@@ -68,7 +73,10 @@ export function SplitWorkspace({
         </div>
         <div
           data-panel="form"
-          className={cn(mode === "list" && "hidden", mode === "form" && "mx-auto w-full max-w-4xl")}
+          className={cn(
+            mode === "list" && "hidden",
+            mode === "form" && "mx-auto w-full max-w-4xl"
+          )}
         >
           {form}
         </div>
