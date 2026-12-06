@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { requireSession } from "@/lib/auth";
 import type { SimpleFormState } from "@/lib/form-state";
-import { changeId as changeIdProc, deleteUser as delUser, saveSettings as saveShop, saveUser as saveUserProc } from "@/lib/procedures";
+import { changeId as changeIdProc, deleteUser as delUser, saveGlobalSetting, saveSettings as saveShop, saveUser as saveUserProc } from "@/lib/procedures";
 import { field } from "@/lib/validation";
 
 export async function saveSettings(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
@@ -94,4 +94,18 @@ export async function changeIdRecord(_prev: SimpleFormState, formData: FormData)
   revalidatePath("/items");
   revalidatePath("/stock");
   redirect("/settings?tab=change-id&flash=ID%20changed");
+}
+
+export async function saveGlobalSettings(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
+  const session = await requireSession();
+  const tabName = field(formData, "tabName") || "General";
+  const entries = Array.from(formData.entries())
+    .filter(([k, v]) => k.startsWith("gs__") && typeof v === "string")
+    .map(([k, v]) => ({ name: k.slice(4), value: String(v) }));
+  for (const entry of entries) {
+    const result = await saveGlobalSetting(session.shopId, entry.name, entry.value, tabName);
+    if (!result.ok) return { status: "error", message: `Could not save ${entry.name}.` };
+  }
+  revalidatePath("/settings");
+  redirect(`/settings?tab=global&flash=${encodeURIComponent("Global settings saved")}`);
 }

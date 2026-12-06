@@ -9,9 +9,9 @@ import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { Flash } from "@/components/ui/flash";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { requireSession } from "@/lib/auth";
-import { getSettings, listUsers } from "@/lib/procedures";
+import { getSettings, listGlobalSettings, listUsers } from "@/lib/procedures";
 
-import { changeIdRecord, deleteUser, saveSettings, saveUser } from "./actions";
+import { changeIdRecord, deleteUser, saveGlobalSettings, saveSettings, saveUser } from "./actions";
 
 export const instant = false;
 
@@ -22,11 +22,14 @@ export default async function SettingsPage({
 }) {
   const session = await requireSession();
   const { tab = "shop", flash, error } = await searchParams;
-  const activeTab = tab === "users" ? "users" : tab === "change-id" ? "change-id" : "shop";
-  const [settings, users] = await Promise.all([
+  const activeTab = tab === "users" ? "users" : tab === "change-id" ? "change-id" : tab === "global" ? "global" : "shop";
+  const [settings, users, globalRows] = await Promise.all([
     getSettings(session.shopId),
     listUsers(session.shopId),
+    listGlobalSettings(session.shopId),
   ]);
+  const gs = new Map(globalRows.map((r) => [r.param_name, r.param_value ?? ""]));
+  const g = (name: string, fallback = "") => gs.get(name) ?? fallback;
 
   return (
     <div className="px-4 py-6 sm:px-6 lg:px-8 space-y-6">
@@ -35,10 +38,10 @@ export default async function SettingsPage({
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Settings</h1>
           <p className="mt-1 text-sm text-slate-500">Shop profile and user access.</p>
         </div>
-        <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
-          {["shop", "users", "change-id"].map((item) => (
-            <Link key={item} href={`/settings?tab=${item}`} className={activeTab === item ? "rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 shadow-sm" : "rounded-md px-3 py-1.5 text-xs font-medium text-slate-500 hover:text-slate-800"}>
-              {item === "shop" ? "Shop profile" : item === "users" ? "Users" : "Change ID"}
+        <div className="flex flex-wrap rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+          {[["shop","Shop profile"],["global","Global settings"],["users","Users"],["change-id","Change ID"]].map(([key,label]) => (
+            <Link key={key} href={`/settings?tab=${key}`} className={activeTab === key ? "rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 shadow-sm" : "rounded-md px-3 py-1.5 text-xs font-medium text-slate-500 hover:text-slate-800"}>
+              {label}
             </Link>
           ))}
         </div>
@@ -47,7 +50,47 @@ export default async function SettingsPage({
       <Flash message={flash} />
       {error ? <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{decodeURIComponent(error)}</p> : null}
 
-      {activeTab === "shop" ? (
+
+      {activeTab === "global" ? (
+        <Card>
+          <CardHeader><CardTitle>Global settings</CardTitle><p className="mt-1 text-sm text-slate-500">Defaults used across billing/stock (legacy Global Setting parity). Values are saved per shop.</p></CardHeader>
+          <CardBody>
+            <StatefulForm action={saveGlobalSettings} className="space-y-6">
+              <input type="hidden" name="tabName" value="General" />
+              <div>
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Billing defaults</p>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <Field label="Default bill VAT %" htmlFor="gs__BillVAT"><Input id="gs__BillVAT" name="gs__BillVAT" type="number" step="0.0001" defaultValue={g("BillVAT","0.0000")} /></Field>
+                  <Field label="Default bill discount %" htmlFor="gs__BillDiscount"><Input id="gs__BillDiscount" name="gs__BillDiscount" type="number" step="0.0001" defaultValue={g("BillDiscount","0.0000")} /></Field>
+                  <Field label="Default invoice discount %" htmlFor="gs__InvoiceDiscount"><Input id="gs__InvoiceDiscount" name="gs__InvoiceDiscount" type="number" step="0.0001" defaultValue={g("InvoiceDiscount","0.0000")} /></Field>
+                  <Field label="Default invoice markup %" htmlFor="gs__InvoiceMarkup"><Input id="gs__InvoiceMarkup" name="gs__InvoiceMarkup" type="number" step="0.0001" defaultValue={g("InvoiceMarkup","0.0000")} /></Field>
+                  <Field label="Default sell qty" htmlFor="gs__SellQty"><Input id="gs__SellQty" name="gs__SellQty" type="number" step="0.01" defaultValue={g("SellQty","1")} /></Field>
+                  <Field label="Default receive qty" htmlFor="gs__ReceiveQty"><Input id="gs__ReceiveQty" name="gs__ReceiveQty" type="number" step="0.01" defaultValue={g("ReceiveQty","1")} /></Field>
+                </div>
+              </div>
+              <div>
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Alerts & behavior</p>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <Field label="Expiry alert before (days)" htmlFor="gs__ExpiryAlertBefore"><Input id="gs__ExpiryAlertBefore" name="gs__ExpiryAlertBefore" type="number" step="1" min="0" defaultValue={g("ExpiryAlertBefore","30")} /></Field>
+                  <Field label="Low stock threshold" htmlFor="gs__LowStockAlert"><Input id="gs__LowStockAlert" name="gs__LowStockAlert" type="number" step="1" min="0" defaultValue={g("LowStockAlert","0")} /></Field>
+                  <Field label="Negative stock allowed (1=yes,0=no)" htmlFor="gs__NegativeStock"><Input id="gs__NegativeStock" name="gs__NegativeStock" type="number" min="0" max="1" defaultValue={g("NegativeStock","0")} /></Field>
+                </div>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <label className="flex items-center gap-2 text-sm text-slate-700"><input type="hidden" name="gs__DirectPrint" value="0" /><input type="checkbox" name="gs__DirectPrint" value="1" defaultChecked={g("DirectPrint","0")==="1"} className="rounded border-slate-300" /> Direct print invoice/bill</label>
+                  <label className="flex items-center gap-2 text-sm text-slate-700"><input type="hidden" name="gs__HideRate" value="0" /><input type="checkbox" name="gs__HideRate" value="1" defaultChecked={g("HideRate","0")==="1"} className="rounded border-slate-300" /> Hide rate on print</label>
+                  <label className="flex items-center gap-2 text-sm text-slate-700"><input type="hidden" name="gs__FetchCIC" value="0" /><input type="checkbox" name="gs__FetchCIC" value="1" defaultChecked={g("FetchCIC","0")==="1"} className="rounded border-slate-300" /> Fetch customer item control defaults</label>
+                  <label className="flex items-center gap-2 text-sm text-slate-700"><input type="hidden" name="gs__FetchDIC" value="0" /><input type="checkbox" name="gs__FetchDIC" value="1" defaultChecked={g("FetchDIC","0")==="1"} className="rounded border-slate-300" /> Fetch distributor item control defaults</label>
+                </div>
+              </div>
+              <div>
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Offers / pricing notes</p>
+                <p className="text-sm text-slate-600">Line-level free qty, discount and VAT are supported on bills/invoices. Use the defaults above for standard pricing; item-specific pricing can be managed from item/account controls.</p>
+              </div>
+              <Button type="submit">Save global settings</Button>
+            </StatefulForm>
+          </CardBody>
+        </Card>
+      ) : activeTab === "shop" ? (
         <Card>
           <CardHeader><CardTitle>Shop profile</CardTitle></CardHeader>
           <CardBody>

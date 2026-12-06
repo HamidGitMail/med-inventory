@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { FileText, ListChecks, Pencil, Plus, Search, Trash2, Users } from "lucide-react";
 
 import { Badge, domainTone } from "@/components/ui/badge";
@@ -155,9 +155,9 @@ export default async function AccountsPage({
             Accounts
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            {customerCount} customer{customerCount === 1 ? "" : "s"} ·{" "}
+            {customerCount} customer{customerCount === 1 ? "" : "s"} Â·{" "}
             {distributorCount} distributor{distributorCount === 1 ? "" : "s"}
-            {q ? ` · matching “${q}”` : ""}
+            {q ? ` Â· matching â€œ${q}â€` : ""}
           </p>
         </div>
       </div>
@@ -211,7 +211,7 @@ export default async function AccountsPage({
               <Input
                 name="q"
                 defaultValue={q}
-                placeholder="Search code, name, group…"
+                placeholder="Search code, name, groupâ€¦"
                 className="pl-9"
               />
             </form>
@@ -293,11 +293,11 @@ export default async function AccountsPage({
                           {account.group ? (
                             <Badge tone="slate">{account.group.name}</Badge>
                           ) : (
-                            <span className="text-slate-400">—</span>
+                            <span className="text-slate-400">â€”</span>
                           )}
                         </td>
                         <td className="px-3 py-3 text-slate-600">
-                          {account.mobile ?? account.phone ?? account.email ?? "—"}
+                          {account.mobile ?? account.phone ?? account.email ?? "â€”"}
                         </td>
                         <td className="px-3 py-3">{statusBadge(account.status)}</td>
                         <td className="whitespace-nowrap px-3 py-3 text-slate-500">
@@ -328,7 +328,7 @@ export default async function AccountsPage({
                             </Link>
                             <form action={deleteAccount.bind(null, account.id)}>
                               <ConfirmSubmit
-                                message={`Delete “${accountDisplayName(account)}”? Address and contact details are removed too.`}
+                                message={`Delete â€œ${accountDisplayName(account)}â€? Address and contact details are removed too.`}
                                 className="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
                               >
                                 <Trash2 size={15} />
@@ -349,7 +349,7 @@ export default async function AccountsPage({
           <Card>
             <CardHeader className="flex items-center justify-between gap-3">
               <CardTitle>
-                Allowed items · {accountDisplayName({
+                Allowed items Â· {accountDisplayName({
                   salutation: itemsAccount.salutation,
                   firstName: itemsAccount.first_name,
                   middleName: itemsAccount.middle_name,
@@ -395,7 +395,7 @@ export default async function AccountsPage({
           <Card>
             <CardHeader className="flex items-center justify-between gap-3">
               <CardTitle>
-                Statement · {accountDisplayName({
+                Statement Â· {accountDisplayName({
                   salutation: statementAccount.salutation,
                   firstName: statementAccount.first_name,
                   middleName: statementAccount.middle_name,
@@ -408,23 +408,21 @@ export default async function AccountsPage({
               </Link>
             </CardHeader>
             <CardBody className="space-y-4">
-              <div className="grid grid-cols-2 gap-3 text-sm">
-                <div className="rounded-lg border border-slate-200 px-3 py-2">
-                  <div className="text-xs uppercase tracking-wider text-slate-500">
-                    {statementBalances.is_customer ? "Receivable" : "Payable"}
-                  </div>
-                  <div className="font-semibold text-slate-900">{formatMoney(Number(statementBalances.balance))}</div>
+              <div className="mb-4 grid gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
+                  <div className="text-xs font-medium uppercase tracking-wider text-slate-400">Opening balance</div>
+                  <div className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{formatMoney(Number(statementBalances.opening_balance ?? 0))}</div>
                 </div>
-                <div className="rounded-lg border border-slate-200 px-3 py-2">
-                  <div className="text-xs uppercase tracking-wider text-slate-500">
-                    {statementBalances.is_customer ? "Retainer" : "Credit"} available
+                <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
+                  <div className="text-xs font-medium uppercase tracking-wider text-slate-400">Open balance</div>
+                  <div className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{formatMoney(Number(statementBalances.balance))}</div>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
+                  <div className="text-xs font-medium uppercase tracking-wider text-slate-400">
+                    {statementBalances.is_customer ? "Retainer available" : "Credit available"}
                   </div>
-                  <div className="font-semibold text-slate-900">
-                    {formatMoney(Number(
-                      statementBalances.is_customer
-                        ? statementBalances.retainer_available
-                        : statementBalances.credit_available
-                    ))}
+                  <div className="mt-1 text-lg font-semibold tabular-nums text-slate-900">
+                    {formatMoney(Number(statementBalances.is_customer ? statementBalances.retainer_available : statementBalances.credit_available))}
                   </div>
                 </div>
               </div>
@@ -454,7 +452,7 @@ export default async function AccountsPage({
                             ) : (
                               <span className="font-medium text-slate-800">
                                 {statementBalances.is_customer ? "Receipt" : "Payment"}
-                                {row.reference ? ` · ${row.reference}` : ""}
+                                {row.reference ? ` Â· ${row.reference}` : ""}
                               </span>
                             )}
                             <div className="text-xs text-slate-500">

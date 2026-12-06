@@ -205,6 +205,11 @@ export function AccountForm({
             </Select>
           </Field>
         </div>
+
+        <Field label="Opening balance" htmlFor="openingBalance" error={state.errors?.openingBalance}>
+          <Input id="openingBalance" name="openingBalance" type="number" min="0" step="0.01" defaultValue={account?.openingBalance ?? 0} />
+          <p className="mt-1 text-xs text-slate-500">Starting balance carried forward (real account field). Use Retainers/Credits for advance balances.</p>
+        </Field>
       </Section>
 
       <Section title="Contact">

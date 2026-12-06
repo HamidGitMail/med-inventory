@@ -1,4 +1,4 @@
-﻿-- Opening balance as real account field (no compensating docs) + global settings helpers.
+-- Opening balance as real account field (no compensating docs) + global settings helpers.
 
 alter table "Account" add column if not exists "openingBalance" numeric(18,2) not null default 0;
 
@@ -184,6 +184,7 @@ returns table(
   where a."shopId" = p_shop_id and a.id = p_id;
 $$;
 
+drop function if exists hb_account_balances(text,text);
 create or replace function hb_account_balances(p_shop_id text, p_account_id text)
 returns table(account_id text, is_customer boolean, balance numeric, opening_balance numeric, retainer_available numeric, credit_available numeric)
 language sql stable as $$
@@ -191,15 +192,16 @@ language sql stable as $$
   from "Account" a where a.id = p_account_id and a."shopId" = p_shop_id;
 $$;
 
+drop function if exists hb_account_statement(text,text);
 create or replace function hb_account_statement(p_shop_id text, p_account_id text)
 returns table(
   entry_kind text, entry_id text, entry_date timestamp, reference text,
   amount numeric, doc_balance numeric, paid boolean, pay_method integer, unused numeric
 ) language sql stable as $$
-  select s.* from (
-    select 'opening'::text, a.id, a."createdAt", 'Opening balance'::text,
-           a."openingBalance", null::numeric, null::boolean, null::integer, null::numeric
-    from "Account" a where a.id = p_account_id and a."shopId" = p_shop_id and a."openingBalance" <> 0
+  select * from (
+    select 'opening'::text as entry_kind, a.id as entry_id, a."createdAt" as entry_date, 'Opening balance'::text as reference,
+           a."openingBalance" as amount, null::numeric as doc_balance, null::boolean as paid, null::integer as pay_method, null::numeric as unused
+    from "Account" a where a.id = p_account_id and a."shopId" = p_shop_id and coalesce(a."openingBalance",0) <> 0
 
     union all
     select 'document'::text, i.id, i."invoiceDate", i."invoiceNumber"::text,

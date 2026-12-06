@@ -1,4 +1,4 @@
-// Prisma schema for HissaabBook — multi-tenant (one Postgres, many shops).
+// Prisma schema for HissaabBook â€” multi-tenant (one Postgres, many shops).
 // Ported from the legacy Microsoft Access database (ShopTrack.mdb):
 // 38 tables. Legacy natural keys are kept alongside surrogate ids so that
 // business rules and reports can be ported with minimal guesswork.
@@ -97,7 +97,7 @@ model User {
   @@index([shopId])
 }
 
-/// Legacy `Settings` — one row per shop/database.
+/// Legacy `Settings` â€” one row per shop/database.
 model ShopSettings {
   id             String  @id @default(cuid())
   shopId         String  @unique
@@ -181,7 +181,7 @@ model Item {
   @@index([groupId])
 }
 
-/// Legacy `ItemsAvailable` — stock batches on hand.
+/// Legacy `ItemsAvailable` â€” stock batches on hand.
 model ItemStock {
   id        String    @id @default(cuid())
   shopId    String
@@ -241,6 +241,7 @@ model Account {
   isCustomer       Boolean  @default(true)
   website          String?
   memo             String?
+  openingBalance   Decimal  @default(0) @db.Decimal(18, 2)
   retainerAvailable Decimal @default(0) @db.Decimal(18, 2)
   creditAvailable  Decimal  @default(0) @db.Decimal(18, 2)
   lockStatus       Boolean  @default(false)
@@ -267,7 +268,7 @@ model Account {
   @@index([groupId])
 }
 
-/// Legacy `Address` — polymorphic (Entity_ID + EntityType).
+/// Legacy `Address` â€” polymorphic (Entity_ID + EntityType).
 model Address {
   id         String    @id @default(cuid())
   shopId     String
@@ -291,7 +292,7 @@ model Address {
   @@index([entityId])
 }
 
-/// Legacy `AddressTemplate` — global defaults, no tenant.
+/// Legacy `AddressTemplate` â€” global defaults, no tenant.
 model AddressTemplate {
   id          String   @id @default(cuid())
   addressName String?
@@ -305,7 +306,7 @@ model AddressTemplate {
   latitude    Decimal? @db.Decimal(12, 6)
 }
 
-/// Legacy `Communication` — polymorphic contacts.
+/// Legacy `Communication` â€” polymorphic contacts.
 model ContactCommunication {
   id          String   @id @default(cuid())
   shopId      String
@@ -728,7 +729,7 @@ model GlobalSetting {
   @@index([shopId])
 }
 
-/// Legacy `CutomLabels` (typo preserved in source) — renameable UI labels.
+/// Legacy `CutomLabels` (typo preserved in source) â€” renameable UI labels.
 model CustomLabel {
   id         String   @id @default(cuid())
   shopId     String
@@ -829,7 +830,7 @@ model QuickDistributorNote {
   @@index([shopId])
 }
 
-/// Legacy `Version` — global app/build metadata, not tenant scoped.
+/// Legacy `Version` â€” global app/build metadata, not tenant scoped.
 model AppVersion {
   id      String  @id @default(cuid())
   name    String?

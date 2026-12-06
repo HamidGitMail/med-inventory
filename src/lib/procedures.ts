@@ -83,6 +83,31 @@ export type RecentItemRow = {
   updated_at: Date;
 };
 
+export type DashboardMonthlyRow = {
+  month_start: Date;
+  sales: unknown;
+  purchases: unknown;
+  expenses: unknown;
+  received: unknown;
+  paid_out: unknown;
+};
+
+export type DashboardExpenseSplitRow = {
+  expense: string;
+  amount: unknown;
+};
+
+export type DashboardTopItemRow = {
+  item_name: string;
+  qty: unknown;
+  amount: unknown;
+};
+
+export type DashboardTopAccountRow = {
+  account_name: string;
+  balance: unknown;
+};
+
 export type ItemRow = {
   id: string;
   name: string;
@@ -177,6 +202,58 @@ export async function listRecentItems(shopId: string, limit = 5) {
   return prisma.$queryRaw<RecentItemRow[]>(
     Prisma.sql`select * from hb_recent_items(${shopId}::text, ${limit}::int)`
   );
+}
+
+/**
+ * Chart series for the dashboard. Rows are flattened to plain numbers and
+ * short month labels here so the client chart component receives only
+ * serialisable values (Prisma returns numerics as Decimal objects).
+ */
+export async function getDashboardCharts(shopId: string, months = 6) {
+  const [monthly, expenseSplit, topItems, topAccounts] = await Promise.all([
+    prisma.$queryRaw<DashboardMonthlyRow[]>(
+      Prisma.sql`select * from hb_dashboard_monthly(${shopId}::text, ${months}::int)`
+    ),
+    prisma.$queryRaw<DashboardExpenseSplitRow[]>(
+      Prisma.sql`select * from hb_dashboard_expense_split(${shopId}::text, ${months}::int, 6::int)`
+    ),
+    prisma.$queryRaw<DashboardTopItemRow[]>(
+      Prisma.sql`select * from hb_dashboard_top_items(${shopId}::text, ${months}::int, 5::int)`
+    ),
+    prisma.$queryRaw<DashboardTopAccountRow[]>(
+      Prisma.sql`select * from hb_dashboard_top_accounts(${shopId}::text, 'customer'::text, 5::int)`
+    ),
+  ]);
+
+  return {
+    monthly: monthly.map((row) => {
+      const monthStart = new Date(row.month_start);
+      return {
+        month: `${monthStart.toLocaleDateString("en-GB", {
+          month: "short",
+          timeZone: "UTC",
+        })} '${String(monthStart.getUTCFullYear()).slice(2)}`,
+        sales: Number(row.sales),
+        purchases: Number(row.purchases),
+        expenses: Number(row.expenses),
+        received: Number(row.received),
+        paidOut: Number(row.paid_out),
+      };
+    }),
+    expenses: expenseSplit.map((row) => ({
+      expense: row.expense,
+      amount: Number(row.amount),
+    })),
+    topItems: topItems.map((row) => ({
+      item: row.item_name,
+      qty: Number(row.qty),
+      amount: Number(row.amount),
+    })),
+    topAccounts: topAccounts.map((row) => ({
+      account: row.account_name,
+      balance: Number(row.balance),
+    })),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -599,6 +676,7 @@ export type AccountBalancesRow = {
   account_id: string;
   is_customer: boolean;
   balance: unknown;
+  opening_balance: unknown;
   retainer_available: unknown;
   credit_available: unknown;
 };
@@ -1021,3 +1099,14 @@ export async function saveCredit(input: {
   return write(Prisma.sql`select hb_credit_save(${input.shopId}::text, ${input.accountId}::text, ${input.kind}::text, ${input.amount}::numeric, ${input.date}::timestamp, ${input.memo}::text, ${input.receiptNo}::text, ${JSON.stringify(input.allocations)}::jsonb) as result`);
 }
 
+
+
+export type GlobalSettingRow = { param_name: string; param_value: string | null; tab_name: string | null };
+
+export async function listGlobalSettings(shopId: string) {
+  return prisma.$queryRaw<GlobalSettingRow[]>(Prisma.sql`select * from hb_global_settings_list(${shopId}::text)`);
+}
+
+export async function saveGlobalSetting(shopId: string, paramName: string, paramValue: string, tabName = "General") {
+  return write(Prisma.sql`select hb_global_setting_save(${shopId}::text, ${paramName}::text, ${paramValue}::text, ${tabName}::text) as result`);
+}
