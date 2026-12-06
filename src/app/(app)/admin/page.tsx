@@ -41,7 +41,7 @@ export default async function AdminPage({
             <CardHeader><CardTitle className="flex items-center gap-2"><Building2 size={16} /> All shops</CardTitle></CardHeader>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead><tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wider text-slate-500"><th className="px-5 py-3 font-semibold">Shop</th><th className="px-3 py-3 font-semibold">City</th><th className="px-3 py-3 font-semibold">Users</th><th className="px-3 py-3 font-semibold">Created</th><th className="px-5 py-3 text-right font-semibold">Action</th></tr></thead>
+                <thead><tr className="border-b border-slate-100 bg-slate-50/70 text-left text-xs font-medium text-slate-500"><th className="px-5 py-3 font-semibold">Shop</th><th className="px-3 py-3 font-semibold">City</th><th className="px-3 py-3 font-semibold">Users</th><th className="px-3 py-3 font-semibold">Created</th><th className="px-5 py-3 text-right font-semibold">Action</th></tr></thead>
                 <tbody className="divide-y divide-slate-100">
                   {shops.map((shop) => (
                     <tr key={shop.id}>
@@ -69,7 +69,7 @@ export default async function AdminPage({
             <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck size={16} /> Super admins</CardTitle></CardHeader>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead><tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wider text-slate-500"><th className="px-5 py-3 font-semibold">User</th><th className="px-3 py-3 font-semibold">Status</th><th className="px-5 py-3 font-semibold">Created</th></tr></thead>
+                <thead><tr className="border-b border-slate-100 bg-slate-50/70 text-left text-xs font-medium text-slate-500"><th className="px-5 py-3 font-semibold">User</th><th className="px-3 py-3 font-semibold">Status</th><th className="px-5 py-3 font-semibold">Created</th></tr></thead>
                 <tbody className="divide-y divide-slate-100">
                   {superAdmins.map((admin) => (
                     <tr key={admin.id}>

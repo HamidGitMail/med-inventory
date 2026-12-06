@@ -4,7 +4,7 @@ import { useActionState, useEffect, useMemo, useState, useTransition } from "rea
 import { submitFormAction } from "@/lib/form-action";
 import { Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
+import { Field, Input, Select } from "@/components/ui/form-controls";
 import { formatMoney } from "@/lib/utils";
 import { retainerOpenDocuments, saveRetainerAction, type FormState } from "./actions";
 
@@ -22,7 +22,7 @@ export function RetainerForm({ accounts, initialDocs }: { accounts: { id: string
   const [loadingDocs, startDocs] = useTransition();
 
   useEffect(() => {
-    if (!accountId) { setDocs([]); setApplied({}); return; }
+    if (!accountId) return;
     startDocs(async () => {
       const rows = await retainerOpenDocuments(accountId);
       setDocs(rows.map((row) => ({ doc_id: row.doc_id, doc_number: row.doc_number, doc_date: new Date(row.doc_date).toISOString().slice(0, 10), doc_amount: Number(row.doc_amount), balance: Number(row.balance) })));
@@ -35,6 +35,10 @@ export function RetainerForm({ accounts, initialDocs }: { accounts: { id: string
   const showDocs = kind !== "REFUND";
   const canAllocate = kind === "APPLY" || kind === "RECEIVE";
 
+  useEffect(() => {
+    if (kind === "APPLY") setAmount(String(allocated || 0));
+  }, [kind, allocated]);
+
   return (
     <form onSubmit={submitFormAction(formAction)} className="space-y-4">
       <input type="hidden" name="allocations" value={JSON.stringify(kind === "REFUND" ? [] : allocations)} />
@@ -44,14 +48,14 @@ export function RetainerForm({ accounts, initialDocs }: { accounts: { id: string
         </Select>
       </Field>
       <Field label="Customer" htmlFor="accountId" error={state.errors?.accountId}>
-        <Select id="accountId" name="accountId" value={accountId} onChange={(e) => setAccountId(e.currentTarget.value)} required>
+        <Select id="accountId" name="accountId" value={accountId} onChange={(e) => { const value = e.currentTarget.value; setAccountId(value); if (!value) { setDocs([]); setApplied({}); } }} required>
           <option value="">Choose a customer...</option>
           {accounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.code})</option>)}
         </Select>
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={kind === "APPLY" ? "Amount to apply (from retainer)" : kind === "REFUND" ? "Amount to refund" : "Amount received as retainer"} htmlFor="amount" error={state.errors?.amount}>
-          <Input id="amount" name="amount" type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.currentTarget.value)} required />
+          <Input id="amount" name="amount" type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.currentTarget.value)} readOnly={kind === "APPLY"} required />
         </Field>
         <Field label="Date" htmlFor="date">
           <Input id="date" name="date" type="date" defaultValue={new Date().toISOString().slice(0, 10)} required />
@@ -94,3 +98,5 @@ export function RetainerForm({ accounts, initialDocs }: { accounts: { id: string
     </form>
   );
 }
+
+

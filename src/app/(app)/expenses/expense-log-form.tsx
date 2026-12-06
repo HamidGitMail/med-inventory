@@ -6,7 +6,19 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { saveExpenseLog, type FormState } from "./actions";
 
-export function ExpenseLogForm({ item, codes }: { item: any; codes: { expense: string }[] }) {
+type ExpenseLogItem = {
+  id: string;
+  expense: string;
+  description: string | null;
+  entry_date: string;
+  discount: unknown;
+  markup: unknown;
+  rate: unknown;
+  qty: unknown;
+  amount: unknown;
+};
+
+export function ExpenseLogForm({ item, codes }: { item: ExpenseLogItem | null; codes: { expense: string }[] }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(saveExpenseLog, { status: "idle" });
   return (
     <form onSubmit={submitFormAction(formAction)} className="space-y-4">

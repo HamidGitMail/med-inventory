@@ -82,7 +82,7 @@ export default async function LoginPage() {
             </span>
           </div>
 
-          <div className="rounded-3xl border border-white/60 bg-white/80 p-6 shadow-lift backdrop-blur-xl sm:p-8">
+          <div className="rounded-2xl border border-slate-200/70 bg-white p-6 shadow-card sm:p-8">
             <div className="mb-6">
               <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
                 Welcome back

@@ -36,7 +36,15 @@ export default async function StockPage({
       </div>
       <Flash message={flash} />
 
-      <SplitWorkspace gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+      <SplitWorkspace
+        gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]"
+        toolbar={
+          <form method="get" className="relative w-full sm:w-56">
+            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Input name="q" defaultValue={q} placeholder="Item or batch…" className="pl-9" />
+          </form>
+        }
+      >
         <div className="space-y-6">
           {history ? (
             <Card className="overflow-hidden">
@@ -50,7 +58,7 @@ export default async function StockPage({
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wider text-slate-500">
+                      <tr className="border-b border-slate-100 bg-slate-50/70 text-left text-xs font-medium text-slate-500">
                         <th className="px-5 py-3 font-semibold">Date</th>
                         <th className="px-3 py-3 font-semibold">Movement</th>
                         <th className="px-3 py-3 font-semibold">Batch</th>
@@ -81,17 +89,10 @@ export default async function StockPage({
           ) : null}
 
           <Card className="overflow-hidden">
-            <CardHeader className="flex flex-wrap items-center justify-between gap-3">
-              <CardTitle>Stock on hand</CardTitle>
-              <form method="get" className="relative w-full sm:w-56">
-                <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <Input name="q" defaultValue={q} placeholder="Item or batch…" className="pl-9" />
-              </form>
-            </CardHeader>
             {stock.length === 0 ? (
               <CardBody><div className="rounded-xl border border-dashed border-slate-300 px-6 py-12 text-center"><Package className="mx-auto mb-3 text-slate-300" size={28} /><p className="text-sm font-medium text-slate-700">No stock yet.</p><p className="mt-1 text-sm text-slate-500">Saving a bill will add its lines to stock.</p></div></CardBody>
             ) : (
-              <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wider text-slate-500"><th className="px-5 py-3 font-semibold">Item</th><th className="px-3 py-3 font-semibold">Batch</th><th className="px-3 py-3 text-right font-semibold">Qty</th><th className="px-3 py-3 text-right font-semibold">Units</th><th className="px-5 py-3 text-right font-semibold">MRP</th></tr></thead><tbody className="divide-y divide-slate-100">{stock.map((row) => (<tr key={row.id}><td className="px-5 py-3"><Link href={`/stock?history=${encodeURIComponent(row.item_name)}`} className="font-medium text-slate-900 hover:text-emerald-700">{row.item_name}</Link><p className="text-xs text-slate-500">{row.pack ?? "—"}</p></td><td className="px-3 py-3 text-slate-600">{row.batch ?? "—"}</td><td className="px-3 py-3 text-right font-medium text-slate-800">{Number(row.qty)}</td><td className="px-3 py-3 text-right text-slate-600">{row.units}</td><td className="px-5 py-3 text-right text-slate-600">{formatMoney(row.mrp)}</td></tr>))}</tbody></table></div>
+              <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b border-slate-100 bg-slate-50/70 text-left text-xs font-medium text-slate-500"><th className="px-5 py-3 font-semibold">Item</th><th className="px-3 py-3 font-semibold">Batch</th><th className="px-3 py-3 text-right font-semibold">Qty</th><th className="px-3 py-3 text-right font-semibold">Units</th><th className="px-5 py-3 text-right font-semibold">MRP</th></tr></thead><tbody className="divide-y divide-slate-100">{stock.map((row) => (<tr key={row.id}><td className="px-5 py-3"><Link href={`/stock?history=${encodeURIComponent(row.item_name)}`} className="font-medium text-slate-900 hover:text-emerald-700">{row.item_name}</Link><p className="text-xs text-slate-500">{row.pack ?? "—"}</p></td><td className="px-3 py-3 text-slate-600">{row.batch ?? "—"}</td><td className="px-3 py-3 text-right font-medium text-slate-800">{Number(row.qty)}</td><td className="px-3 py-3 text-right text-slate-600">{row.units}</td><td className="px-5 py-3 text-right text-slate-600">{formatMoney(row.mrp)}</td></tr>))}</tbody></table></div>
             )}
           </Card>
 

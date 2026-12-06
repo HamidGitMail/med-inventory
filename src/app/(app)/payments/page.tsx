@@ -1,8 +1,7 @@
 ﻿import Link from "next/link";
-import { Banknote, Plus, Search, Trash2 } from "lucide-react";
+import { Banknote, Search, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { buttonClasses } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { DateRangeFilter, validDateParam } from "@/components/ui/date-range";
@@ -43,7 +42,7 @@ export default async function PaymentsPage({
 
   // Exclude retainer/credit-balance transactions from the normal payments list;
   // they live in /retainers and /credits.
-  const paymentRows = rows.filter((r) => !(r.pay_method === 2 || r.pay_method === 3));
+  const paymentRows = rows.filter((r) => !(r.pay_method === 2 || r.pay_method === 3 || Number(r.unused) > 0));
 
   const accountOptions = accounts.map((account) => ({
     id: account.id,
@@ -83,7 +82,7 @@ export default async function PaymentsPage({
           <p className="mt-1 text-sm text-slate-500">
             {paymentRows.length} {activeKind} payment{paymentRows.length === 1 ? "" : "s"} · total {formatMoney(total)}
           </p>
-          <p className="mt-1 text-xs text-slate-500">Retainer/credit balance transactions are managed in <Link href="/retainers" className="font-medium text-brand-700 hover:underline">Retainers</Link> and <Link href="/credits" className="font-medium text-brand-700 hover:underline">Credits</Link>.</p>
+          <p className="mt-1 text-xs text-slate-500">Retainer/credit balance transactions are managed in <Link href="/retainers" className="font-medium text-emerald-700 hover:underline">Retainers</Link> and <Link href="/credits" className="font-medium text-emerald-700 hover:underline">Credits</Link>.</p>
         </div>
         <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
           {["customer", "distributor"].map((item) => (
@@ -105,28 +104,29 @@ export default async function PaymentsPage({
       <Flash message={flash} />
       {error ? <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{error}</p> : null}
 
-      <SplitWorkspace gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_460px]">
-        <Card>
-          <CardHeader className="flex-row items-center justify-between gap-3">
-            <CardTitle>Payment register</CardTitle>
-            <div className="flex items-center gap-2">
-              <form className="relative">
-                <input type="hidden" name="kind" value={activeKind} />
-                {from ? <input type="hidden" name="from" value={from} /> : null}
-                {to ? <input type="hidden" name="to" value={to} /> : null}
-                <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <Input name="q" defaultValue={q} placeholder="Search account or receipt..." className="w-72 pl-8" />
-              </form>
-              <DateRangeFilter action="/payments" from={from} to={to} hidden={{ kind: activeKind, q }} active={Boolean(from || to)} />
-            </div>
-          </CardHeader>
+      <SplitWorkspace
+        gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_460px]"
+        toolbar={
+          <>
+            <form className="relative w-full sm:w-72">
+              <input type="hidden" name="kind" value={activeKind} />
+              {from ? <input type="hidden" name="from" value={from} /> : null}
+              {to ? <input type="hidden" name="to" value={to} /> : null}
+              <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Input name="q" defaultValue={q} placeholder="Search account or receipt..." className="pl-8" />
+            </form>
+            <DateRangeFilter action="/payments" from={from} to={to} hidden={{ kind: activeKind, q }} active={Boolean(from || to)} />
+          </>
+        }
+      >
+        <Card className="overflow-hidden">
           {paymentRows.length === 0 ? (
             <CardBody><p className="py-8 text-center text-sm text-slate-500">No payments yet.</p></CardBody>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wider text-slate-500">
+                  <tr className="border-b border-slate-100 bg-slate-50/70 text-left text-xs font-medium text-slate-500">
                     <th className="px-5 py-3 font-semibold">Date</th>
                     <th className="px-3 py-3 font-semibold">Account</th>
                     <th className="px-3 py-3 font-semibold">Method</th>
@@ -182,7 +182,7 @@ export default async function PaymentsPage({
           <Card>
             <CardHeader className="flex-row items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700"><Banknote size={18} /></div>
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700"><Banknote size={18} /></div>
                 <div>
                   <CardTitle>Record payment</CardTitle>
                   <p className="mt-0.5 text-xs text-slate-500">Cash/bank receipt or payment. For retainer/credit balance use Retainers/Credits.</p>
@@ -202,3 +202,4 @@ export default async function PaymentsPage({
     </div>
   );
 }
+

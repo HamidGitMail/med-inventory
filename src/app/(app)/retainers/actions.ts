@@ -61,6 +61,14 @@ export async function retainerOpenDocuments(accountId: string): Promise<PaymentD
   return rows.map((row) => ({ ...row, doc_amount: Number(row.doc_amount), balance: Number(row.balance) }));
 }
 
+export async function retainerAccountBalance(accountId: string): Promise<number> {
+  const session = await requireSession();
+  if (!accountId) return 0;
+  const { getAccountBalances } = await import("@/lib/procedures");
+  const row = await getAccountBalances(session.shopId, accountId);
+  return Number(row?.retainer_available ?? 0);
+}
+
 export async function deleteRetainer(id: string) {
   const session = await requireSession();
   const result = await deletePayment(session.shopId, "customer", id);
@@ -70,3 +78,4 @@ export async function deleteRetainer(id: string) {
   revalidate();
   redirect(`/retainers?flash=${encodeURIComponent("Retainer transaction deleted")}`);
 }
+

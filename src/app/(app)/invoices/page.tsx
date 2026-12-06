@@ -163,17 +163,6 @@ export default async function InvoicesPage({
             {q ? ` matching “${q}”` : ""} · open balance {formatMoney(openTotal)}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          {nextNumber ? (
-            <span className="text-xs font-medium text-slate-500">
-              Next #{nextNumber}
-            </span>
-          ) : null}
-          <Link href="/invoices" className={buttonClasses("primary")}>
-            <Plus size={16} />
-            New invoice
-          </Link>
-        </div>
       </div>
 
       <Flash message={flash} />
@@ -193,50 +182,64 @@ export default async function InvoicesPage({
         </p>
       ) : null}
 
-      <SplitWorkspace gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_460px]">
-        <Card className="overflow-hidden">
-          <CardHeader className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle>Invoice list</CardTitle>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
-                {filters.map((item) => (
-                  <Link
-                    key={item.key}
-                    href={`/invoices?filter=${item.key}${q ? `&q=${encodeURIComponent(q)}` : ""}${from ? `&from=${from}` : ""}${to ? `&to=${to}` : ""}`}
-                    className={
-                      activeFilter === item.key
-                        ? "rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 shadow-sm"
-                        : "rounded-md px-2.5 py-1 text-xs font-medium text-slate-500 hover:text-slate-800"
-                    }
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-              </div>
-              <form method="get" className="relative w-full sm:w-56">
-                <Search
-                  size={15}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                />
-                <input type="hidden" name="filter" value={activeFilter} />
-                {from ? <input type="hidden" name="from" value={from} /> : null}
-                {to ? <input type="hidden" name="to" value={to} /> : null}
-                <Input
-                  name="q"
-                  defaultValue={q}
-                  placeholder="Number, account, memo…"
-                  className="pl-9"
-                />
-              </form>
-              <DateRangeFilter
-                action="/invoices"
-                from={from}
-                to={to}
-                active={Boolean(from || to)}
-                hidden={{ filter: activeFilter, q }}
-              />
+      <SplitWorkspace
+        gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_460px]"
+        toolbar={
+          <>
+            <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+              {filters.map((item) => (
+                <Link
+                  key={item.key}
+                  href={`/invoices?filter=${item.key}${q ? `&q=${encodeURIComponent(q)}` : ""}${from ? `&from=${from}` : ""}${to ? `&to=${to}` : ""}`}
+                  className={
+                    activeFilter === item.key
+                      ? "rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 shadow-sm"
+                      : "rounded-md px-2.5 py-1 text-xs font-medium text-slate-500 hover:text-slate-800"
+                  }
+                >
+                  {item.label}
+                </Link>
+              ))}
             </div>
-          </CardHeader>
+            <form method="get" className="relative w-full sm:w-56">
+              <Search
+                size={15}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+              <input type="hidden" name="filter" value={activeFilter} />
+              {from ? <input type="hidden" name="from" value={from} /> : null}
+              {to ? <input type="hidden" name="to" value={to} /> : null}
+              <Input
+                name="q"
+                defaultValue={q}
+                placeholder="Number, account, memo…"
+                className="pl-9"
+              />
+            </form>
+            <DateRangeFilter
+              action="/invoices"
+              from={from}
+              to={to}
+              active={Boolean(from || to)}
+              hidden={{ filter: activeFilter, q }}
+            />
+          </>
+        }
+        actions={
+          <>
+            {nextNumber ? (
+              <span className="text-xs font-medium text-slate-500">
+                Next #{nextNumber}
+              </span>
+            ) : null}
+            <Link href="/invoices" className={buttonClasses("primary")}>
+              <Plus size={16} />
+              New invoice
+            </Link>
+          </>
+        }
+      >
+        <Card className="overflow-hidden">
 
           {invoices.length === 0 ? (
             <CardBody>
@@ -264,7 +267,7 @@ export default async function InvoicesPage({
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wider text-slate-500">
+                  <tr className="border-b border-slate-100 bg-slate-50/70 text-left text-xs font-medium text-slate-500">
                     <th className="px-5 py-3 font-semibold">#</th>
                     <th className="px-3 py-3 font-semibold">Date</th>
                     <th className="px-3 py-3 font-semibold">Account</th>

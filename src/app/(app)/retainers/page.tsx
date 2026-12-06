@@ -70,35 +70,38 @@ export default async function RetainersPage({
             {rows.length} transaction{rows.length === 1 ? "" : "s"} · credited {formatMoney(credited)} · debited {formatMoney(debited)} · net effect {formatMoney(net)}
           </p>
         </div>
-        <Link href="/retainers?new=1" className={buttonClasses("primary")}>
-          <Plus size={16} /> New retainer transaction
-        </Link>
       </div>
 
       <Flash message={sp.flash} />
       {sp.error ? <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{sp.error}</p> : null}
 
-      <SplitWorkspace gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_460px]">
-        <Card>
-          <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
-            <CardTitle>Retainer transactions</CardTitle>
-            <div className="flex flex-wrap items-center gap-2">
-              <form className="relative">
-                <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                {from ? <input type="hidden" name="from" value={from} /> : null}
-                {to ? <input type="hidden" name="to" value={to} /> : null}
-                <Input name="q" defaultValue={q} placeholder="Search customer / ref..." className="w-64 pl-8" />
-              </form>
-              <DateRangeFilter action="/retainers" from={from} to={to} hidden={{ q }} active={Boolean(from || to)} />
-            </div>
-          </CardHeader>
+      <SplitWorkspace
+        gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_460px]"
+        toolbar={
+          <>
+            <form className="relative w-full sm:w-64">
+              <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              {from ? <input type="hidden" name="from" value={from} /> : null}
+              {to ? <input type="hidden" name="to" value={to} /> : null}
+              <Input name="q" defaultValue={q} placeholder="Search customer / ref..." className="pl-8" />
+            </form>
+            <DateRangeFilter action="/retainers" from={from} to={to} hidden={{ q }} active={Boolean(from || to)} />
+          </>
+        }
+        actions={
+          <Link href="/retainers?new=1" className={buttonClasses("primary")}>
+            <Plus size={16} /> New retainer transaction
+          </Link>
+        }
+      >
+        <Card className="overflow-hidden">
           {rows.length === 0 ? (
             <CardBody><p className="py-8 text-center text-sm text-slate-500">No retainer transactions yet. Receive, apply, or refund a customer retainer from the editor.</p></CardBody>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wider text-slate-500">
+                  <tr className="border-b border-slate-100 bg-slate-50/70 text-left text-xs font-medium text-slate-500">
                     <th className="px-5 py-3 font-semibold">Date</th>
                     <th className="px-3 py-3 font-semibold">Customer</th>
                     <th className="px-3 py-3 font-semibold">Type</th>
@@ -152,7 +155,7 @@ export default async function RetainersPage({
         <Card>
           <CardHeader className="flex-row items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700"><Wallet size={18} /></div>
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700"><Wallet size={18} /></div>
               <div>
                 <CardTitle>New retainer transaction</CardTitle>
                 <p className="mt-0.5 text-xs text-slate-500">Receive retainer (credits balance), apply it to invoices, or refund it (debits balance).</p>

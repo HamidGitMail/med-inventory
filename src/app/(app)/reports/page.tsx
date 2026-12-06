@@ -6,7 +6,7 @@ import { formatMoney } from "@/lib/utils";
 export const instant = false;
 
 function Stat({ label, value }: { label: string; value: string | number }) {
-  return <div className="rounded-xl border border-slate-200/70 bg-gradient-to-b from-white/70 to-slate-50/70 px-4 py-3"><p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">{label}</p><p className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-slate-900">{value}</p></div>;
+  return <div className="rounded-xl border border-slate-200/70 bg-slate-50/60 px-4 py-3"><p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">{label}</p><p className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-slate-900">{value}</p></div>;
 }
 
 const ranges = [

@@ -37,10 +37,6 @@ export default async function GroupsPage({
             Group items, customers and distributors the same way the old app did.
           </p>
         </div>
-        <Link href="/groups" className={buttonClasses("primary")}>
-          <Plus size={16} />
-          New group
-        </Link>
       </div>
 
       <Flash message={flash} />
@@ -51,11 +47,15 @@ export default async function GroupsPage({
         </p>
       ) : null}
 
-      <SplitWorkspace>
+      <SplitWorkspace
+        actions={
+          <Link href="/groups" className={buttonClasses("primary")}>
+            <Plus size={16} />
+            New group
+          </Link>
+        }
+      >
         <Card className="overflow-hidden">
-          <CardHeader>
-            <CardTitle>All groups</CardTitle>
-          </CardHeader>
 
           {groups.length === 0 ? (
             <CardBody>

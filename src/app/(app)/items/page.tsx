@@ -61,10 +61,6 @@ export default async function ItemsPage({
             {q ? ` matching “${q}”` : ""}.
           </p>
         </div>
-        <Link href="/items" className={buttonClasses("primary")}>
-          <Plus size={16} />
-          New item
-        </Link>
       </div>
 
       <Flash message={flash} />
@@ -76,23 +72,29 @@ export default async function ItemsPage({
         </p>
       ) : null}
 
-      <SplitWorkspace>
+      <SplitWorkspace
+        toolbar={
+          <form method="get" className="relative w-full sm:w-72">
+            <Search
+              size={15}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <Input
+              name="q"
+              defaultValue={q}
+              placeholder="Search name, group, maker…"
+              className="pl-9"
+            />
+          </form>
+        }
+        actions={
+          <Link href="/items" className={buttonClasses("primary")}>
+            <Plus size={16} />
+            New item
+          </Link>
+        }
+      >
         <Card className="overflow-hidden">
-          <CardHeader className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle>Item list</CardTitle>
-            <form method="get" className="relative w-full sm:w-72">
-              <Search
-                size={15}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <Input
-                name="q"
-                defaultValue={q}
-                placeholder="Search name, group, maker…"
-                className="pl-9"
-              />
-            </form>
-          </CardHeader>
 
           {items.length === 0 ? (
             <CardBody>
@@ -111,7 +113,7 @@ export default async function ItemsPage({
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wider text-slate-500">
+                  <tr className="border-b border-slate-100 bg-slate-50/70 text-left text-xs font-medium text-slate-500">
                     <th className="px-5 py-3 font-semibold">Item</th>
                     <th className="px-3 py-3 font-semibold">Pack</th>
                     <th className="px-3 py-3 font-semibold">Group</th>

@@ -1,7 +1,6 @@
 ﻿import Link from "next/link";
 import { Pencil, Search, Trash2 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { Flash } from "@/components/ui/flash";
@@ -47,21 +46,22 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
       <Flash message={flash} />
       {error ? <p role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{error}</p> : null}
 
-      <SplitWorkspace gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+      <SplitWorkspace
+        gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]"
+        toolbar={
+          <form method="get" className="relative w-full sm:w-56">
+            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input type="hidden" name="tab" value={activeTab} />
+            <Input name="q" defaultValue={q} placeholder="Search…" className="pl-9" />
+          </form>
+        }
+      >
         <Card className="overflow-hidden">
-          <CardHeader className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle>{activeTab === "logs" ? "Expense logs" : "Expense codes"}</CardTitle>
-            <form method="get" className="relative w-full sm:w-56">
-              <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input type="hidden" name="tab" value={activeTab} />
-              <Input name="q" defaultValue={q} placeholder="Search…" className="pl-9" />
-            </form>
-          </CardHeader>
           <div className="overflow-x-auto">
             {activeTab === "codes" ? (
-              <table className="w-full text-sm"><thead><tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wider text-slate-500"><th className="px-5 py-3 font-semibold">Expense</th><th className="px-3 py-3 font-semibold">Rate</th><th className="px-5 py-3 text-right font-semibold">Actions</th></tr></thead><tbody className="divide-y divide-slate-100">{codes.map((code) => (<tr key={code.id}><td className="px-5 py-3"><Link href={`/expenses?tab=codes&edit=${code.id}`} className="font-medium text-slate-900 hover:text-emerald-700">{code.expense}</Link><p className="text-xs text-slate-500">{code.description ?? "—"}</p></td><td className="px-3 py-3 text-slate-600">{formatMoney(code.rate)}</td><td className="px-5 py-3"><div className="flex justify-end gap-1"><Link href={`/expenses?tab=codes&edit=${code.id}`} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100"><Pencil size={15} /></Link><form action={deleteExpenseCode.bind(null, code.id)}><ConfirmSubmit message="Delete this expense code?" className="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></ConfirmSubmit></form></div></td></tr>))}</tbody></table>
+              <table className="w-full text-sm"><thead><tr className="border-b border-slate-100 bg-slate-50/70 text-left text-xs font-medium text-slate-500"><th className="px-5 py-3 font-semibold">Expense</th><th className="px-3 py-3 font-semibold">Rate</th><th className="px-5 py-3 text-right font-semibold">Actions</th></tr></thead><tbody className="divide-y divide-slate-100">{codes.map((code) => (<tr key={code.id}><td className="px-5 py-3"><Link href={`/expenses?tab=codes&edit=${code.id}`} className="font-medium text-slate-900 hover:text-emerald-700">{code.expense}</Link><p className="text-xs text-slate-500">{code.description ?? "—"}</p></td><td className="px-3 py-3 text-slate-600">{formatMoney(code.rate)}</td><td className="px-5 py-3"><div className="flex justify-end gap-1"><Link href={`/expenses?tab=codes&edit=${code.id}`} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100"><Pencil size={15} /></Link><form action={deleteExpenseCode.bind(null, code.id)}><ConfirmSubmit message="Delete this expense code?" className="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></ConfirmSubmit></form></div></td></tr>))}</tbody></table>
             ) : (
-              <table className="w-full text-sm"><thead><tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wider text-slate-500"><th className="px-5 py-3 font-semibold">Date</th><th className="px-3 py-3 font-semibold">Expense</th><th className="px-3 py-3 text-right font-semibold">Amount</th><th className="px-5 py-3 text-right font-semibold">Actions</th></tr></thead><tbody className="divide-y divide-slate-100">{logs.map((log) => (<tr key={log.id}><td className="px-5 py-3 text-slate-600">{formatDate(log.entry_date)}</td><td className="px-3 py-3"><Link href={`/expenses?tab=logs&edit=${log.id}`} className="font-medium text-slate-900 hover:text-emerald-700">{log.expense}</Link><p className="text-xs text-slate-500">{log.description ?? "—"}</p></td><td className="px-3 py-3 text-right font-medium text-slate-800">{formatMoney(log.amount)}</td><td className="px-5 py-3"><div className="flex justify-end gap-1"><Link href={`/expenses?tab=logs&edit=${log.id}`} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100"><Pencil size={15} /></Link><form action={deleteExpenseLog.bind(null, log.id)}><ConfirmSubmit message="Delete this expense log?" className="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></ConfirmSubmit></form></div></td></tr>))}</tbody></table>
+              <table className="w-full text-sm"><thead><tr className="border-b border-slate-100 bg-slate-50/70 text-left text-xs font-medium text-slate-500"><th className="px-5 py-3 font-semibold">Date</th><th className="px-3 py-3 font-semibold">Expense</th><th className="px-3 py-3 text-right font-semibold">Amount</th><th className="px-5 py-3 text-right font-semibold">Actions</th></tr></thead><tbody className="divide-y divide-slate-100">{logs.map((log) => (<tr key={log.id}><td className="px-5 py-3 text-slate-600">{formatDate(log.entry_date)}</td><td className="px-3 py-3"><Link href={`/expenses?tab=logs&edit=${log.id}`} className="font-medium text-slate-900 hover:text-emerald-700">{log.expense}</Link><p className="text-xs text-slate-500">{log.description ?? "—"}</p></td><td className="px-3 py-3 text-right font-medium text-slate-800">{formatMoney(log.amount)}</td><td className="px-5 py-3"><div className="flex justify-end gap-1"><Link href={`/expenses?tab=logs&edit=${log.id}`} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100"><Pencil size={15} /></Link><form action={deleteExpenseLog.bind(null, log.id)}><ConfirmSubmit message="Delete this expense log?" className="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></ConfirmSubmit></form></div></td></tr>))}</tbody></table>
             )}
           </div>
         </Card>

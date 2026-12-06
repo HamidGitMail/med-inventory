@@ -61,6 +61,14 @@ export async function creditOpenDocuments(accountId: string): Promise<PaymentDoc
   return rows.map((row) => ({ ...row, doc_amount: Number(row.doc_amount), balance: Number(row.balance) }));
 }
 
+export async function creditAccountBalance(accountId: string): Promise<number> {
+  const session = await requireSession();
+  if (!accountId) return 0;
+  const { getAccountBalances } = await import("@/lib/procedures");
+  const row = await getAccountBalances(session.shopId, accountId);
+  return Number(row?.credit_available ?? 0);
+}
+
 export async function deleteCredit(id: string) {
   const session = await requireSession();
   const result = await deletePayment(session.shopId, "distributor", id);
@@ -70,3 +78,4 @@ export async function deleteCredit(id: string) {
   revalidate();
   redirect(`/credits?flash=${encodeURIComponent("Credit transaction deleted")}`);
 }
+

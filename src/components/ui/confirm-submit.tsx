@@ -28,7 +28,7 @@ export function ConfirmSubmit({
       >
         <div className="p-6">
           <div className="flex items-start gap-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500/10 to-rose-500/5 text-rose-600 ring-1 ring-inset ring-rose-200/70">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 ring-1 ring-inset ring-rose-200/70">
               <AlertTriangle size={20} />
             </div>
             <div>
@@ -50,7 +50,7 @@ export function ConfirmSubmit({
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-gradient-to-b from-rose-500 to-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_10px_24px_-12px_rgba(225,29,72,0.7)] transition-colors hover:from-rose-400 hover:to-rose-600 active:translate-y-px"
+              className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-rose-700 active:translate-y-px"
             >
               Delete
             </button>

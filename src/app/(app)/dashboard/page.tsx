@@ -192,7 +192,7 @@ export default async function DashboardPage() {
                 </p>
                 <Link
                   href="/items"
-                  className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-12px_rgba(5,150,105,0.75)] transition hover:from-emerald-400"
+                  className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800"
                 >
                   <Plus size={16} />
                   Add an item

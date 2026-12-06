@@ -39,11 +39,7 @@ export function PaymentForm({
   const [loadingDocs, startDocs] = useTransition();
 
   useEffect(() => {
-    if (!accountId) {
-      setDocs([]);
-      setApplied({});
-      return;
-    }
+    if (!accountId) return;
     startDocs(async () => {
       const rows = await paymentOpenDocuments(kind, accountId);
       const mapped = rows.map((row) => ({
@@ -75,7 +71,7 @@ export function PaymentForm({
       <input type="hidden" name="allocations" value={JSON.stringify(allocations)} />
 
       <Field label={kind === "customer" ? "Customer" : "Distributor"} htmlFor="accountId" error={state.errors?.accountId}>
-        <Select id="accountId" name="accountId" value={accountId} onChange={(e) => setAccountId(e.currentTarget.value)} required>
+        <Select id="accountId" name="accountId" value={accountId} onChange={(e) => { const value = e.currentTarget.value; setAccountId(value); if (!value) { setDocs([]); setApplied({}); } }} required>
           <option value="">Choose an account...</option>
           {accounts.map((account) => (
             <option key={account.id} value={account.id}>
@@ -160,7 +156,7 @@ export function PaymentForm({
 
       <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
         <div className="flex justify-between"><span className="text-slate-500">Allocated</span><span className="font-medium">{formatMoney(allocated)}</span></div>
-        <div className="flex justify-between"><span className="text-slate-500">Unused (becomes retainer/credit balance)</span><span className={unused > 0 ? "font-semibold text-amber-700" : "font-medium"}>{formatMoney(unused)}</span></div>
+        <div className="flex justify-between"><span className="text-slate-500">Unallocated (must be 0 — use Retainers/Credits for balance)</span><span className={unused > 0 ? "font-semibold text-amber-700" : "font-medium"}>{formatMoney(unused)}</span></div>
       </div>
 
       {state.message ? (
@@ -173,5 +169,6 @@ export function PaymentForm({
     </form>
   );
 }
+
 
 

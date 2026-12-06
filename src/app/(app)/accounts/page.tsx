@@ -160,10 +160,6 @@ export default async function AccountsPage({
             {q ? ` · matching “${q}”` : ""}
           </p>
         </div>
-        <Link href="/accounts" className={buttonClasses("primary")}>
-          <Plus size={16} />
-          New account
-        </Link>
       </div>
 
       <Flash message={flash} />
@@ -183,9 +179,10 @@ export default async function AccountsPage({
         </p>
       ) : null}
 
-      <SplitWorkspace gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <Card className="overflow-hidden">
-          <CardHeader className="flex flex-wrap items-center justify-between gap-3">
+      <SplitWorkspace
+        gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]"
+        toolbar={
+          <>
             <div className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1">
               {tabs.map((tab) => (
                 <Link
@@ -218,7 +215,16 @@ export default async function AccountsPage({
                 className="pl-9"
               />
             </form>
-          </CardHeader>
+          </>
+        }
+        actions={
+          <Link href="/accounts" className={buttonClasses("primary")}>
+            <Plus size={16} />
+            New account
+          </Link>
+        }
+      >
+        <Card className="overflow-hidden">
 
           {accounts.length === 0 ? (
             <CardBody>
@@ -246,7 +252,7 @@ export default async function AccountsPage({
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wider text-slate-500">
+                  <tr className="border-b border-slate-100 bg-slate-50/70 text-left text-xs font-medium text-slate-500">
                     <th className="px-5 py-3 font-semibold">Code</th>
                     <th className="px-3 py-3 font-semibold">Name</th>
                     <th className="px-3 py-3 font-semibold">Group</th>
@@ -429,7 +435,7 @@ export default async function AccountsPage({
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wider text-slate-500">
+                      <tr className="border-b border-slate-100 bg-slate-50/70 text-left text-xs font-medium text-slate-500">
                         <th className="py-2 pr-3 font-semibold">Date</th>
                         <th className="py-2 pr-3 font-semibold">Entry</th>
                         <th className="py-2 pr-3 text-right font-semibold">Amount</th>

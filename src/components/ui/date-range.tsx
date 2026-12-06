@@ -57,7 +57,7 @@ export function DateRangeFilter({
       </label>
       <button
         type="submit"
-        className="rounded-lg bg-gradient-to-b from-slate-800 to-slate-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:from-slate-700 hover:to-slate-900 active:translate-y-px"
+        className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800 active:translate-y-px"
       >
         Apply
       </button>
