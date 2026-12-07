@@ -30,41 +30,41 @@ export function DateRangeFilter({
     <form
       method="get"
       action={action}
-      className="flex flex-wrap items-end gap-2 text-xs text-slate-600"
+      className="flex flex-wrap items-center gap-2 text-xs text-slate-600 sm:flex-nowrap"
     >
       {Object.entries(hidden)
         .filter(([, value]) => value)
         .map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />
         ))}
-      <label className="flex flex-col gap-1">
-        From
+      <label className="flex items-center gap-2">
+        <span className="whitespace-nowrap text-slate-500">From</span>
         <input
           type="date"
           name="from"
           defaultValue={dateValue(from)}
-          className="rounded-lg border border-slate-200 bg-white/80 px-2 py-1.5 text-sm outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/15"
+          className="h-10 rounded-lg border border-slate-200 bg-white/80 px-3 text-sm text-slate-900 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/15"
         />
       </label>
-      <label className="flex flex-col gap-1">
-        To
+      <label className="flex items-center gap-2">
+        <span className="whitespace-nowrap text-slate-500">To</span>
         <input
           type="date"
           name="to"
           defaultValue={dateValue(to)}
-          className="rounded-lg border border-slate-200 bg-white/80 px-2 py-1.5 text-sm outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/15"
+          className="h-10 rounded-lg border border-slate-200 bg-white/80 px-3 text-sm text-slate-900 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/15"
         />
       </label>
       <button
         type="submit"
-        className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800 active:translate-y-px"
+        className="inline-flex h-10 items-center rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800 active:translate-y-px"
       >
         Apply
       </button>
       {active ? (
         <Link
           href={clearHref}
-          className="rounded-lg border border-slate-200 bg-white/70 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:text-slate-900"
+          className="inline-flex h-10 items-center rounded-lg border border-slate-200 bg-white/70 px-3 text-xs font-medium text-slate-600 transition hover:text-slate-900"
         >
           Clear dates
         </Link>

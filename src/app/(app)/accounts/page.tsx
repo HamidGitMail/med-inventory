@@ -155,9 +155,9 @@ export default async function AccountsPage({
             Accounts
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            {customerCount} customer{customerCount === 1 ? "" : "s"} Â·{" "}
+            {customerCount} customer{customerCount === 1 ? "" : "s"} Ã‚Â·{" "}
             {distributorCount} distributor{distributorCount === 1 ? "" : "s"}
-            {q ? ` Â· matching â€œ${q}â€` : ""}
+            {q ? ` Ã‚Â· matching Ã¢â‚¬Å“${q}Ã¢â‚¬Â` : ""}
           </p>
         </div>
       </div>
@@ -211,7 +211,7 @@ export default async function AccountsPage({
               <Input
                 name="q"
                 defaultValue={q}
-                placeholder="Search code, name, groupâ€¦"
+                placeholder="Search code, name, groupÃ¢â‚¬Â¦"
                 className="pl-9"
               />
             </form>
@@ -293,11 +293,11 @@ export default async function AccountsPage({
                           {account.group ? (
                             <Badge tone="slate">{account.group.name}</Badge>
                           ) : (
-                            <span className="text-slate-400">â€”</span>
+                            <span className="text-slate-400">Ã¢â‚¬â€</span>
                           )}
                         </td>
                         <td className="px-3 py-3 text-slate-600">
-                          {account.mobile ?? account.phone ?? account.email ?? "â€”"}
+                          {account.mobile ?? account.phone ?? account.email ?? "Ã¢â‚¬â€"}
                         </td>
                         <td className="px-3 py-3">{statusBadge(account.status)}</td>
                         <td className="whitespace-nowrap px-3 py-3 text-slate-500">
@@ -328,7 +328,7 @@ export default async function AccountsPage({
                             </Link>
                             <form action={deleteAccount.bind(null, account.id)}>
                               <ConfirmSubmit
-                                message={`Delete â€œ${accountDisplayName(account)}â€? Address and contact details are removed too.`}
+                                message={`Delete Ã¢â‚¬Å“${accountDisplayName(account)}Ã¢â‚¬Â? Address and contact details are removed too.`}
                                 className="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
                               >
                                 <Trash2 size={15} />
@@ -349,7 +349,7 @@ export default async function AccountsPage({
           <Card>
             <CardHeader className="flex items-center justify-between gap-3">
               <CardTitle>
-                Allowed items Â· {accountDisplayName({
+                Allowed items Ã‚Â· {accountDisplayName({
                   salutation: itemsAccount.salutation,
                   firstName: itemsAccount.first_name,
                   middleName: itemsAccount.middle_name,
@@ -357,9 +357,10 @@ export default async function AccountsPage({
                   parent: itemsAccount.parent,
                 })}
               </CardTitle>
-              <Link href="/accounts" className="text-xs font-medium text-slate-500 hover:text-slate-900">
-                Close
-              </Link>
+              <div className="flex items-center gap-3">
+                {statementAccount ? <a href={`/api/print/statement?id=${statementAccount.id}`} target="_blank" className="text-xs font-medium text-emerald-700 hover:text-emerald-800">Print / PDF</a> : null}
+                <Link href="/accounts" className="text-xs font-medium text-slate-500 hover:text-slate-900">Close</Link>
+              </div>
             </CardHeader>
             <CardBody className="space-y-4">
               <p className="text-xs text-slate-500">
@@ -395,7 +396,7 @@ export default async function AccountsPage({
           <Card>
             <CardHeader className="flex items-center justify-between gap-3">
               <CardTitle>
-                Statement Â· {accountDisplayName({
+                Statement Ã‚Â· {accountDisplayName({
                   salutation: statementAccount.salutation,
                   firstName: statementAccount.first_name,
                   middleName: statementAccount.middle_name,
@@ -403,14 +404,17 @@ export default async function AccountsPage({
                   parent: statementAccount.parent,
                 })}
               </CardTitle>
-              <Link href="/accounts" className="text-xs font-medium text-slate-500 hover:text-slate-900">
-                Close
-              </Link>
+              <div className="flex items-center gap-3">
+                {statementAccount ? <a href={`/api/print/statement?id=${statementAccount.id}`} target="_blank" className="text-xs font-medium text-emerald-700 hover:text-emerald-800">Print / PDF</a> : null}
+                <Link href="/accounts" className="text-xs font-medium text-slate-500 hover:text-slate-900">Close</Link>
+              </div>
             </CardHeader>
             <CardBody className="space-y-4">
               <div className="mb-4 grid gap-3 sm:grid-cols-3">
                 <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
-                  <div className="text-xs font-medium uppercase tracking-wider text-slate-400">Opening balance</div>
+                  <div className="text-xs font-medium uppercase tracking-wider text-slate-400">
+                    {statementBalances.is_customer ? "Opening retainer" : "Opening credit"}
+                  </div>
                   <div className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{formatMoney(Number(statementBalances.opening_balance ?? 0))}</div>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
@@ -449,16 +453,22 @@ export default async function AccountsPage({
                               <span className="font-medium text-slate-800">
                                 {statementBalances.is_customer ? "Invoice" : "Bill"} #{row.reference}
                               </span>
+                            ) : row.entry_kind === "opening" ? (
+                              <span className="font-medium text-slate-800">
+                                {statementBalances.is_customer ? "Opening retainer" : "Opening credit"}
+                              </span>
                             ) : (
                               <span className="font-medium text-slate-800">
                                 {statementBalances.is_customer ? "Receipt" : "Payment"}
-                                {row.reference ? ` Â· ${row.reference}` : ""}
+                                {row.reference ? ` Ã‚Â· ${row.reference}` : ""}
                               </span>
                             )}
                             <div className="text-xs text-slate-500">
-                              {row.entry_kind === "payment"
-                                ? paymentMethodLabel[Number(row.pay_method)] ?? ""
-                                : ""}
+                              {row.entry_kind === "opening"
+                                ? "Carried forward"
+                                : row.entry_kind === "payment"
+                                  ? paymentMethodLabel[Number(row.pay_method)] ?? ""
+                                  : ""}
                             </div>
                           </td>
                           <td className="whitespace-nowrap py-2 pr-3 text-right font-medium text-slate-800">
@@ -469,6 +479,8 @@ export default async function AccountsPage({
                               <>
                                 {row.paid ? "Paid" : `Open ${formatMoney(Number(row.doc_balance))}`}
                               </>
+                            ) : row.entry_kind === "opening" ? (
+                              "Credit"
                             ) : Number(row.unused) > 0 ? (
                               `Unused ${formatMoney(Number(row.unused))}`
                             ) : (
@@ -497,3 +509,6 @@ export default async function AccountsPage({
     </div>
   );
 }
+
+
+

@@ -206,10 +206,6 @@ export function AccountForm({
           </Field>
         </div>
 
-        <Field label="Opening balance" htmlFor="openingBalance" error={state.errors?.openingBalance}>
-          <Input id="openingBalance" name="openingBalance" type="number" min="0" step="0.01" defaultValue={account?.openingBalance ?? 0} />
-          <p className="mt-1 text-xs text-slate-500">Starting balance carried forward (real account field). Use Retainers/Credits for advance balances.</p>
-        </Field>
       </Section>
 
       <Section title="Contact">
@@ -289,7 +285,11 @@ export function AccountForm({
             step="0.01"
             defaultValue={account?.openingBalance ?? 0}
           />
-          <p className="mt-1 text-xs text-slate-500">Creates/updates a compensating opening document (negative invoice for customers, bill for distributors) when unpaid.</p>
+          <p className="mt-1 text-xs text-slate-500">
+            {type === "CUSTOMER"
+              ? "Added to this customer's retainer available. It is not counted as an unpaid invoice."
+              : "Added to this distributor's credit available. It is not counted as an unpaid bill."}
+          </p>
         </Field>
       </Section>
 

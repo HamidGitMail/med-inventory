@@ -48,6 +48,7 @@ export type WriteResult = {
   invoice_amount?: number;
   bill_number?: string;
   bill_amount?: number;
+  credit_note_number?: number | string;
   balance?: number;
   amount?: number;
   allocated?: number;
@@ -682,7 +683,7 @@ export type AccountBalancesRow = {
 };
 
 export type AccountStatementRow = {
-  entry_kind: "document" | "payment";
+  entry_kind: "document" | "payment" | "opening" | "credit_note";
   entry_id: string;
   entry_date: Date;
   reference: string;
@@ -1110,3 +1111,78 @@ export async function listGlobalSettings(shopId: string) {
 export async function saveGlobalSetting(shopId: string, paramName: string, paramValue: string, tabName = "General") {
   return write(Prisma.sql`select hb_global_setting_save(${shopId}::text, ${paramName}::text, ${paramValue}::text, ${tabName}::text) as result`);
 }
+
+// ---------------------------------------------------------------------------
+// Credit notes
+// ---------------------------------------------------------------------------
+
+export type CustomerCreditNoteRow = {
+  id: string; credit_note_number: number; note_date: Date; account_id: string; account_code: string; account_name: string;
+  total_amount: unknown; vat_amount: unknown; discount_amount: unknown; note_amount: unknown; balance: unknown; paid: boolean; memo: string | null; client: string | null; detail_count: number;
+};
+export type DistributorCreditNoteRow = {
+  id: string; credit_note_number: string; note_date: Date; account_id: string; account_code: string; account_name: string;
+  total_amount: unknown; vat_amount: unknown; discount_amount: unknown; note_amount: unknown; balance: unknown; paid: boolean; memo: string | null; detail_count: number;
+};
+export type CreditNoteDetailRow = {
+  id: string; item_name: string | null; pack: string | null; qty: unknown; total_units: number | null; batch: string | null; mrp: unknown; exp_date: Date | null;
+  rate?: unknown; discount: unknown; vat: unknown; amount: unknown; free?: number | null;
+};
+
+export async function listCustomerCreditNotes(shopId: string, filter = "all", search = "", from: string | null = null, to: string | null = null) {
+  return prisma.$queryRaw<CustomerCreditNoteRow[]>(Prisma.sql`select * from hb_customer_credit_notes_list(${shopId}::text, ${filter}::text, ${search}::text, ${from}::date, ${to}::date)`);
+}
+export async function getCustomerCreditNote(shopId: string, id: string) {
+  const rows = await prisma.$queryRaw<CustomerCreditNoteRow[]>(Prisma.sql`select * from hb_customer_credit_note_get(${shopId}::text, ${id}::text)`);
+  return rows[0] ?? null;
+}
+export async function getCustomerCreditNoteDetails(shopId: string, noteId: string) {
+  return prisma.$queryRaw<CreditNoteDetailRow[]>(Prisma.sql`select * from hb_customer_credit_note_details(${shopId}::text, ${noteId}::text)`);
+}
+export async function nextCustomerCreditNoteNumber(shopId: string) {
+  const rows = await prisma.$queryRaw<{ hb_next_customer_credit_note_number: number }[]>(Prisma.sql`select hb_next_customer_credit_note_number(${shopId}::text)`);
+  return rows[0]?.hb_next_customer_credit_note_number ?? 1;
+}
+export async function saveCustomerCreditNote(input: { shopId: string; id?: string | null; accountId: string; noteDate: string; memo: string; client: string; lines: unknown[] }) {
+  return write(Prisma.sql`select hb_customer_credit_note_save(${input.shopId}::text, ${text(input.id)}::text, ${input.accountId}::text, ${input.noteDate}::timestamp, ${text(input.memo)}::text, ${text(input.client)}::text, ${JSON.stringify(input.lines)}::jsonb) as result`);
+}
+export async function deleteCustomerCreditNote(shopId: string, id: string) {
+  return write(Prisma.sql`select hb_customer_credit_note_delete(${shopId}::text, ${id}::text) as result`);
+}
+
+export async function listDistributorCreditNotes(shopId: string, filter = "all", search = "", from: string | null = null, to: string | null = null) {
+  return prisma.$queryRaw<DistributorCreditNoteRow[]>(Prisma.sql`select * from hb_distributor_credit_notes_list(${shopId}::text, ${filter}::text, ${search}::text, ${from}::date, ${to}::date)`);
+}
+export async function getDistributorCreditNote(shopId: string, id: string) {
+  const rows = await prisma.$queryRaw<DistributorCreditNoteRow[]>(Prisma.sql`select * from hb_distributor_credit_note_get(${shopId}::text, ${id}::text)`);
+  return rows[0] ?? null;
+}
+export async function getDistributorCreditNoteDetails(shopId: string, noteId: string) {
+  return prisma.$queryRaw<CreditNoteDetailRow[]>(Prisma.sql`select * from hb_distributor_credit_note_details(${shopId}::text, ${noteId}::text)`);
+}
+export async function saveDistributorCreditNote(input: { shopId: string; id?: string | null; accountId: string; noteNumber: string; noteDate: string; memo: string; lines: unknown[] }) {
+  return write(Prisma.sql`select hb_distributor_credit_note_save(${input.shopId}::text, ${text(input.id)}::text, ${input.accountId}::text, ${input.noteNumber}::text, ${input.noteDate}::timestamp, ${text(input.memo)}::text, ${JSON.stringify(input.lines)}::jsonb) as result`);
+}
+export async function deleteDistributorCreditNote(shopId: string, id: string) {
+  return write(Prisma.sql`select hb_distributor_credit_note_delete(${shopId}::text, ${id}::text) as result`);
+}
+
+// ---------------------------------------------------------------------------
+// Custom labels (legacy key/value labels)
+// ---------------------------------------------------------------------------
+
+export type CustomLabelRow = { id: string; label_key: string; label_value: string | null };
+
+export async function listCustomLabels(shopId: string) {
+  return prisma.$queryRaw<CustomLabelRow[]>(Prisma.sql`select * from hb_custom_labels_list(${shopId}::text)`);
+}
+export async function saveCustomLabel(input: { shopId: string; id?: string | null; key: string; value: string }) {
+  return write(Prisma.sql`select hb_custom_label_save(${input.shopId}::text, ${text(input.id)}::text, ${input.key}::text, ${text(input.value)}::text) as result`);
+}
+export async function deleteCustomLabel(shopId: string, id: string) {
+  return write(Prisma.sql`select hb_custom_label_delete(${shopId}::text, ${id}::text) as result`);
+}
+
+
+
+

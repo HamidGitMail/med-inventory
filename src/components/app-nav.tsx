@@ -48,12 +48,16 @@ const sections: NavSection[] = [
   },
   {
     title: "Sales",
-    items: [{ href: "/invoices", label: "Invoices", icon: FileText }],
+    items: [
+      { href: "/invoices", label: "Invoices", icon: FileText },
+      { href: "/credit-notes", label: "Credit notes", icon: FileText },
+    ],
   },
   {
     title: "Purchases",
     items: [
       { href: "/bills", label: "Bills", icon: Receipt },
+      { href: "/distributor-credit-notes", label: "Dist. credit notes", icon: Receipt },
       { href: "/stock", label: "Stock", icon: Boxes },
     ],
   },
@@ -61,12 +65,17 @@ const sections: NavSection[] = [
     title: "Finance",
     items: [
       { href: "/payments", label: "Payments", icon: Wallet },
+      { href: "/retainers", label: "Retainers", icon: Wallet },
+      { href: "/credits", label: "Credits", icon: Wallet },
       { href: "/expenses", label: "Expenses", icon: Receipt },
     ],
   },
   {
     title: "Insights",
-    items: [{ href: "/reports", label: "Reports", icon: PieChart }],
+    items: [
+      { href: "/reports", label: "Reports", icon: PieChart },
+      { href: "/labels", label: "Labels", icon: Boxes },
+    ],
   },
   {
     title: "Setup",
@@ -395,3 +404,4 @@ export function AppShell({
     </>
   );
 }
+

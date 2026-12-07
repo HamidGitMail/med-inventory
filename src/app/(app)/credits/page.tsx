@@ -134,14 +134,18 @@ export default async function CreditsPage({
                           {[row.reference, row.memo].filter(Boolean).join(" · ") || "—"}
                         </td>
                         <td className="px-5 py-3 text-right">
-                          <form action={deleteCredit.bind(null, row.id)}>
-                            <ConfirmSubmit
-                              message="Delete this credit transaction? The credit balance and any applied bills will be reversed."
-                              className="inline-flex rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                            >
-                              <Trash2 size={15} />
-                            </ConfirmSubmit>
-                          </form>
+                          {row.kind === "OPENING" ? (
+                            <span className="text-xs text-slate-400">Edit account</span>
+                          ) : (
+                            <form action={deleteCredit.bind(null, row.id)}>
+                              <ConfirmSubmit
+                                message="Delete this credit transaction? The credit balance and any applied bills will be reversed."
+                                className="inline-flex rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                              >
+                                <Trash2 size={15} />
+                              </ConfirmSubmit>
+                            </form>
+                          )}
                         </td>
                       </tr>
                     );

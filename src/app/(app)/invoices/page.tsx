@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Pencil, Plus, Receipt, Search, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -160,7 +160,7 @@ export default async function InvoicesPage({
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             {invoices.length} invoice{invoices.length === 1 ? "" : "s"}
-            {q ? ` matching “${q}”` : ""} · open balance {formatMoney(openTotal)}
+            {q ? ` matching â€œ${q}â€` : ""} Â· open balance {formatMoney(openTotal)}
           </p>
         </div>
       </div>
@@ -212,7 +212,7 @@ export default async function InvoicesPage({
               <Input
                 name="q"
                 defaultValue={q}
-                placeholder="Number, account, memo…"
+                placeholder="Number, account, memoâ€¦"
                 className="pl-9"
               />
             </form>
@@ -296,7 +296,7 @@ export default async function InvoicesPage({
                         </Link>
                         <p className="text-xs text-slate-500">
                           {invoice.account_code}
-                          {invoice.client ? ` · ${invoice.client}` : ""}
+                          {invoice.client ? ` Â· ${invoice.client}` : ""}
                         </p>
                       </td>
                       <td className="px-3 py-3">
@@ -317,6 +317,7 @@ export default async function InvoicesPage({
                       </td>
                       <td className="px-5 py-3">
                         <div className="flex items-center justify-end gap-1">
+                          <a href={`/api/print/invoice?id=${invoice.id}`} target="_blank" className="rounded-md px-2 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900" title="Print">Print</a>
                           <Link
                             href={`/invoices?edit=${invoice.id}`}
                             className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
@@ -364,3 +365,4 @@ export default async function InvoicesPage({
     </div>
   );
 }
+

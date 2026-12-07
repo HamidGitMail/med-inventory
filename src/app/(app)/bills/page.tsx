@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Pencil, Plus, Search, Trash2, Truck } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -154,7 +154,7 @@ export default async function BillsPage({
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             {bills.length} bill{bills.length === 1 ? "" : "s"}
-            {q ? ` matching “${q}”` : ""} · open balance {formatMoney(openTotal)}
+            {q ? ` matching â€œ${q}â€` : ""} Â· open balance {formatMoney(openTotal)}
           </p>
         </div>
       </div>
@@ -206,7 +206,7 @@ export default async function BillsPage({
               <Input
                 name="q"
                 defaultValue={q}
-                placeholder="Number, distributor, memo…"
+                placeholder="Number, distributor, memoâ€¦"
                 className="pl-9"
               />
             </form>
@@ -290,7 +290,7 @@ export default async function BillsPage({
                         </Link>
                         <p className="text-xs text-slate-500">
                           {bill.account_code}
-                          {bill.client ? ` · ${bill.client}` : ""}
+                          {bill.client ? ` Â· ${bill.client}` : ""}
                         </p>
                       </td>
                       <td className="px-3 py-3">
@@ -311,6 +311,7 @@ export default async function BillsPage({
                       </td>
                       <td className="px-5 py-3">
                         <div className="flex items-center justify-end gap-1">
+                          <a href={`/api/print/bill?id=${bill.id}`} target="_blank" className="rounded-md px-2 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900" title="Print">Print</a>
                           <Link
                             href={`/bills?edit=${bill.id}`}
                             className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
@@ -359,3 +360,4 @@ export default async function BillsPage({
     </div>
   );
 }
+
