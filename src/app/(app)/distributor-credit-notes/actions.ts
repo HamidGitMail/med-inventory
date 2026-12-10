@@ -1,8 +1,8 @@
-﻿"use server";
+"use server";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireSession } from "@/lib/auth";
+import { requireCapability, requireSession } from "@/lib/auth";
 import { deleteDistributorCreditNote, saveDistributorCreditNote } from "@/lib/procedures";
 import { field } from "@/lib/validation";
 
@@ -29,7 +29,7 @@ export async function saveDistributorCreditNoteAction(_prev: FormState = idle, f
 }
 
 export async function deleteDistributorCreditNoteAction(id: string) {
-  const session = await requireSession();
+  const session = await requireCapability("delete");
   const result = await deleteDistributorCreditNote(session.shopId, id);
   revalidatePath("/distributor-credit-notes"); revalidatePath("/accounts"); revalidatePath("/reports");
   redirect(result.ok ? "/distributor-credit-notes?flash=Credit%20note%20deleted" : "/distributor-credit-notes?error=Credit%20note%20could%20not%20be%20deleted");

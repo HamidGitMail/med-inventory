@@ -1,7 +1,9 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { BarChart3, Boxes, ShieldCheck, Sparkles, Wallet } from "lucide-react";
 
 import { getSession } from "@/lib/auth";
+import { REMEMBER_COOKIE } from "@/lib/session-token";
 
 import { LoginForm } from "./login-form";
 
@@ -14,9 +16,15 @@ const features = [
   { icon: ShieldCheck, label: "Per-shop data isolation" },
 ];
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ reason?: string }>;
+}) {
+  const { reason } = await searchParams;
   const session = await getSession();
-  if (session) redirect("/dashboard");
+  if (session && !reason) redirect("/dashboard");
+  const rememberedLogin = (await cookies()).get(REMEMBER_COOKIE)?.value ?? "";
 
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
@@ -92,7 +100,13 @@ export default async function LoginPage() {
               </p>
             </div>
 
-            <LoginForm />
+            {reason === "inactive" ? (
+              <p className="mb-5 rounded-xl border border-amber-200/70 bg-amber-50/80 px-3 py-2 text-sm font-medium text-amber-800">
+                This account has been disabled. Ask the shop owner to turn it back on.
+              </p>
+            ) : null}
+
+            <LoginForm defaultLoginName={rememberedLogin} />
 
             <div className="mt-6 flex items-center gap-2 rounded-xl border border-slate-200/70 bg-slate-50/80 px-3 py-2 text-xs text-slate-500">
               <span className="grid h-5 w-5 place-items-center rounded-full bg-white text-[10px] font-semibold text-slate-500 ring-1 ring-inset ring-slate-200/70">

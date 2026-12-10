@@ -1,8 +1,8 @@
-﻿"use server";
+"use server";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireSession } from "@/lib/auth";
+import { requireCapability, requireSession } from "@/lib/auth";
 import { deleteCustomLabel, saveCustomLabel } from "@/lib/procedures";
 import { field } from "@/lib/validation";
 
@@ -17,7 +17,7 @@ export async function saveLabelAction(formData: FormData) {
 }
 
 export async function deleteLabelAction(id: string) {
-  const session = await requireSession();
+  const session = await requireCapability("delete");
   const result = await deleteCustomLabel(session.shopId, id);
   revalidatePath("/labels");
   redirect(result.ok ? "/labels?flash=Label%20deleted" : "/labels?error=Label%20could%20not%20be%20deleted");

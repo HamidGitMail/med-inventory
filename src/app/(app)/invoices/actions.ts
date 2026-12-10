@@ -1,14 +1,17 @@
-﻿"use server";
+"use server";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { requireSession } from "@/lib/auth";
+import { requireCapability, requireSession } from "@/lib/auth";
 import {
+  checkInvoiceStock,
   deleteInvoice as deleteInvoiceProcedure,
+  globalSettingValue,
   listAccountItems,
   saveInvoice as saveInvoiceProcedure,
   saveQuickInvoice as saveQuickInvoiceProcedure,
+  type StockCheckRow,
 } from "@/lib/procedures";
 import {
   field,
@@ -24,6 +27,15 @@ export type FormState = {
 };
 
 const idle: FormState = { status: "idle" };
+
+function describeShortage(row: StockCheckRow) {
+  const batch = row.batch ? ` (batch ${row.batch})` : "";
+  if (row.expired) {
+    const expiry = row.exp_date ? row.exp_date.toISOString().slice(0, 10) : "an earlier date";
+    return `${row.item_name}${batch} expired on ${expiry} and cannot be sold.`;
+  }
+  return `${row.item_name}${batch}: ${Number(row.have_qty)} in stock, ${Number(row.need_qty)} needed.`;
+}
 
 export async function saveInvoice(
   _prev: FormState = idle,
@@ -85,6 +97,24 @@ export async function saveInvoice(
       };
     }
   }
+  const shortages = await checkInvoiceStock(session.shopId, input.id ?? null, lines.data);
+  if (shortages.length > 0) {
+    const allowNegative = (await globalSettingValue(session.shopId, "NegativeStock")) === "1";
+    const allowExpired = (await globalSettingValue(session.shopId, "AllowExpiredSale")) === "1";
+    const blocking = shortages.filter(
+      (row) =>
+        (!allowNegative && (Number(row.have_qty) < Number(row.need_qty) || row.have_units < row.need_units)) ||
+        (!allowExpired && row.expired)
+    );
+    if (blocking.length > 0) {
+      return {
+        status: "error",
+        message: "Some lines cannot be sold from the stock on hand.",
+        errors: { lines: blocking.map(describeShortage) },
+      };
+    }
+  }
+
   const result = await saveInvoiceProcedure({
     shopId: session.shopId,
     id: input.id,
@@ -147,7 +177,7 @@ export async function saveInvoice(
 }
 
 export async function deleteInvoice(id: string) {
-  const session = await requireSession();
+  const session = await requireCapability("delete");
   const result = await deleteInvoiceProcedure(session.shopId, id);
 
   if (!result.ok) {

@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { Pencil, Plus, Search, Trash2, Truck } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -154,7 +154,7 @@ export default async function BillsPage({
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             {bills.length} bill{bills.length === 1 ? "" : "s"}
-            {q ? ` matching â€œ${q}â€` : ""} Â· open balance {formatMoney(openTotal)}
+            {q ? ` matching “${q}”` : ""} · open balance {formatMoney(openTotal)}
           </p>
         </div>
       </div>
@@ -206,7 +206,7 @@ export default async function BillsPage({
               <Input
                 name="q"
                 defaultValue={q}
-                placeholder="Number, distributor, memoâ€¦"
+                placeholder="Number, distributor, memo…"
                 className="pl-9"
               />
             </form>
@@ -290,7 +290,7 @@ export default async function BillsPage({
                         </Link>
                         <p className="text-xs text-slate-500">
                           {bill.account_code}
-                          {bill.client ? ` Â· ${bill.client}` : ""}
+                          {bill.client ? ` · ${bill.client}` : ""}
                         </p>
                       </td>
                       <td className="px-3 py-3">

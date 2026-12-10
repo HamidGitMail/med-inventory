@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
@@ -234,7 +234,7 @@ export function InvoiceForm({
             onChange={(event) => setAccountId(event.currentTarget.value)}
             required
           >
-            <option value="">Choose an accountâ€¦</option>
+            <option value="">Choose an account…</option>
             {accounts.map((account) => (
               <option key={account.id} value={account.id}>
                 {account.name} ({account.code})
@@ -472,7 +472,7 @@ export function InvoiceForm({
             <div className="flex justify-between">
               <dt className="text-slate-500">Discount</dt>
               <dd className="font-medium text-slate-900">
-                Ã¢Ë†â€™ {formatMoney(totals.discount)}
+                − {formatMoney(totals.discount)}
               </dd>
             </div>
             <div className="flex justify-between border-t border-slate-200 pt-2">
@@ -521,7 +521,7 @@ export function InvoiceForm({
       <div className="flex items-center gap-2">
         <Button type="submit" disabled={pending}>
           <Save size={16} />
-          {pending ? "Savingâ€¦" : invoice ? "Save changes" : "Save invoice"}
+          {pending ? "Saving…" : invoice ? "Save changes" : "Save invoice"}
         </Button>
         {invoice ? (
           <Link href="/invoices" className={buttonClasses("outline")}>

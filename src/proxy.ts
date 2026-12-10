@@ -12,7 +12,7 @@ export async function proxy(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const session = token ? await verifySessionToken(token) : null;
 
-  if (session && pathname === "/login") {
+  if (session && pathname === "/login" && !request.nextUrl.searchParams.has("reason")) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 

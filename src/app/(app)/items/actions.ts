@@ -1,9 +1,9 @@
-﻿"use server";
+"use server";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { requireSession } from "@/lib/auth";
+import { requireCapability, requireSession } from "@/lib/auth";
 import {
   deleteItem as deleteItemProcedure,
   deleteItemDefault as deleteItemDefaultProcedure,
@@ -36,6 +36,8 @@ export async function saveItem(
     manufacturer: field(formData, "manufacturer"),
     description: field(formData, "description"),
     groupId: field(formData, "groupId"),
+    barcode: field(formData, "barcode"),
+    reorderLevel: field(formData, "reorderLevel"),
   });
 
   if (!parsed.success) {
@@ -56,9 +58,18 @@ export async function saveItem(
     manufacturer: input.manufacturer,
     description: input.description,
     groupId: input.groupId,
+    barcode: input.barcode,
+    reorderLevel: input.reorderLevel === "" ? null : Number(input.reorderLevel),
   });
 
   if (!result.ok) {
+    if (result.code === "duplicate_barcode") {
+      return {
+        status: "error",
+        message: "Another item already uses that barcode.",
+        errors: { barcode: ["Another item already uses that barcode."] },
+      };
+    }
     if (result.code === "duplicate_name") {
       return {
         status: "error",
@@ -79,7 +90,7 @@ export async function saveItem(
 }
 
 export async function deleteItem(id: string) {
-  const session = await requireSession();
+  const session = await requireCapability("delete");
   await deleteItemProcedure(session.shopId, id);
   revalidatePath("/items");
   revalidatePath("/dashboard");
@@ -137,7 +148,7 @@ export async function saveItemDefault(_prev: SimpleFormState, formData: FormData
 }
 
 export async function deleteItemDefault(itemId: string, id: string) {
-  const session = await requireSession();
+  const session = await requireCapability("delete");
   const result = await deleteItemDefaultProcedure(session.shopId, id);
   if (!result.ok) {
     redirect(`/items?defaults=${encodeURIComponent(itemId)}&error=${encodeURIComponent("The defaults could not be deleted.")}`);

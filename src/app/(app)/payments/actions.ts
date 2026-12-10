@@ -1,9 +1,9 @@
-﻿"use server";
+"use server";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { requireSession } from "@/lib/auth";
+import { requireCapability, requireSession } from "@/lib/auth";
 import {
   deletePayment as deletePaymentProcedure,
   openPaymentDocuments,
@@ -160,7 +160,7 @@ export async function paymentOpenDocuments(
 }
 
 export async function deletePayment(kind: PaymentKind, id: string) {
-  const session = await requireSession();
+  const session = await requireCapability("delete");
   const result = await deletePaymentProcedure(session.shopId, kind, id);
 
   if (!result.ok) {

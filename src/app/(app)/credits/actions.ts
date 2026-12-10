@@ -1,8 +1,8 @@
-﻿"use server";
+"use server";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireSession } from "@/lib/auth";
+import { requireCapability, requireSession } from "@/lib/auth";
 import { deletePayment, openPaymentDocuments, saveCredit, type PaymentAllocation, type PaymentDocRow } from "@/lib/procedures";
 import { field, issuesToErrors, paymentAllocationsSchema } from "@/lib/validation";
 import { z } from "zod";
@@ -70,7 +70,7 @@ export async function creditAccountBalance(accountId: string): Promise<number> {
 }
 
 export async function deleteCredit(id: string) {
-  const session = await requireSession();
+  const session = await requireCapability("delete");
   const result = await deletePayment(session.shopId, "distributor", id);
   if (!result.ok) {
     redirect(`/credits?error=${encodeURIComponent(result.code === "credit_used" ? "This credit has already been used, so it cannot be deleted." : result.code === "not_found" ? "That transaction no longer exists." : "The transaction could not be deleted.")}`);

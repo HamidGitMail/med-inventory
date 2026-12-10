@@ -1,43 +1,110 @@
 ﻿import { NextResponse } from "next/server";
-import { requireSession } from "@/lib/auth";
-import { getAccount, getAccountBalances, getAccountStatement, getShop } from "@/lib/procedures";
+
 import { accountDisplayName } from "@/lib/accounts";
-import { dateStr, escapeHtml, money, printPage } from "@/lib/print";
+import { requireSession } from "@/lib/auth";
+import { dateStr, escapeHtml, money, printPage, shopHeader } from "@/lib/print";
+import {
+  getAccount,
+  getAccountBalances,
+  getAccountStatement,
+  getSettings,
+  getShop,
+  getShopLogo,
+} from "@/lib/procedures";
+import { mailtoLink, whatsappLink } from "@/lib/share";
 import { paymentMethodLabel } from "@/lib/validation";
 
 export async function GET(request: Request) {
   const session = await requireSession();
   const id = new URL(request.url).searchParams.get("id");
   if (!id) return new NextResponse("Missing id", { status: 400 });
-  const [shop, account, balances, rows] = await Promise.all([
+
+  const [shop, settings, account, balances, rows, logo] = await Promise.all([
     getShop(session.shopId),
+    getSettings(session.shopId),
     getAccount(session.shopId, id),
     getAccountBalances(session.shopId, id),
     getAccountStatement(session.shopId, id),
+    getShopLogo(session.shopId),
   ]);
   if (!account) return new NextResponse("Not found", { status: 404 });
-  const name = accountDisplayName({ salutation: account.salutation, firstName: account.first_name, middleName: account.middle_name, lastName: account.last_name, parent: account.parent });
+
+  const customer = Boolean(account.is_customer);
+  const name = accountDisplayName({
+    salutation: account.salutation,
+    firstName: account.first_name,
+    middleName: account.middle_name,
+    lastName: account.last_name,
+    parent: account.parent,
+  });
+  const shopName = shop?.name ?? "HissaabBook";
+  const balanceDue = Number(balances?.balance ?? 0);
+  const held = customer ? Number(balances?.retainer_available ?? 0) : Number(balances?.credit_available ?? 0);
+
+  const lines = rows
+    .map((row) => {
+      const entry =
+        row.entry_kind === "opening"
+          ? customer
+            ? "Opening retainer"
+            : "Opening credit"
+          : row.entry_kind === "document"
+            ? customer
+              ? "Invoice"
+              : "Bill"
+            : row.entry_kind === "credit_note"
+              ? "Credit note"
+              : customer
+                ? "Receipt"
+                : "Payment";
+      const status =
+        row.entry_kind === "document"
+          ? row.paid
+            ? "Paid"
+            : `Open ${money(row.doc_balance)}`
+          : row.entry_kind === "credit_note"
+            ? row.paid
+              ? "Settled"
+              : "Open"
+            : row.entry_kind === "opening"
+              ? "Carried forward"
+              : Number(row.unused) > 0
+                ? `Unused ${money(row.unused)}`
+                : "";
+      const method = row.entry_kind === "payment" && row.pay_method ? paymentMethodLabel[Number(row.pay_method)] ?? "" : "";
+      return `<tr><td>${dateStr(row.entry_date)}</td><td>${escapeHtml(entry)}</td><td>${escapeHtml(row.reference ?? "")}</td><td>${escapeHtml(method)}</td><td class="right">${money(row.amount)}</td><td>${escapeHtml(status)}</td></tr>`;
+    })
+    .join("");
+
   const body = `
-    <h1>${escapeHtml(shop?.name ?? "HissaabBook")}</h1>
+    ${shopHeader({
+      name: shopName,
+      address: settings?.address,
+      city: settings?.city,
+      phone: settings?.phone,
+      gstin: settings?.gst_tin_number,
+      hasLogo: Boolean(logo),
+    })}
     <h2>Account statement</h2>
     <div class="meta">
       <div><span>Account:</span> <strong>${escapeHtml(name)}</strong> (${escapeHtml(account.code)})</div>
-      <div><span>Type:</span> ${account.is_customer ? "Customer" : "Distributor"}</div>
-      <div><span>Balance:</span> <strong>${money(balances?.balance ?? 0)}</strong></div>
-      <div><span>Opening:</span> ${money(balances?.opening_balance ?? 0)}</div>
-      ${account.is_customer ? `<div><span>Retainer available:</span> ${money(balances?.retainer_available ?? 0)}</div>` : `<div><span>Credit available:</span> ${money(balances?.credit_available ?? 0)}</div>`}
+      <div><span>Type:</span> ${customer ? "Customer" : "Distributor"}</div>
+      ${account.gst_tin_number ? `<div><span>GSTIN:</span> ${escapeHtml(account.gst_tin_number)}</div>` : ""}
+      <div><span>Balance due:</span> <strong>${money(balanceDue)}</strong></div>
+      <div><span>${customer ? "Retainer" : "Credit"} available:</span> ${money(held)}</div>
     </div>
-    <table><thead><tr><th>Date</th><th>Type</th><th>Reference</th><th>Method</th><th class="right">Amount</th><th class="right">Doc balance</th><th>Status</th></tr></thead><tbody>
-      ${rows.map((r) => `<tr>
-        <td>${dateStr(r.entry_date)}</td>
-        <td>${escapeHtml(r.entry_kind)}</td>
-        <td>${escapeHtml(r.reference)}</td>
-        <td>${r.pay_method ? escapeHtml(paymentMethodLabel[r.pay_method] ?? String(r.pay_method)) : "—"}</td>
-        <td class="right">${money(r.amount)}</td>
-        <td class="right">${r.doc_balance === null || r.doc_balance === undefined ? "—" : money(r.doc_balance)}</td>
-        <td>${r.paid === null ? "—" : r.paid ? "Paid" : "Open"}</td>
-      </tr>`).join("") || `<tr><td colspan="7" class="muted">No entries.</td></tr>`}
+    <table><thead><tr><th>Date</th><th>Entry</th><th>Reference</th><th>Method</th><th class="right">Amount</th><th>Status</th></tr></thead><tbody>
+      ${lines || '<tr><td colspan="6" class="muted">No entries yet.</td></tr>'}
     </tbody></table>`;
-  return new NextResponse(printPage(`Statement - ${name}`, body), { headers: { "content-type": "text/html; charset=utf-8" } });
-}
 
+  const message = `Account ${account.code} from ${shopName}: balance due ${money(balanceDue)}${held > 0 ? `, ${customer ? "retainer" : "credit"} available ${money(held)}` : ""}.`;
+  const toolbarExtra = [
+    `<a href="/api/export/data?view=statement&id=${escapeHtml(encodeURIComponent(id))}">CSV</a>`,
+    `<a href="${escapeHtml(whatsappLink(account.mobile || account.phone, message))}" target="_blank" rel="noreferrer">WhatsApp</a>`,
+    `<a href="${escapeHtml(mailtoLink(account.email, `Statement from ${shopName}`, message))}">Email</a>`,
+  ].join("");
+
+  return new NextResponse(printPage(`Statement - ${name}`, body, { toolbarExtra }), {
+    headers: { "content-type": "text/html; charset=utf-8" },
+  });
+}

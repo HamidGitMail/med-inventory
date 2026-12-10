@@ -8,10 +8,22 @@ import { StatefulForm } from "@/components/ui/stateful-form";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { Flash } from "@/components/ui/flash";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
-import { requireSession } from "@/lib/auth";
-import { getSettings, listGlobalSettings, listUsers } from "@/lib/procedures";
+import { requireCapability } from "@/lib/auth";
+import { getSettings, getShopLogo, listAuditLog, listGlobalSettings, listUsers } from "@/lib/procedures";
 
 import { changeIdRecord, deleteUser, saveGlobalSettings, saveSettings, saveUser } from "./actions";
+import { AboutPanel, AuditPanel, BackupPanel, ImportPanel, ShopLogoForm } from "./panels";
+
+const tabLabels: Record<string, string> = {
+  shop: "Shop profile",
+  global: "Global settings",
+  users: "Users",
+  "change-id": "Change ID",
+  backup: "Backup & restore",
+  import: "Import",
+  audit: "Audit log",
+  about: "About",
+};
 
 export const instant = false;
 
@@ -20,14 +32,19 @@ export default async function SettingsPage({
 }: {
   searchParams: Promise<{ tab?: string; flash?: string; error?: string }>;
 }) {
-  const session = await requireSession();
+  const session = await requireCapability("manage");
   const { tab = "shop", flash, error } = await searchParams;
-  const activeTab = tab === "users" ? "users" : tab === "change-id" ? "change-id" : tab === "global" ? "global" : "shop";
-  const [settings, users, globalRows] = await Promise.all([
+  const isOwner = session.role === "OWNER";
+  const tabs = ["shop", "global", "change-id", "backup", "import", "audit", "about", ...(isOwner ? ["users"] : [])];
+  const activeTab = tabs.includes(tab) ? tab : "shop";
+  const [settings, users, globalRows, logo, auditRows] = await Promise.all([
     getSettings(session.shopId),
-    listUsers(session.shopId),
+    activeTab === "users" ? listUsers(session.shopId) : Promise.resolve([]),
     listGlobalSettings(session.shopId),
+    activeTab === "shop" ? getShopLogo(session.shopId) : Promise.resolve(null),
+    activeTab === "audit" ? listAuditLog(session.shopId) : Promise.resolve([]),
   ]);
+  const hasLogo = Boolean(logo);
   const gs = new Map(globalRows.map((r) => [r.param_name, r.param_value ?? ""]));
   const g = (name: string, fallback = "") => gs.get(name) ?? fallback;
 
@@ -39,9 +56,9 @@ export default async function SettingsPage({
           <p className="mt-1 text-sm text-slate-500">Shop profile and user access.</p>
         </div>
         <div className="flex flex-wrap rounded-lg border border-slate-200 bg-slate-50 p-0.5">
-          {[["shop","Shop profile"],["global","Global settings"],["users","Users"],["change-id","Change ID"]].map(([key,label]) => (
+          {tabs.map((key) => (
             <Link key={key} href={`/settings?tab=${key}`} className={activeTab === key ? "rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 shadow-sm" : "rounded-md px-3 py-1.5 text-xs font-medium text-slate-500 hover:text-slate-800"}>
-              {label}
+              {tabLabels[key]}
             </Link>
           ))}
         </div>
@@ -79,6 +96,7 @@ export default async function SettingsPage({
                   <label className="flex items-center gap-2 text-sm text-slate-700"><input type="hidden" name="gs__DirectPrint" value="0" /><input type="checkbox" name="gs__DirectPrint" value="1" defaultChecked={g("DirectPrint","0")==="1"} className="rounded border-slate-300" /> Direct print invoice/bill</label>
                   <label className="flex items-center gap-2 text-sm text-slate-700"><input type="hidden" name="gs__HideRate" value="0" /><input type="checkbox" name="gs__HideRate" value="1" defaultChecked={g("HideRate","0")==="1"} className="rounded border-slate-300" /> Hide rate on print</label>
                   <label className="flex items-center gap-2 text-sm text-slate-700"><input type="hidden" name="gs__FetchCIC" value="0" /><input type="checkbox" name="gs__FetchCIC" value="1" defaultChecked={g("FetchCIC","0")==="1"} className="rounded border-slate-300" /> Fetch customer item control defaults</label>
+                  <label className="flex items-center gap-2 text-sm text-slate-700"><input type="hidden" name="gs__AllowExpiredSale" value="0" /><input type="checkbox" name="gs__AllowExpiredSale" value="1" defaultChecked={g("AllowExpiredSale","0")==="1"} className="rounded border-slate-300" /> Allow selling expired batches</label>
                   <label className="flex items-center gap-2 text-sm text-slate-700"><input type="hidden" name="gs__FetchDIC" value="0" /><input type="checkbox" name="gs__FetchDIC" value="1" defaultChecked={g("FetchDIC","0")==="1"} className="rounded border-slate-300" /> Fetch distributor item control defaults</label>
                 </div>
               </div>
@@ -109,6 +127,7 @@ export default async function SettingsPage({
               <Field label="CST number" htmlFor="cstNumber"><Input id="cstNumber" name="cstNumber" defaultValue={settings?.cst_number ?? ""} /></Field>
               <div className="sm:col-span-2"><Button type="submit">Save settings</Button></div>
             </StatefulForm>
+            <ShopLogoForm hasLogo={hasLogo} />
           </CardBody>
         </Card>
       ) : activeTab === "change-id" ? (
@@ -138,6 +157,14 @@ export default async function SettingsPage({
             </StatefulForm>
           </CardBody>
         </Card>
+      ) : activeTab === "backup" ? (
+        <BackupPanel canRestore={isOwner} />
+      ) : activeTab === "import" ? (
+        <ImportPanel />
+      ) : activeTab === "audit" ? (
+        <AuditPanel rows={auditRows} />
+      ) : activeTab === "about" ? (
+        <AboutPanel role={session.role} />
       ) : (
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
           <Card className="overflow-hidden">

@@ -11,6 +11,7 @@ import {
   FileText,
   FolderTree,
   LayoutDashboard,
+  KeyRound,
   LogOut,
   Package,
   PieChart,
@@ -84,15 +85,22 @@ const sections: NavSection[] = [
 ];
 
 function navSectionsFor(role: string): NavSection[] {
+  const shopSections =
+    role === "STAFF"
+      ? sections
+          .map((section) => ({ ...section, items: section.items.filter((item) => item.href !== "/settings") }))
+          .filter((section) => section.items.length > 0)
+      : sections;
+
   return role === "SUPER_ADMIN"
     ? [
-        ...sections,
+        ...shopSections,
         {
           title: "Platform",
           items: [{ href: "/admin", label: "Shops", icon: Building2 }],
         },
       ]
-    : sections;
+    : shopSections;
 }
 
 function isActive(pathname: string, href: string) {
@@ -277,6 +285,21 @@ function AppNav({
           </button>
         </div>
 
+        {collapsed ? null : (
+          <form action="/search" role="search" className="px-3 pb-3">
+            <label htmlFor="global-search" className="sr-only">
+              Search the shop
+            </label>
+            <input
+              id="global-search"
+              name="q"
+              type="search"
+              placeholder="Search accounts, items, invoices…"
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+            />
+          </form>
+        )}
+
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
           {navSections.map((section) => (
             <div key={section.title}>
@@ -317,6 +340,14 @@ function AppNav({
                 </span>
               </span>
             )}
+            <Link
+              href="/account"
+              aria-label="My account"
+              title="My account"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+            >
+              <KeyRound size={16} />
+            </Link>
             <form action={logout}>
               <button
                 type="submit"

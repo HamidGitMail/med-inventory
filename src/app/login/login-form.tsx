@@ -10,7 +10,7 @@ import { login, type LoginState } from "./actions";
 
 const initialState: LoginState = {};
 
-export function LoginForm() {
+export function LoginForm({ defaultLoginName = "" }: { defaultLoginName?: string }) {
   const [state, formAction, pending] = useActionState(login, initialState);
 
   return (
@@ -27,6 +27,7 @@ export function LoginForm() {
             name="loginName"
             autoComplete="username"
             placeholder="admin"
+            defaultValue={defaultLoginName}
             required
             className="pl-10"
           />
@@ -51,6 +52,16 @@ export function LoginForm() {
           />
         </div>
       </div>
+
+      <label className="flex items-center gap-2 text-sm text-slate-600">
+        <input
+          type="checkbox"
+          name="remember"
+          defaultChecked={Boolean(defaultLoginName)}
+          className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+        />
+        Remember my login name
+      </label>
 
       {state.error ? (
         <p className="rounded-xl border border-rose-200/70 bg-rose-50/80 px-3 py-2 text-sm font-medium text-rose-700">

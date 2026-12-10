@@ -3,6 +3,7 @@
 import { Prisma, type UserRole } from "@prisma/client";
 
 import { prisma } from "@/lib/db";
+import { getSession } from "@/lib/session";
 
 /**
  * Every database operation goes through a stored procedure; see
@@ -34,8 +35,12 @@ export type WriteCode =
   | "credit_used"
   | "duplicate"
   | "opening_document"
+  | "opening_in_use"
   | "bad_number"
-  | "same_value";
+  | "same_value"
+  | "balance_held"
+  | "duplicate_barcode"
+  | "bad_backup";
 
 export type WriteResult = {
   ok: boolean;
@@ -53,6 +58,10 @@ export type WriteResult = {
   amount?: number;
   allocated?: number;
   unused?: number;
+  receipts?: number;
+  credit_notes?: number;
+  retainer?: number;
+  credit?: number;
 };
 
 export type LoginRow = {
@@ -119,6 +128,8 @@ export type ItemRow = {
   group_id: string | null;
   group_name: string | null;
   updated_at: Date;
+  barcode: string | null;
+  reorder_level: unknown;
 };
 
 export type GroupRow = {
@@ -149,6 +160,9 @@ export type AccountRow = {
   mobile: string | null;
   email: string | null;
   opening_balance?: unknown;
+  retainer_available?: unknown;
+  credit_available?: unknown;
+  balance?: unknown;
 };
 
 export type AccountDetailRow = AccountRow & {
@@ -157,13 +171,42 @@ export type AccountDetailRow = AccountRow & {
   city: string | null;
   state: string | null;
   zip: string | null;
+  license_number: string | null;
+  gst_tin_number: string | null;
+  cst_number: string | null;
+  credit_days: number;
+  opening_date: Date | null;
 };
 
 const text = (value: string | null | undefined) => value ?? null;
 
+const WRITE_FUNCTION = /\bselect\s+hb_([a-z_]+?)\(/i;
+
+/** Every successful write is recorded in the audit trail, with the acting user when there is a session. */
 async function write(query: Prisma.Sql): Promise<WriteResult> {
   const rows = await prisma.$queryRaw<{ result: WriteResult }[]>(query);
-  return rows[0]?.result ?? { ok: false, code: "not_found" };
+  const result = rows[0]?.result ?? { ok: false, code: "not_found" };
+  if (result.ok) await recordWrite(query.sql, result);
+  return result;
+}
+
+async function recordWrite(sql: string, result: WriteResult) {
+  const match = WRITE_FUNCTION.exec(sql);
+  if (!match) return;
+  const session = await getSession();
+  if (!session) return;
+
+  const name = match[1];
+  const cut = name.lastIndexOf("_");
+  const entity = cut > 0 ? name.slice(0, cut) : name;
+  const action = cut > 0 ? name.slice(cut + 1) : "save";
+  const summary = [result.account_code, result.invoice_number, result.bill_number, result.credit_note_number]
+    .filter((value) => value !== undefined && value !== null && value !== "")
+    .join(" ") || null;
+
+  await prisma.$queryRaw(
+    Prisma.sql`select hb_audit_add(${session.shopId}::text, ${session.userId}::text, ${session.loginName}::text, ${action}::text, ${entity}::text, ${result.id ?? null}::text, ${summary}::text) as result`
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -283,13 +326,15 @@ export async function saveItem(input: {
   manufacturer: string;
   description: string;
   groupId: string;
+  barcode: string;
+  reorderLevel: number | null;
 }) {
   return write(Prisma.sql`
     select hb_item_save(
       ${input.shopId}::text, ${text(input.id)}::text, ${input.name}::text,
       ${input.pack}::text, ${input.location}::text,
       ${input.manufacturer}::text, ${input.description}::text,
-      ${input.groupId}::text
+      ${input.groupId}::text, ${input.barcode}::text, ${input.reorderLevel}::numeric
     ) as result
   `);
 }
@@ -390,6 +435,11 @@ export async function saveAccount(input: {
   zip: string;
   memo: string;
   openingBalance: number;
+  licenseNumber: string;
+  gstTinNumber: string;
+  cstNumber: string;
+  creditDays: number;
+  openingDate: string | null;
 }) {
   return write(Prisma.sql`
     select hb_account_save(
@@ -400,7 +450,9 @@ export async function saveAccount(input: {
       ${input.phone}::text, ${input.mobile}::text, ${input.email}::text,
       ${input.website}::text, ${input.address1}::text, ${input.city}::text,
       ${input.state}::text, ${input.zip}::text, ${input.memo}::text,
-      ${input.openingBalance}::numeric
+      ${input.openingBalance}::numeric,
+      ${input.licenseNumber}::text, ${input.gstTinNumber}::text, ${input.cstNumber}::text,
+      ${input.creditDays}::int, ${input.openingDate}::date
     ) as result
   `);
 }
@@ -1179,6 +1231,253 @@ export async function listCustomLabels(shopId: string) {
 export async function saveCustomLabel(input: { shopId: string; id?: string | null; key: string; value: string }) {
   return write(Prisma.sql`select hb_custom_label_save(${input.shopId}::text, ${text(input.id)}::text, ${input.key}::text, ${text(input.value)}::text) as result`);
 }
+// ---------------------------------------------------------------------------
+// Users, sessions and login throttling
+// ---------------------------------------------------------------------------
+
+export type UserStatusRow = {
+  role: UserRole;
+  is_active: boolean;
+  login_name: string;
+  display_name: string | null;
+};
+
+export async function getUserStatus(shopId: string, userId: string) {
+  const rows = await prisma.$queryRaw<UserStatusRow[]>(
+    Prisma.sql`select * from hb_user_status(${shopId}::text, ${userId}::text)`
+  );
+  return rows[0] ?? null;
+}
+
+export async function loginThrottle(loginName: string) {
+  const rows = await prisma.$queryRaw<{ locked_until: Date | null; failed_logins: number }[]>(
+    Prisma.sql`select * from hb_login_throttle(${loginName}::text)`
+  );
+  return rows[0] ?? null;
+}
+
+export async function recordLoginFailure(loginName: string) {
+  const rows = await prisma.$queryRaw<{ result: { locked: boolean; attemptsLeft?: number } }[]>(
+    Prisma.sql`select hb_login_failed(${loginName}::text) as result`
+  );
+  return rows[0]?.result ?? { locked: false };
+}
+
+export async function recordLoginSuccess(userId: string) {
+  await prisma.$queryRaw(Prisma.sql`select hb_login_succeeded(${userId}::text) as result`);
+}
+
+export async function setUserPassword(shopId: string, userId: string, passwordHash: string) {
+  return write(
+    Prisma.sql`select hb_user_password_set(${shopId}::text, ${userId}::text, ${passwordHash}::text) as result`
+  );
+}
+
+export type AuditRow = {
+  id: string;
+  created_at: Date;
+  user_name: string | null;
+  action: string;
+  entity: string | null;
+  entity_id: string | null;
+  summary: string | null;
+};
+
+export async function listAuditLog(shopId: string, limit = 200) {
+  return prisma.$queryRaw<AuditRow[]>(
+    Prisma.sql`select * from hb_audit_list(${shopId}::text, ${limit}::integer)`
+  );
+}
+
+export async function globalSettingValue(shopId: string, paramName: string) {
+  const rows = await prisma.$queryRaw<GlobalSettingRow[]>(
+    Prisma.sql`select * from hb_global_settings_list(${shopId}::text)`
+  );
+  return rows.find((row) => row.param_name === paramName)?.param_value ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// Backup, logo and global search
+// ---------------------------------------------------------------------------
+
+export async function backupShop(shopId: string) {
+  const rows = await prisma.$queryRaw<{ result: unknown }[]>(
+    Prisma.sql`select hb_shop_backup(${shopId}::text) as result`
+  );
+  return rows[0]?.result ?? null;
+}
+
+export async function restoreShop(shopId: string, data: unknown) {
+  return write(
+    Prisma.sql`select hb_shop_restore(${shopId}::text, ${JSON.stringify(data)}::jsonb) as result`
+  );
+}
+
+export async function saveShopLogo(shopId: string, logo: Buffer) {
+  return write(Prisma.sql`select hb_shop_logo_save(${shopId}::text, ${logo}::bytea) as result`);
+}
+
+export async function getShopLogo(shopId: string) {
+  const rows = await prisma.$queryRaw<{ logo: Buffer | null }[]>(
+    Prisma.sql`select hb_shop_logo_get(${shopId}::text) as logo`
+  );
+  return rows[0]?.logo ?? null;
+}
+
+export type SearchRow = { kind: string; id: string; label: string; detail: string | null };
+
+export async function globalSearch(shopId: string, query: string) {
+  return prisma.$queryRaw<SearchRow[]>(
+    Prisma.sql`select * from hb_global_search(${shopId}::text, ${query}::text)`
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Stock alerts and the invoice stock check
+// ---------------------------------------------------------------------------
+
+export type StockAlertRow = {
+  kind: "EXPIRED" | "NEAR_EXPIRY" | "LOW_STOCK";
+  item_id: string;
+  item_name: string;
+  batch: string | null;
+  qty: unknown;
+  units: number | null;
+  exp_date: Date | null;
+  days_left: number | null;
+  threshold: unknown;
+};
+
+export async function listStockAlerts(shopId: string, expiryDays: number, lowThreshold: number) {
+  return prisma.$queryRaw<StockAlertRow[]>(
+    Prisma.sql`select * from hb_stock_alerts(${shopId}::text, ${expiryDays}::integer, ${lowThreshold}::numeric)`
+  );
+}
+
+export async function upsertStock(input: {
+  shopId: string;
+  itemName: string;
+  pack: string;
+  batch: string;
+  qty: number;
+  units: number;
+  mrp: number | null;
+  expDate: string | null;
+}) {
+  await prisma.$executeRaw(
+    Prisma.sql`select hb_item_stock_upsert(${input.shopId}::text, ${input.itemName}::text, ${input.pack}::text, ${input.batch}::text, ${input.qty}::numeric, ${input.units}::integer, ${input.mrp}::numeric, ${input.expDate}::timestamp)`
+  );
+}
+
+export type StockCheckRow = {
+  item_name: string;
+  batch: string | null;
+  need_qty: unknown;
+  have_qty: unknown;
+  need_units: number;
+  have_units: number;
+  exp_date: Date | null;
+  expired: boolean;
+};
+
+export async function checkInvoiceStock(shopId: string, invoiceId: string | null, lines: unknown[]) {
+  return prisma.$queryRaw<StockCheckRow[]>(
+    Prisma.sql`select * from hb_invoice_stock_check(${shopId}::text, ${invoiceId}::text, ${JSON.stringify(lines)}::jsonb)`
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Analysis reports
+// ---------------------------------------------------------------------------
+
+export type ItemSalesRow = {
+  item_name: string;
+  qty: unknown;
+  sales_amount: unknown;
+  vat_amount: unknown;
+  discount_amount: unknown;
+  net_amount: unknown;
+  cost: unknown;
+  profit: unknown;
+};
+
+export async function itemSalesReport(shopId: string, from: string | null, to: string | null) {
+  return prisma.$queryRaw<ItemSalesRow[]>(
+    Prisma.sql`select * from hb_item_sales_report(${shopId}::text, ${from}::date, ${to}::date)`
+  );
+}
+
+export type StockValuationRow = {
+  item_name: string;
+  batch: string | null;
+  qty: unknown;
+  units: number;
+  mrp: unknown;
+  cost_rate: unknown;
+  cost_value: unknown;
+  mrp_value: unknown;
+  exp_date: Date | null;
+};
+
+export async function stockValuation(shopId: string) {
+  return prisma.$queryRaw<StockValuationRow[]>(
+    Prisma.sql`select * from hb_stock_valuation(${shopId}::text)`
+  );
+}
+
+export type HsnRow = { hsn_code: string; vat_rate: unknown; taxable: unknown; vat: unknown; total: unknown };
+
+export async function hsnSummary(shopId: string, from: string | null, to: string | null) {
+  return prisma.$queryRaw<HsnRow[]>(
+    Prisma.sql`select * from hb_hsn_summary(${shopId}::text, ${from}::date, ${to}::date)`
+  );
+}
+
+export type AgeingRow = {
+  account_id: string;
+  account_code: string;
+  account_name: string;
+  phone: string | null;
+  credit_days: number;
+  not_due: unknown;
+  d1_30: unknown;
+  d31_60: unknown;
+  d61_90: unknown;
+  d90_plus: unknown;
+  total: unknown;
+};
+
+export async function ageing(shopId: string, kind: "customer" | "distributor", asOf: string) {
+  return prisma.$queryRaw<AgeingRow[]>(
+    Prisma.sql`select * from hb_ageing(${shopId}::text, ${kind}::text, ${asOf}::date)`
+  );
+}
+
+export type DayBookRow = { entry_date: Date; receipts: unknown; payments: unknown; expenses: unknown; net: unknown };
+
+export async function dayBook(shopId: string, from: string | null, to: string | null) {
+  return prisma.$queryRaw<DayBookRow[]>(
+    Prisma.sql`select * from hb_day_book(${shopId}::text, ${from}::date, ${to}::date)`
+  );
+}
+
+export type ProfitLossRow = {
+  sales: unknown;
+  sales_returns: unknown;
+  net_sales: unknown;
+  cost_of_sales: unknown;
+  gross_profit: unknown;
+  expenses: unknown;
+  net_profit: unknown;
+};
+
+export async function profitLoss(shopId: string, from: string | null, to: string | null) {
+  const rows = await prisma.$queryRaw<ProfitLossRow[]>(
+    Prisma.sql`select * from hb_profit_loss(${shopId}::text, ${from}::date, ${to}::date)`
+  );
+  return rows[0] ?? null;
+}
+
 export async function deleteCustomLabel(shopId: string, id: string) {
   return write(Prisma.sql`select hb_custom_label_delete(${shopId}::text, ${id}::text) as result`);
 }

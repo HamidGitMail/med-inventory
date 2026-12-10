@@ -21,7 +21,7 @@ export const instant = false;
 
 const KIND: Record<string, { label: string; tone: "emerald" | "amber" | "rose" | "slate" }> = {
   RECEIVE: { label: "Received (credit)", tone: "emerald" },
-  OPENING: { label: "Opening (credit)", tone: "emerald" },
+  OPENING: { label: "Opening (retainer)", tone: "emerald" },
   APPLY: { label: "Applied (debit)", tone: "amber" },
   REFUND: { label: "Refunded (debit)", tone: "rose" },
 };
@@ -135,7 +135,7 @@ export default async function RetainersPage({
                         </td>
                         <td className="px-5 py-3 text-right">
                           {row.kind === "OPENING" ? (
-                            <span className="text-xs text-slate-400">Edit account</span>
+                            <Link href={`/accounts?edit=${row.account_id}`} className="text-xs font-medium text-emerald-700 hover:text-emerald-800">Edit account</Link>
                           ) : (
                             <form action={deleteRetainer.bind(null, row.id)}>
                               <ConfirmSubmit

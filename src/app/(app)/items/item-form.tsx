@@ -18,6 +18,8 @@ type ItemDefaults = {
   manufacturer: string | null;
   description: string | null;
   groupId: string | null;
+  barcode?: string | null;
+  reorderLevel?: number | null;
 } | null;
 
 export function ItemForm({
@@ -96,6 +98,28 @@ export function ItemForm({
             name="location"
             defaultValue={item?.location ?? ""}
             placeholder="Rack / shelf"
+          />
+        </Field>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Barcode" htmlFor="barcode" error={state.errors?.barcode}>
+          <Input
+            id="barcode"
+            name="barcode"
+            defaultValue={item?.barcode ?? ""}
+            placeholder="Scan or type"
+          />
+        </Field>
+        <Field label="Reorder level" htmlFor="reorderLevel" error={state.errors?.reorderLevel}>
+          <Input
+            id="reorderLevel"
+            name="reorderLevel"
+            type="number"
+            min="0"
+            step="0.001"
+            defaultValue={item?.reorderLevel ?? ""}
+            placeholder="Alert below this stock"
           />
         </Field>
       </div>

@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { FileText, ListChecks, Pencil, Plus, Search, Trash2, Users } from "lucide-react";
 
 import { Badge, domainTone } from "@/components/ui/badge";
@@ -101,6 +101,10 @@ export default async function AccountsPage({
     phone: row.phone,
     mobile: row.mobile,
     email: row.email,
+    openingBalance: Number(row.opening_balance ?? 0),
+    retainerAvailable: Number(row.retainer_available ?? 0),
+    creditAvailable: Number(row.credit_available ?? 0),
+    balance: Number(row.balance ?? 0),
   }));
 
   const customerCount = counts.customers;
@@ -131,6 +135,13 @@ export default async function AccountsPage({
         facebook: editingContacts?.facebook ?? "",
         memo: editingAccount.memo,
         openingBalance: Number(editingAccount.opening_balance ?? 0),
+        openingDate: editingAccount.opening_date
+          ? new Date(editingAccount.opening_date).toISOString().slice(0, 10)
+          : null,
+        creditDays: Number(editingAccount.credit_days ?? 0),
+        licenseNumber: editingAccount.license_number,
+        gstTinNumber: editingAccount.gst_tin_number,
+        cstNumber: editingAccount.cst_number,
         phone: editingAccount.phone,
         mobile: editingAccount.mobile,
         email: editingAccount.email,
@@ -155,9 +166,9 @@ export default async function AccountsPage({
             Accounts
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            {customerCount} customer{customerCount === 1 ? "" : "s"} Ã‚Â·{" "}
+            {customerCount} customer{customerCount === 1 ? "" : "s"} ·{" "}
             {distributorCount} distributor{distributorCount === 1 ? "" : "s"}
-            {q ? ` Ã‚Â· matching Ã¢â‚¬Å“${q}Ã¢â‚¬Â` : ""}
+            {q ? ` · matching “${q}”` : ""}
           </p>
         </div>
       </div>
@@ -211,7 +222,7 @@ export default async function AccountsPage({
               <Input
                 name="q"
                 defaultValue={q}
-                placeholder="Search code, name, groupÃ¢â‚¬Â¦"
+                placeholder="Search code, name, group…"
                 className="pl-9"
               />
             </form>
@@ -257,6 +268,7 @@ export default async function AccountsPage({
                     <th className="px-3 py-3 font-semibold">Name</th>
                     <th className="px-3 py-3 font-semibold">Group</th>
                     <th className="px-3 py-3 font-semibold">Contact</th>
+                    <th className="px-3 py-3 text-right font-semibold">Balance</th>
                     <th className="px-3 py-3 font-semibold">Status</th>
                     <th className="px-3 py-3 font-semibold">Updated</th>
                     <th className="px-5 py-3 text-right font-semibold">Actions</th>
@@ -293,11 +305,22 @@ export default async function AccountsPage({
                           {account.group ? (
                             <Badge tone="slate">{account.group.name}</Badge>
                           ) : (
-                            <span className="text-slate-400">Ã¢â‚¬â€</span>
+                            <span className="text-slate-400">—</span>
                           )}
                         </td>
                         <td className="px-3 py-3 text-slate-600">
-                          {account.mobile ?? account.phone ?? account.email ?? "Ã¢â‚¬â€"}
+                          {account.mobile ?? account.phone ?? account.email ?? "—"}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
+                          <div className="font-medium text-slate-900">
+                            {formatMoney(account.balance)}
+                          </div>
+                          {(account.isCustomer ? account.retainerAvailable : account.creditAvailable) > 0 ? (
+                            <div className="text-xs text-emerald-700">
+                              {account.isCustomer ? "Retainer" : "Credit"}{" "}
+                              {formatMoney(account.isCustomer ? account.retainerAvailable : account.creditAvailable)}
+                            </div>
+                          ) : null}
                         </td>
                         <td className="px-3 py-3">{statusBadge(account.status)}</td>
                         <td className="whitespace-nowrap px-3 py-3 text-slate-500">
@@ -328,7 +351,7 @@ export default async function AccountsPage({
                             </Link>
                             <form action={deleteAccount.bind(null, account.id)}>
                               <ConfirmSubmit
-                                message={`Delete Ã¢â‚¬Å“${accountDisplayName(account)}Ã¢â‚¬Â? Address and contact details are removed too.`}
+                                message={`Delete “${accountDisplayName(account)}”? Address and contact details are removed too.`}
                                 className="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
                               >
                                 <Trash2 size={15} />
@@ -349,7 +372,7 @@ export default async function AccountsPage({
           <Card>
             <CardHeader className="flex items-center justify-between gap-3">
               <CardTitle>
-                Allowed items Ã‚Â· {accountDisplayName({
+                Allowed items · {accountDisplayName({
                   salutation: itemsAccount.salutation,
                   firstName: itemsAccount.first_name,
                   middleName: itemsAccount.middle_name,
@@ -396,7 +419,7 @@ export default async function AccountsPage({
           <Card>
             <CardHeader className="flex items-center justify-between gap-3">
               <CardTitle>
-                Statement Ã‚Â· {accountDisplayName({
+                Statement · {accountDisplayName({
                   salutation: statementAccount.salutation,
                   firstName: statementAccount.first_name,
                   middleName: statementAccount.middle_name,
@@ -457,10 +480,12 @@ export default async function AccountsPage({
                               <span className="font-medium text-slate-800">
                                 {statementBalances.is_customer ? "Opening retainer" : "Opening credit"}
                               </span>
+                            ) : row.entry_kind === "credit_note" ? (
+                              <span className="font-medium text-slate-800">Credit note {row.reference}</span>
                             ) : (
                               <span className="font-medium text-slate-800">
                                 {statementBalances.is_customer ? "Receipt" : "Payment"}
-                                {row.reference ? ` Ã‚Â· ${row.reference}` : ""}
+                                {row.reference ? ` · ${row.reference}` : ""}
                               </span>
                             )}
                             <div className="text-xs text-slate-500">
@@ -475,7 +500,7 @@ export default async function AccountsPage({
                             {formatMoney(Number(row.amount))}
                           </td>
                           <td className="py-2 text-right text-xs text-slate-600">
-                            {row.entry_kind === "document" ? (
+                            {row.entry_kind === "document" || row.entry_kind === "credit_note" ? (
                               <>
                                 {row.paid ? "Paid" : `Open ${formatMoney(Number(row.doc_balance))}`}
                               </>

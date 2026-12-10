@@ -1,37 +1,99 @@
 ﻿import { NextResponse } from "next/server";
-import { requireSession } from "@/lib/auth";
-import { getInvoice, getInvoiceDetails, getShop, getAccount } from "@/lib/procedures";
+
 import { accountDisplayName } from "@/lib/accounts";
-import { dateStr, escapeHtml, money, printPage } from "@/lib/print";
+import { requireSession } from "@/lib/auth";
+import { dateStr, escapeHtml, money, printPage, shopHeader } from "@/lib/print";
+import { getAccount, getInvoice, getInvoiceDetails, getSettings, getShop, getShopLogo } from "@/lib/procedures";
+import { whatsappLink } from "@/lib/share";
+import { invoiceTypeLabel } from "@/lib/validation";
+
+const dashMoney = (value: unknown) => (value === null || value === undefined || value === "" ? "—" : money(value));
 
 export async function GET(request: Request) {
   const session = await requireSession();
-  const id = new URL(request.url).searchParams.get("id");
+  const url = new URL(request.url);
+  const id = url.searchParams.get("id");
   if (!id) return new NextResponse("Missing id", { status: 400 });
-  const [shop, invoice] = await Promise.all([getShop(session.shopId), getInvoice(session.shopId, id)]);
+  const thermal = url.searchParams.get("paper") === "thermal";
+
+  const [shop, settings, invoice, logo] = await Promise.all([
+    getShop(session.shopId),
+    getSettings(session.shopId),
+    getInvoice(session.shopId, id),
+    getShopLogo(session.shopId),
+  ]);
   if (!invoice) return new NextResponse("Not found", { status: 404 });
-  const [details, account] = await Promise.all([getInvoiceDetails(session.shopId, id), getAccount(session.shopId, invoice.account_id)]);
-  const name = account ? accountDisplayName({ salutation: account.salutation, firstName: account.first_name, middleName: account.middle_name, lastName: account.last_name, parent: account.parent }) : invoice.account_id;
+
+  const [details, account] = await Promise.all([
+    getInvoiceDetails(session.shopId, id),
+    getAccount(session.shopId, invoice.account_id),
+  ]);
+  const name = account
+    ? accountDisplayName({
+        salutation: account.salutation,
+        firstName: account.first_name,
+        middleName: account.middle_name,
+        lastName: account.last_name,
+        parent: account.parent,
+      })
+    : invoice.account_id;
+  const shopName = shop?.name ?? "HissaabBook";
+
+  const head = thermal
+    ? '<tr><th>Item</th><th class="right">Qty</th><th class="right">Rate</th><th class="right">Amount</th></tr>'
+    : '<tr><th>Item</th><th>Batch</th><th>Expiry</th><th>HSN</th><th class="right">Qty</th><th class="right">MRP</th><th class="right">Rate</th><th class="right">Disc%</th><th class="right">VAT%</th><th class="right">Amount</th></tr>';
+
+  const lines = thermal
+    ? details
+        .map(
+          (l) =>
+            `<tr><td>${escapeHtml(l.item_name ?? "")}${l.batch ? ` <span class="muted">${escapeHtml(l.batch)}</span>` : ""}</td><td class="right">${Number(l.qty ?? 0)}</td><td class="right">${dashMoney(l.rate ?? l.mrp)}</td><td class="right">${money(l.amount)}</td></tr>`
+        )
+        .join("")
+    : details
+        .map(
+          (l) =>
+            `<tr><td>${escapeHtml(l.item_name ?? "")}${l.pack ? ` <span class="muted">(${escapeHtml(l.pack)})</span>` : ""}</td><td>${escapeHtml(l.batch ?? "—")}</td><td>${dateStr(l.exp_date)}</td><td>${escapeHtml(l.hsn_code ?? "")}</td><td class="right">${Number(l.qty ?? 0)}</td><td class="right">${dashMoney(l.mrp)}</td><td class="right">${dashMoney(l.rate)}</td><td class="right">${Number(l.discount ?? 0)}</td><td class="right">${Number(l.vat ?? 0)}</td><td class="right">${money(l.amount)}</td></tr>`
+        )
+        .join("");
+
   const body = `
-    <h1>${escapeHtml(shop?.name ?? "HissaabBook")}</h1>
+    ${shopHeader({
+      name: shopName,
+      address: settings?.address,
+      city: settings?.city,
+      phone: settings?.phone,
+      gstin: settings?.gst_tin_number,
+      hasLogo: Boolean(logo),
+    })}
     <h2>Invoice ${escapeHtml(String(invoice.invoice_number))}</h2>
     <div class="meta">
       <div><span>Date:</span> ${dateStr(invoice.invoice_date)}</div>
       <div><span>Customer:</span> <strong>${escapeHtml(name)}</strong></div>
-      <div><span>Type:</span> ${invoice.invoice_type}</div>
+      ${account?.gst_tin_number ? `<div><span>GSTIN:</span> ${escapeHtml(account.gst_tin_number)}</div>` : ""}
+      <div><span>Type:</span> ${escapeHtml(invoiceTypeLabel[invoice.invoice_type] ?? String(invoice.invoice_type))}</div>
       ${invoice.client ? `<div><span>Client:</span> ${escapeHtml(invoice.client)}</div>` : ""}
       ${invoice.memo ? `<div><span>Memo:</span> ${escapeHtml(invoice.memo)}</div>` : ""}
     </div>
-    <table><thead><tr><th>Item</th><th>Batch</th><th class="right">Qty</th><th class="right">Rate</th><th class="right">Disc%</th><th class="right">VAT%</th><th class="right">Amount</th></tr></thead><tbody>
-      ${details.map((l) => `<tr><td>${escapeHtml(l.item_name ?? "")}${l.pack ? ` <span class="muted">(${escapeHtml(l.pack)})</span>` : ""}</td><td>${escapeHtml(l.batch ?? "—")}</td><td class="right">${Number(l.qty ?? 0)}</td><td class="right">${money(l.rate ?? l.mrp)}</td><td class="right">${Number(l.discount ?? 0)}</td><td class="right">${Number(l.vat ?? 0)}</td><td class="right">${money(l.amount)}</td></tr>`).join("")}
-    </tbody></table>
+    <table><thead>${head}</thead><tbody>${lines}</tbody></table>
     <div class="totals">
       <div><span>Subtotal</span><span>${money(invoice.total_amount)}</span></div>
       <div><span>VAT</span><span>${money(invoice.vat_amount)}</span></div>
       <div><span>Discount</span><span>- ${money(invoice.discount_amount)}</span></div>
       <div class="grand"><span>Total</span><span>${money(invoice.invoice_amount)}</span></div>
-      <div><span>Paid</span><span>${money((Number(invoice.invoice_amount) - Number(invoice.balance)))}</span></div>
+      <div><span>Paid</span><span>${money(Number(invoice.invoice_amount) - Number(invoice.balance))}</span></div>
       <div><span>Balance</span><span>${money(invoice.balance)}</span></div>
-    </div>`;
-  return new NextResponse(printPage(`Invoice ${invoice.invoice_number}`, body), { headers: { "content-type": "text/html; charset=utf-8" } });
+    </div>
+    ${shop?.greeting ? `<p class="footer">${escapeHtml(shop.greeting)}</p>` : ""}`;
+
+  const message = `Invoice ${invoice.invoice_number} from ${shopName} dated ${dateStr(invoice.invoice_date)}: total ${money(invoice.invoice_amount)}, balance due ${money(invoice.balance)}. Thank you.`;
+  const toolbarExtra = [
+    `<a href="/api/print/invoice?id=${escapeHtml(encodeURIComponent(id))}&paper=${thermal ? "a4" : "thermal"}">${thermal ? "A4 layout" : "80 mm receipt"}</a>`,
+    `<a href="${escapeHtml(whatsappLink(account?.mobile || account?.phone, message))}" target="_blank" rel="noreferrer">WhatsApp</a>`,
+  ].join("");
+
+  return new NextResponse(
+    printPage(`Invoice ${invoice.invoice_number}`, body, { paper: thermal ? "thermal" : "a4", toolbarExtra }),
+    { headers: { "content-type": "text/html; charset=utf-8" } }
+  );
 }

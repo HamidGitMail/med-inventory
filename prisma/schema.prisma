@@ -80,6 +80,23 @@ model Shop {
   quickInvoices          QuickInvoice[]
   quickCustomerNotes     QuickCustomerNote[]
   quickDistributorNotes  QuickDistributorNote[]
+  auditLogs              AuditLog[]
+}
+
+/// Who changed what, per shop. Written by the stored procedures' write helper and the login throttle.
+model AuditLog {
+  id        String   @id @default(cuid())
+  shopId    String
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  userId    String?
+  userName  String?
+  action    String
+  entity    String?
+  entityId  String?
+  summary   String?
+  createdAt DateTime @default(now())
+
+  @@index([shopId, createdAt])
 }
 
 model User {
@@ -91,6 +108,8 @@ model User {
   displayName  String?
   role         UserRole @default(STAFF)
   isActive     Boolean  @default(true)
+  failedLogins Int      @default(0)
+  lockedUntil  DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -168,6 +187,8 @@ model Item {
   location     String? // legacy ItemLocation
   manufacturer String?
   description  String? // legacy ItemDescription
+  barcode      String?
+  reorderLevel Decimal? @db.Decimal(18, 3)
   groupId      String?
   group        Group?   @relation(fields: [groupId], references: [id], onDelete: SetNull)
   createdAt    DateTime @default(now())
@@ -177,6 +198,7 @@ model Item {
   prices ItemPriceTax[]
 
   @@unique([shopId, name])
+  @@unique([shopId, barcode])
   @@index([shopId])
   @@index([groupId])
 }
@@ -250,6 +272,8 @@ model Account {
   licenseNumber    String?
   gstTinNumber     String?
   cstNumber        String?
+  creditDays       Int      @default(0)
+  openingDate      DateTime?
   balance          Decimal  @default(0) @db.Decimal(18, 2)
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt

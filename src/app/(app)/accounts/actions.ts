@@ -1,11 +1,11 @@
-﻿"use server";
+"use server";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { accountStatusValue } from "@/lib/accounts";
 import type { SimpleFormState } from "@/lib/form-state";
-import { requireSession } from "@/lib/auth";
+import { requireCapability, requireSession } from "@/lib/auth";
 import {
   deleteAccount as deleteAccountProcedure,
   saveAccount as saveAccountProcedure,
@@ -49,6 +49,11 @@ export async function saveAccount(
     zip: field(formData, "zip"),
     memo: field(formData, "memo"),
     openingBalance: field(formData, "openingBalance") || "0",
+    licenseNumber: field(formData, "licenseNumber"),
+    gstTinNumber: field(formData, "gstTinNumber"),
+    cstNumber: field(formData, "cstNumber"),
+    creditDays: field(formData, "creditDays") || "0",
+    openingDate: field(formData, "openingDate"),
   });
 
   if (!parsed.success) {
@@ -82,6 +87,11 @@ export async function saveAccount(
     zip: input.zip,
     memo: input.memo,
     openingBalance: input.openingBalance,
+    licenseNumber: input.licenseNumber,
+    gstTinNumber: input.gstTinNumber,
+    cstNumber: input.cstNumber,
+    creditDays: input.creditDays,
+    openingDate: input.openingDate || null,
   });
 
   if (!result.ok) {
@@ -94,6 +104,16 @@ export async function saveAccount(
     }
     if (result.code === "not_found") {
       return { status: "error", message: "That account no longer exists." };
+    }
+    if (result.code === "opening_in_use") {
+      return {
+        status: "error",
+        message:
+          "The opening cannot go below the retainer or credit already used. Refund or apply it first, then try again.",
+        errors: {
+          openingBalance: ["This opening has already been used and cannot be reduced."],
+        },
+      };
     }
     return { status: "error", message: "The account could not be saved." };
   }
@@ -118,7 +138,7 @@ export async function saveAccount(
 
 /** Legacy rule: an account with invoices or bills attached cannot be deleted. */
 export async function deleteAccount(id: string) {
-  const session = await requireSession();
+  const session = await requireCapability("delete");
   const result = await deleteAccountProcedure(session.shopId, id);
 
   if (!result.ok) {
@@ -126,12 +146,16 @@ export async function deleteAccount(id: string) {
     if (result.code === "not_found") {
       message = "That account no longer exists.";
     } else if (result.code === "in_use") {
-      const invoices = result.invoices ?? 0;
-      const bills = result.bills ?? 0;
-      message =
-        invoices > 0
-          ? `${result.account_code} has ${invoices} invoice(s) attached. Delete or settle them first.`
-          : `${result.account_code} has ${bills} bill(s) attached. Delete or settle them first.`;
+      const attached = [
+        result.invoices ? `${result.invoices} invoice(s)` : null,
+        result.bills ? `${result.bills} bill(s)` : null,
+        result.receipts ? `${result.receipts} payment(s)` : null,
+        result.credit_notes ? `${result.credit_notes} credit note(s)` : null,
+      ].filter(Boolean);
+      message = `${result.account_code} has ${attached.join(", ")} on record. Accounts with history cannot be deleted.`;
+    } else if (result.code === "balance_held") {
+      const held = Number(result.retainer ?? 0) + Number(result.credit ?? 0);
+      message = `${result.account_code} still holds ${held.toFixed(2)} of retainer or credit. Refund or apply it before deleting.`;
     }
     redirect(`/accounts?error=${encodeURIComponent(message)}`);
   }

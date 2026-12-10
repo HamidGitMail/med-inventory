@@ -4,15 +4,18 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { can, type Capability } from "@/lib/permissions";
+import { getUserStatus } from "@/lib/procedures";
+import { getSession } from "@/lib/session";
 import {
   SESSION_COOKIE,
   SESSION_MAX_AGE,
   signSessionToken,
-  verifySessionToken,
   type SessionPayload,
 } from "@/lib/session-token";
 
 export type { SessionPayload };
+export { getSession };
 
 export async function createSession(payload: SessionPayload) {
   const token = await signSessionToken(payload);
@@ -26,16 +29,24 @@ export async function createSession(payload: SessionPayload) {
   });
 }
 
-export const getSession = cache(async (): Promise<SessionPayload | null> => {
-  const store = await cookies();
-  const token = store.get(SESSION_COOKIE)?.value;
-  if (!token) return null;
-  return verifySessionToken(token);
-});
+const activeUser = cache((shopId: string, userId: string) => getUserStatus(shopId, userId));
 
+/** Checks the signed cookie and the user's live status, so a disabled user is signed out at once. */
 export async function requireSession(): Promise<SessionPayload> {
   const session = await getSession();
   if (!session) redirect("/login");
+
+  const status = await activeUser(session.shopId, session.userId);
+  if (!status || !status.is_active) redirect("/login?reason=inactive");
+
+  return { ...session, role: status.role, loginName: status.login_name };
+}
+
+export async function requireCapability(capability: Capability): Promise<SessionPayload> {
+  const session = await requireSession();
+  if (!can(session.role, capability)) {
+    redirect(`/dashboard?error=${encodeURIComponent("Your role does not allow that.")}`);
+  }
   return session;
 }
 

@@ -33,6 +33,12 @@ export const itemSchema = z.object({
     .max(2000, "Description is too long.")
     .default(""),
   groupId: z.string().trim().default(""),
+  barcode: z.string().trim().max(60, "Barcode is too long.").default(""),
+  reorderLevel: z
+    .string()
+    .trim()
+    .default("")
+    .refine((value) => value === "" || (Number.isFinite(Number(value)) && Number(value) >= 0), "Reorder level must be zero or more."),
 });
 
 export type ItemInput = z.infer<typeof itemSchema>;
@@ -109,6 +115,20 @@ export const accountSchema = z.object({
     .number()
     .min(0, "Opening balance cannot be negative.")
     .default(0),
+  licenseNumber: z.string().trim().max(60, "Licence number is too long.").default(""),
+  gstTinNumber: z.string().trim().max(30, "GSTIN is too long.").default(""),
+  cstNumber: z.string().trim().max(30, "CST number is too long.").default(""),
+  creditDays: z.coerce
+    .number()
+    .int("Credit days must be a whole number.")
+    .min(0, "Credit days cannot be negative.")
+    .max(3650, "Credit days is too large.")
+    .default(0),
+  openingDate: z
+    .string()
+    .trim()
+    .default("")
+    .refine((value) => value === "" || /^\d{4}-\d{2}-\d{2}$/.test(value), "Enter the opening date as a date."),
 });
 
 export type AccountInput = z.infer<typeof accountSchema>;

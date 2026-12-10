@@ -1,9 +1,9 @@
-﻿"use server";
+"use server";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { requireSession } from "@/lib/auth";
+import { requireCapability, requireSession } from "@/lib/auth";
 import {
   deleteExpenseCode as deleteCode,
   deleteExpenseLog as deleteLog,
@@ -37,7 +37,7 @@ export async function saveExpenseCode(_prev: FormState = idle, formData: FormDat
 }
 
 export async function deleteExpenseCode(id: string) {
-  const session = await requireSession();
+  const session = await requireCapability("delete");
   const result = await deleteCode(session.shopId, id);
   revalidatePath("/expenses");
   if (!result.ok) redirect(`/expenses?tab=codes&error=${encodeURIComponent(result.code === "in_use" ? "This expense is used in logs." : "The expense could not be deleted.")}`);
@@ -66,7 +66,7 @@ export async function saveExpenseLog(_prev: FormState = idle, formData: FormData
 }
 
 export async function deleteExpenseLog(id: string) {
-  const session = await requireSession();
+  const session = await requireCapability("delete");
   await deleteLog(session.shopId, id);
   revalidatePath("/expenses");
   redirect("/expenses?tab=logs&flash=Log%20deleted");

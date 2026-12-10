@@ -31,6 +31,11 @@ export type AccountDefaults = {
   website: string | null;
   memo: string | null;
   openingBalance: number;
+  openingDate?: string | null;
+  creditDays?: number;
+  licenseNumber?: string | null;
+  gstTinNumber?: string | null;
+  cstNumber?: string | null;
   phone: string | null;
   mobile: string | null;
   email: string | null;
@@ -273,7 +278,7 @@ export function AccountForm({
 
       <Section title="Opening balance">
         <Field
-          label="Previous / opening balance"
+          label="Opening retainer / credit"
           htmlFor="openingBalance"
           error={state.errors?.openingBalance}
         >
@@ -290,6 +295,43 @@ export function AccountForm({
               ? "Added to this customer's retainer available. It is not counted as an unpaid invoice."
               : "Added to this distributor's credit available. It is not counted as an unpaid bill."}
           </p>
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Opening as of" htmlFor="openingDate" error={state.errors?.openingDate}>
+            <Input
+              id="openingDate"
+              name="openingDate"
+              type="date"
+              defaultValue={account?.openingDate ?? ""}
+            />
+          </Field>
+          <Field label="Credit period (days)" htmlFor="creditDays" error={state.errors?.creditDays}>
+            <Input
+              id="creditDays"
+              name="creditDays"
+              type="number"
+              min="0"
+              step="1"
+              defaultValue={account?.creditDays ?? 0}
+            />
+          </Field>
+        </div>
+        <p className="-mt-2 text-xs text-slate-500">
+          The credit period sets when open invoices or bills fall due for the ageing report and reminders.
+        </p>
+      </Section>
+
+      <Section title="Tax and licence">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="GSTIN" htmlFor="gstTinNumber" error={state.errors?.gstTinNumber}>
+            <Input id="gstTinNumber" name="gstTinNumber" defaultValue={account?.gstTinNumber ?? ""} />
+          </Field>
+          <Field label="CST number" htmlFor="cstNumber" error={state.errors?.cstNumber}>
+            <Input id="cstNumber" name="cstNumber" defaultValue={account?.cstNumber ?? ""} />
+          </Field>
+        </div>
+        <Field label="Licence number" htmlFor="licenseNumber" error={state.errors?.licenseNumber}>
+          <Input id="licenseNumber" name="licenseNumber" defaultValue={account?.licenseNumber ?? ""} />
         </Field>
       </Section>
 

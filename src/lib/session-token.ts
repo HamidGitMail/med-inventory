@@ -10,6 +10,7 @@ export type SessionPayload = {
 };
 
 export const SESSION_COOKIE = "hb_session";
+export const REMEMBER_COOKIE = "hb_remember";
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 
 function secretKey() {

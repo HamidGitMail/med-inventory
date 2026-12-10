@@ -135,7 +135,7 @@ export default async function CreditsPage({
                         </td>
                         <td className="px-5 py-3 text-right">
                           {row.kind === "OPENING" ? (
-                            <span className="text-xs text-slate-400">Edit account</span>
+                            <Link href={`/accounts?edit=${row.account_id}`} className="text-xs font-medium text-emerald-700 hover:text-emerald-800">Edit account</Link>
                           ) : (
                             <form action={deleteCredit.bind(null, row.id)}>
                               <ConfirmSubmit
