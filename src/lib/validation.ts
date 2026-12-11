@@ -208,8 +208,8 @@ export const invoiceLineSchema = z.object({
     .default(0),
   vat: z.coerce
     .number()
-    .min(0, "VAT cannot be negative.")
-    .max(100, "VAT cannot exceed 100%.")
+    .min(0, "GST cannot be negative.")
+    .max(100, "GST cannot exceed 100%.")
     .default(0),
   free: z.number().nullable().default(null),
   hsnCode: z.string().trim().max(50, "HSN code is too long.").default(""),

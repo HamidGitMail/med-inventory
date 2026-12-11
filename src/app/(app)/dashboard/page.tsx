@@ -25,7 +25,9 @@ import { requireSession } from "@/lib/auth";
 import {
   getDashboard,
   getDashboardCharts,
+  listGlobalSettings,
   listRecentItems,
+  listStockAlerts,
 } from "@/lib/procedures";
 import { formatDate, formatMoney } from "@/lib/utils";
 
@@ -47,11 +49,25 @@ const quickActions = [
 export default async function DashboardPage() {
   const session = await requireSession();
 
-  const [summary, recentItems, charts] = await Promise.all([
+  const [summary, recentItems, charts, globalRows] = await Promise.all([
     getDashboard(session.shopId),
     listRecentItems(session.shopId, 5),
     getDashboardCharts(session.shopId, 6),
+    listGlobalSettings(session.shopId),
   ]);
+
+  const globalSettings = new Map(globalRows.map((row) => [row.param_name, row.param_value ?? ""]));
+  const expiryDays = Number(globalSettings.get("ExpiryAlertBefore") ?? 30);
+  const lowThreshold = Number(globalSettings.get("LowStockAlert") ?? 0);
+  const stockAlerts = await listStockAlerts(
+    session.shopId,
+    Number.isFinite(expiryDays) ? expiryDays : 30,
+    Number.isFinite(lowThreshold) ? lowThreshold : 0
+  );
+  const expired = stockAlerts.filter((alert) => alert.kind === "EXPIRED");
+  const nearExpiry = stockAlerts.filter((alert) => alert.kind === "NEAR_EXPIRY");
+  const lowStock = stockAlerts.filter((alert) => alert.kind === "LOW_STOCK");
+  const topAlerts = [...expired, ...nearExpiry, ...lowStock].slice(0, 6);
 
   const stats = [
     { label: "Items", value: summary?.item_count ?? 0, icon: Package, tone: statTones.sky, href: "/items" },
@@ -151,6 +167,52 @@ export default async function DashboardPage() {
           );
         })}
       </div>
+
+      {stockAlerts.length > 0 ? (
+        <Card className="overflow-hidden border-amber-200/70">
+          <CardHeader className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <CardTitle>Stock needs attention</CardTitle>
+              <p className="mt-0.5 text-xs text-slate-500">
+                {expired.length} expired batch{expired.length === 1 ? "" : "es"} · {nearExpiry.length} expiring soon ·{" "}
+                {lowStock.length} low on stock
+              </p>
+            </div>
+            <Link
+              href="/stock"
+              className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-emerald-700 transition-colors hover:text-emerald-800"
+            >
+              Review stock <ArrowRight size={13} />
+            </Link>
+          </CardHeader>
+          <CardBody className="p-0">
+            <ul className="divide-y divide-slate-100/80">
+              {topAlerts.map((alert, index) => {
+                const detail =
+                  alert.kind === "EXPIRED"
+                    ? `Expired ${formatDate(alert.exp_date)}`
+                    : alert.kind === "NEAR_EXPIRY"
+                      ? `Expires ${formatDate(alert.exp_date)} (${alert.days_left}d)`
+                      : `In stock ${Number(alert.qty)} · reorder at ${Number(alert.threshold)}`;
+                return (
+                  <li key={`${alert.kind}-${alert.item_id}-${alert.batch ?? index}`} className="flex items-center gap-3 px-5 py-3">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-slate-900">
+                        {alert.item_name}
+                        {alert.batch ? <span className="font-normal text-slate-500"> · {alert.batch}</span> : null}
+                      </span>
+                      <span className="block truncate text-xs text-slate-500">{detail}</span>
+                    </span>
+                    <Badge tone={alert.kind === "EXPIRED" ? "rose" : alert.kind === "NEAR_EXPIRY" ? "amber" : "slate"}>
+                      {alert.kind === "EXPIRED" ? "Expired" : alert.kind === "NEAR_EXPIRY" ? "Expiring" : "Low stock"}
+                    </Badge>
+                  </li>
+                );
+              })}
+            </ul>
+          </CardBody>
+        </Card>
+      ) : null}
 
       <DashboardCharts data={charts} />
 

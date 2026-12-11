@@ -9,6 +9,7 @@ import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { Flash } from "@/components/ui/flash";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { requireCapability } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 import { getSettings, getShopLogo, listAuditLog, listGlobalSettings, listUsers } from "@/lib/procedures";
 
 import { changeIdRecord, deleteUser, saveGlobalSettings, saveSettings, saveUser } from "./actions";
@@ -34,7 +35,7 @@ export default async function SettingsPage({
 }) {
   const session = await requireCapability("manage");
   const { tab = "shop", flash, error } = await searchParams;
-  const isOwner = session.role === "OWNER";
+  const isOwner = can(session.role, "owner");
   const tabs = ["shop", "global", "change-id", "backup", "import", "audit", "about", ...(isOwner ? ["users"] : [])];
   const activeTab = tabs.includes(tab) ? tab : "shop";
   const [settings, users, globalRows, logo, auditRows] = await Promise.all([
@@ -77,7 +78,7 @@ export default async function SettingsPage({
               <div>
                 <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Billing defaults</p>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  <Field label="Default bill VAT %" htmlFor="gs__BillVAT"><Input id="gs__BillVAT" name="gs__BillVAT" type="number" step="0.0001" defaultValue={g("BillVAT","0.0000")} /></Field>
+                  <Field label="Default bill GST %" htmlFor="gs__BillVAT"><Input id="gs__BillVAT" name="gs__BillVAT" type="number" step="0.0001" defaultValue={g("BillVAT","0.0000")} /></Field>
                   <Field label="Default bill discount %" htmlFor="gs__BillDiscount"><Input id="gs__BillDiscount" name="gs__BillDiscount" type="number" step="0.0001" defaultValue={g("BillDiscount","0.0000")} /></Field>
                   <Field label="Default invoice discount %" htmlFor="gs__InvoiceDiscount"><Input id="gs__InvoiceDiscount" name="gs__InvoiceDiscount" type="number" step="0.0001" defaultValue={g("InvoiceDiscount","0.0000")} /></Field>
                   <Field label="Default invoice markup %" htmlFor="gs__InvoiceMarkup"><Input id="gs__InvoiceMarkup" name="gs__InvoiceMarkup" type="number" step="0.0001" defaultValue={g("InvoiceMarkup","0.0000")} /></Field>
@@ -102,7 +103,7 @@ export default async function SettingsPage({
               </div>
               <div>
                 <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Offers / pricing notes</p>
-                <p className="text-sm text-slate-600">Line-level free qty, discount and VAT are supported on bills/invoices. Use the defaults above for standard pricing; item-specific pricing can be managed from item/account controls.</p>
+                <p className="text-sm text-slate-600">Line-level free qty, discount and GST are supported on bills/invoices. Use the defaults above for standard pricing; item-specific pricing can be managed from item/account controls.</p>
               </div>
               <Button type="submit">Save global settings</Button>
             </StatefulForm>

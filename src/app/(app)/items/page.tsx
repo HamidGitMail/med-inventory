@@ -211,7 +211,7 @@ export default async function ItemsPage({
                         <th className="py-2 pr-3 text-right font-semibold">Rate</th>
                         <th className="py-2 pr-3 text-right font-semibold">MRP</th>
                         <th className="py-2 pr-3 text-right font-semibold">Bill disc %</th>
-                        <th className="py-2 pr-3 text-right font-semibold">Bill VAT %</th>
+                        <th className="py-2 pr-3 text-right font-semibold">Bill GST %</th>
                         <th className="py-2 pr-3 text-right font-semibold">Inv disc %</th>
                         <th className="py-2 pr-3 text-right font-semibold">Inv markup %</th>
                         <th className="py-2 text-right font-semibold"><span className="sr-only">Actions</span></th>
@@ -255,13 +255,13 @@ export default async function ItemsPage({
                 <Field label="Bill discount %" htmlFor="billDiscount">
                   <Input id="billDiscount" name="billDiscount" type="number" step="0.01" min="0" />
                 </Field>
-                <Field label="Bill VAT %" htmlFor="billVat">
+                <Field label="Bill GST %" htmlFor="billVat">
                   <Input id="billVat" name="billVat" type="number" step="0.01" min="0" />
                 </Field>
                 <Field label="Invoice discount %" htmlFor="invoiceDiscount">
                   <Input id="invoiceDiscount" name="invoiceDiscount" type="number" step="0.01" min="0" />
                 </Field>
-                <Field label="Invoice markup % (applied as VAT)" htmlFor="invoiceMarkup">
+                <Field label="Invoice markup % (applied as GST)" htmlFor="invoiceMarkup">
                   <Input id="invoiceMarkup" name="invoiceMarkup" type="number" step="0.01" min="0" />
                 </Field>
                 <div className="sm:col-span-2 flex items-center justify-between gap-3">

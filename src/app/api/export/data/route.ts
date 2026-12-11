@@ -80,7 +80,7 @@ export async function GET(request: Request) {
       break;
     }
     case "sales": {
-      header = ["Invoice", "Date", "Account", "Client", "Total", "VAT", "Discount", "Amount", "Balance"];
+      header = ["Invoice", "Date", "Account", "Client", "Total", "GST", "Discount", "Amount", "Balance"];
       rows = (await listInvoices(shopId, "all", "", from, to)).map((invoice) => [
         invoice.invoice_number,
         day(invoice.invoice_date),
@@ -95,7 +95,7 @@ export async function GET(request: Request) {
       break;
     }
     case "purchases": {
-      header = ["Bill", "Date", "Distributor", "Client", "Total", "VAT", "Discount", "Amount", "Balance"];
+      header = ["Bill", "Date", "Distributor", "Client", "Total", "GST", "Discount", "Amount", "Balance"];
       rows = (await listBills(shopId, "all", "", from, to)).map((bill) => [
         bill.bill_number,
         day(bill.bill_date),
@@ -112,7 +112,8 @@ export async function GET(request: Request) {
     case "ageing-customers":
     case "ageing-distributors": {
       header = ["Account", "Code", "Phone", "Credit days", "Not due", "1-30 days", "31-60 days", "61-90 days", "Over 90 days", "Total"];
-      rows = (await ageing(shopId, view === "ageing-customers" ? "customer" : "distributor", today)).map((row) => [
+      const asOf = dateParam(url.searchParams.get("asOf")) ?? today;
+      rows = (await ageing(shopId, view === "ageing-customers" ? "customer" : "distributor", asOf)).map((row) => [
         row.account_name,
         row.account_code,
         row.phone,
@@ -127,7 +128,7 @@ export async function GET(request: Request) {
       break;
     }
     case "item-sales": {
-      header = ["Item", "Qty", "Sales", "VAT", "Discount", "Net", "Cost", "Profit"];
+      header = ["Item", "Qty", "Sales", "GST", "Discount", "Net", "Cost", "Profit"];
       rows = (await itemSalesReport(shopId, from, to)).map((row) => [
         row.item_name,
         Number(row.qty),
@@ -141,7 +142,7 @@ export async function GET(request: Request) {
       break;
     }
     case "hsn": {
-      header = ["HSN", "VAT %", "Taxable", "VAT", "Total"];
+      header = ["HSN", "GST %", "Taxable", "GST", "Total"];
       rows = (await hsnSummary(shopId, from, to)).map((row) => [
         row.hsn_code,
         Number(row.vat_rate),

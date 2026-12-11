@@ -1,4 +1,4 @@
-﻿-- Fresh-software rule (no mixed retainer/credit side effects):
+-- Fresh-software rule (no mixed retainer/credit side effects):
 -- 1) Normal payments (methods 1,4-7) must be fully allocated to open documents.
 -- 2) Retainer/credit balance changes happen ONLY via hb_retainer_save / hb_credit_save.
 -- 3) Invoice/bill save does not accept overpayment and does not auto-create/use retainer/credit.

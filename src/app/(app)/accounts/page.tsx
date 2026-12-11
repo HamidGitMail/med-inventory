@@ -351,7 +351,7 @@ export default async function AccountsPage({
                             </Link>
                             <form action={deleteAccount.bind(null, account.id)}>
                               <ConfirmSubmit
-                                message={`Delete “${accountDisplayName(account)}”? Address and contact details are removed too.`}
+                                message={`Delete “${accountDisplayName(account)}”? This also removes the address and contact details. It is blocked if the account has invoices, bills, receipts, credit notes, a held retainer/credit, or statement history.`}
                                 className="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
                               >
                                 <Trash2 size={15} />

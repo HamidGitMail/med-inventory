@@ -182,7 +182,7 @@ create or replace function hb_bill_save(
 )
 returns jsonb
 language plpgsql
-as $
+as $$
 declare
   v_id           text := nullif(btrim(coalesce(p_id, '')), '');
   v_existing_id  text;
@@ -407,7 +407,7 @@ begin
 
   return jsonb_build_object('ok', true, 'id', v_id, 'bill_number', v_number, 'bill_amount', v_bill_amount, 'balance', v_balance);
 end;
-$;
+$$;
 
 -- Replace bill delete to reverse stock.
 create or replace function hb_bill_delete(p_shop_id text, p_id text)

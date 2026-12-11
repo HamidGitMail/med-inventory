@@ -1,4 +1,4 @@
-﻿-- Separate retainer (customer) and credit (distributor) transaction flows.
+-- Separate retainer (customer) and credit (distributor) transaction flows.
 -- Each flow records a signed transaction:
 --   RETAINER: RECEIVE/OPENING = credit (+), APPLY/REFUND = debit (-)
 --   CREDIT:   RECEIVE/OPENING = credit (+), APPLY/REFUND = debit (-)

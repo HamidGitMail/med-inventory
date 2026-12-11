@@ -1,4 +1,4 @@
-﻿-- Settings, users, and basic reports.
+-- Settings, users, and basic reports.
 
 create or replace function hb_settings_get(p_shop_id text)
 returns table (

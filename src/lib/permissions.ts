@@ -7,10 +7,10 @@ export type Capability = "write" | "delete" | "manage" | "owner";
  * owner:  user accounts, backup and restore (owners only)
  */
 const granted: Record<Capability, readonly string[]> = {
-  write: ["OWNER", "ADMIN", "STAFF"],
-  delete: ["OWNER", "ADMIN"],
-  manage: ["OWNER", "ADMIN"],
-  owner: ["OWNER"],
+  write: ["OWNER", "ADMIN", "STAFF", "SUPER_ADMIN"],
+  delete: ["OWNER", "ADMIN", "SUPER_ADMIN"],
+  manage: ["OWNER", "ADMIN", "SUPER_ADMIN"],
+  owner: ["OWNER", "SUPER_ADMIN"],
 };
 
 export function can(role: string, capability: Capability) {

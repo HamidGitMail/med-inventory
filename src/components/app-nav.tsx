@@ -16,6 +16,7 @@ import {
   Package,
   PieChart,
   Receipt,
+  Search,
   Settings,
   Users,
   Wallet,
@@ -377,15 +378,31 @@ function AppNav({
               </p>
             </div>
           </div>
-          <form action={logout}>
-            <button
-              type="submit"
-              aria-label="Sign out"
+          <div className="flex items-center gap-1">
+            <Link
+              href="/search"
+              aria-label="Search"
               className="grid h-9 w-9 place-items-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
             >
-              <LogOut size={16} />
-            </button>
-          </form>
+              <Search size={16} />
+            </Link>
+            <Link
+              href="/account"
+              aria-label="My account"
+              className="grid h-9 w-9 place-items-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            >
+              <KeyRound size={16} />
+            </Link>
+            <form action={logout}>
+              <button
+                type="submit"
+                aria-label="Sign out"
+                className="grid h-9 w-9 place-items-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+              >
+                <LogOut size={16} />
+              </button>
+            </form>
+          </div>
         </div>
         <nav className="flex gap-1.5 overflow-x-auto px-3 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {allItems.map((item) => (

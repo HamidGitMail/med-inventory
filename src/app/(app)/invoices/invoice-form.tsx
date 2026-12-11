@@ -307,7 +307,7 @@ export function InvoiceForm({
               <th className="px-2 py-2 font-semibold">Qty</th>
               <th className="px-2 py-2 font-semibold">Rate</th>
               <th className="px-2 py-2 font-semibold">Disc %</th>
-              <th className="px-2 py-2 font-semibold">VAT %</th>
+              <th className="px-2 py-2 font-semibold">GST %</th>
               <th className="px-2 py-2 text-right font-semibold">Amount</th>
               <th className="px-2 py-2" />
             </tr>
@@ -391,7 +391,7 @@ export function InvoiceForm({
                         updateRow(index, { vat: event.currentTarget.value })
                       }
                       className="w-20"
-                      aria-label={`VAT percent, line ${index + 1}`}
+                      aria-label={`GST percent, line ${index + 1}`}
                     />
                   </td>
                   <td className="px-2 py-2 text-right font-medium text-slate-700">
@@ -464,7 +464,7 @@ export function InvoiceForm({
               </dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-slate-500">VAT</dt>
+              <dt className="text-slate-500">GST</dt>
               <dd className="font-medium text-slate-900">
                 {formatMoney(totals.vat)}
               </dd>

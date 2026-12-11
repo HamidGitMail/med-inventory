@@ -20,12 +20,12 @@ export async function GET(request: Request) {
       <div><span>Distributor:</span> <strong>${escapeHtml(name)}</strong></div>
       ${note.memo ? `<div><span>Memo:</span> ${escapeHtml(note.memo)}</div>` : ""}
     </div>
-    <table><thead><tr><th>Item</th><th>Batch</th><th class="right">Qty</th><th class="right">Rate</th><th class="right">Disc%</th><th class="right">VAT%</th><th class="right">Amount</th></tr></thead><tbody>
+    <table><thead><tr><th>Item</th><th>Batch</th><th class="right">Qty</th><th class="right">Rate</th><th class="right">Disc%</th><th class="right">GST%</th><th class="right">Amount</th></tr></thead><tbody>
       ${details.map((l) => `<tr><td>${escapeHtml(l.item_name ?? "")}</td><td>${escapeHtml(l.batch ?? "—")}</td><td class="right">${Number(l.qty ?? 0)}</td><td class="right">${money(l.rate ?? l.mrp)}</td><td class="right">${Number(l.discount ?? 0)}</td><td class="right">${Number(l.vat ?? 0)}</td><td class="right">${money(l.amount)}</td></tr>`).join("")}
     </tbody></table>
     <div class="totals">
       <div><span>Subtotal</span><span>${money(note.total_amount)}</span></div>
-      <div><span>VAT</span><span>${money(note.vat_amount)}</span></div>
+      <div><span>GST</span><span>${money(note.vat_amount)}</span></div>
       <div><span>Discount</span><span>- ${money(note.discount_amount)}</span></div>
       <div class="grand"><span>Total</span><span>${money(note.note_amount)}</span></div>
       <div><span>Balance</span><span>${money(note.balance)}</span></div>

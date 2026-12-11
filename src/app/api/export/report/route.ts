@@ -23,7 +23,7 @@ export async function GET(request: Request) {
     ["Sales", "Paid", r.sales?.paid_count ?? 0],
     ["Sales", "Unpaid", r.sales?.unpaid_count ?? 0],
     ["Sales", "Total amount", Number(r.sales?.total_amount ?? 0)],
-    ["Sales", "VAT", Number(r.sales?.total_vat ?? 0)],
+    ["Sales", "GST", Number(r.sales?.total_vat ?? 0)],
     ["Sales", "Discount", Number(r.sales?.total_discount ?? 0)],
     ["Sales", "Invoice amount", Number(r.sales?.invoice_amount ?? 0)],
     ["Sales", "Balance", Number(r.sales?.balance ?? 0)],

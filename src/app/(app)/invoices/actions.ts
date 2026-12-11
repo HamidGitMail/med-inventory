@@ -9,6 +9,7 @@ import {
   deleteInvoice as deleteInvoiceProcedure,
   globalSettingValue,
   listAccountItems,
+  listItems,
   saveInvoice as saveInvoiceProcedure,
   saveQuickInvoice as saveQuickInvoiceProcedure,
   type StockCheckRow,
@@ -101,10 +102,15 @@ export async function saveInvoice(
   if (shortages.length > 0) {
     const allowNegative = (await globalSettingValue(session.shopId, "NegativeStock")) === "1";
     const allowExpired = (await globalSettingValue(session.shopId, "AllowExpiredSale")) === "1";
+    // Free-text lines (quick/manual invoices) have no catalogue item and no stock to check.
+    const catalogue = new Set(
+      (await listItems(session.shopId, "")).map((item) => item.name.trim().toLowerCase())
+    );
     const blocking = shortages.filter(
       (row) =>
-        (!allowNegative && (Number(row.have_qty) < Number(row.need_qty) || row.have_units < row.need_units)) ||
-        (!allowExpired && row.expired)
+        catalogue.has(row.item_name.trim().toLowerCase()) &&
+        ((!allowNegative && (Number(row.have_qty) < Number(row.need_qty) || row.have_units < row.need_units)) ||
+          (!allowExpired && row.expired))
     );
     if (blocking.length > 0) {
       return {

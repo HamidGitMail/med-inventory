@@ -10,17 +10,19 @@ mechanical port. Business rules and the data model are reused, the WinForms desi
 
 | Module | State |
 | --- | --- |
-| Shop / user + session auth | done |
+| Shop / user + session auth | done (roles, live user status, login throttle, remember name) |
 | Groups (items, customers, distributors) | done |
-| Items | done |
-| Accounts (customers / distributors) | done (includes opening balance compensating doc) |
-| Invoices (invoice, quick, manual, expense) | done (sales decrement stock; delete restores) |
+| Items | done (barcode, reorder level) |
+| Accounts (customers / distributors) | done (opening balance kept as retainer/credit advance) |
+| Invoices (invoice, quick, manual, expense) | done (sales decrement stock; delete restores; stock/expiry guard) |
 | Bills (bill, quick, manual) | done (receive stock on save; reverse on delete/edit) |
 | Payments (customer receipts / distributor payments) | done |
 | Expenses (codes & logs) | done |
-| Reports (sales/purchases/payments/expenses summary) | done |
-| Settings (shop profile & users) | done |
+| Reports (summary, item sales, HSN, ageing, day book, P&L, valuation) | done (+ CSV export) |
+| Settings (shop profile, users, global settings, logo, audit log) | done |
 | Receive items & stock reconciliation | done (bill receive + manual reconcile) |
+| Backup & restore · CSV import · global search | done |
+| Password self-service · expiry / low-stock alerts | done |
 
 ## Getting started
 
@@ -134,9 +136,8 @@ is the only module that calls them; pages and server actions never write SQL.
   `ContactCommunication` are stored per account. Deleting an account removes both, because
   the polymorphic link has no foreign key.
 - Status keeps the legacy numbering: `1` Active, `2` Inactive, `3` Closed.
-- Deleting an account with invoices or bills attached is refused, matching the legacy guard.
-- Opening balances are **not** ported yet: the desktop app wrote a negative invoice (customers)
-  or a bill (distributors) for the previous balance. That belongs with the invoices/bills module.
+- Deleting an account is refused when it has invoices, bills, receipts, credit notes, a held retainer/credit, or statement history.
+- Opening balances are kept as an **advance**, not an unpaid document: a customer's opening balance becomes `retainerAvailable`, a distributor's becomes `creditAvailable`, and neither is counted in `Account.balance` (which is the sum of open documents only).
 
 ### Invoices (ported rules)
 
@@ -144,8 +145,8 @@ is the only module that calls them; pages and server actions never write SQL.
 The quick customer name is stored on `Invoice.client`.
 
 - Line `amount = qty × rate`.
-- Line VAT is `amount × vat%`. Line discount is `(amount + VAT) × discount%`.
-- `totalAmount` is the sum of line amounts; `invoiceAmount = total + VAT − discount`.
+- Line GST is `amount × vat%`. Line discount is `(amount + GST) × discount%`.
+- `totalAmount` is the sum of line amounts; `invoiceAmount = total + GST − discount`.
 - `balance = invoiceAmount − money received`. Receipts are written to `Payment`/`PaymentDetail`
   in the same transaction, so the Payments module can list them later.
 - A balance of zero or less, or an Expense, is stored as `paid` with a zero balance.
@@ -162,9 +163,9 @@ The quick customer name is stored on `Invoice.client`.
 stored on `Bill.client`.
 
 - A line bills only the paid quantity: `amount = (qty − free) × rate`.
-- Line VAT is `amount × vat%`. Line discount is `(amount + VAT) × discount%`, matching the
+- Line GST is `amount × vat%`. Line discount is `(amount + GST) × discount%`, matching the
   desktop formula.
-- `totalAmount` is the sum of line amounts; `billAmount = total + VAT − discount`.
+- `totalAmount` is the sum of line amounts; `billAmount = total + GST − discount`.
 - `balance = billAmount − money paid`. A zero-or-less balance is stored as `paid` with a zero
   balance.
 - Bill numbers come from `max(billNumber) + 1` per shop but stay editable; a duplicate number
@@ -176,7 +177,7 @@ stored on `Bill.client`.
   account balance.
 - The account `balance` is the sum of open **invoices and bills** — an account can act as both
   a customer and a distributor.
-- Store stock is updated by bills through `hb_item_stock_upsert/reduce`; the `/stock` screen also supports manual reconciliation. Invoices/sales do not decrement stock yet.
+- Store stock is updated by bills through `hb_item_stock_upsert/reduce`, and invoices decrement it; the `/stock` screen also supports manual reconciliation. A sale is blocked when stock is insufficient or an expired batch is chosen, unless the matching global setting allows it.
 
 ### Rendering
 
@@ -206,8 +207,11 @@ When a route becomes cacheable, wrap the request-time parts in `<Suspense>` and 
 - Manual reconciliation sets new qty/units for an item+batch and writes a `StoreReconciliation` delta record.
 ### Reports and settings
 
-- Reports provide summary totals for sales, purchases, payments and expenses from stored procedures.
-- Settings saves shop profile fields and manages app users (role, active flag, password hash) through stored procedures.
+- Reports provide summary totals for sales, purchases, payments and expenses, plus item sales, stock valuation, GST/HSN summary, customer/distributor ageing, day book and profit & loss. Every view exports to CSV.
+- Settings saves shop profile fields, global preferences and the shop logo, and manages app users (role, active flag, password hash) through stored procedures.
+- Owners can download a JSON backup of the shop's records and restore it; accounts and items can be imported from CSV; the audit log lists recent changes.
+- Every signed-in user can change their own password from **My account**. The sidebar and mobile header offer global search across accounts, items, invoices and bills.
+
 
 List screens (items, groups, accounts, invoices, bills) share `SplitWorkspace`, which offers
 **Split**, **Table** and **Editor** layouts. The panels stay mounted while hidden, so

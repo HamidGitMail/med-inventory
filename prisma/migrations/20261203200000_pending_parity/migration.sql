@@ -1,4 +1,4 @@
-﻿-- Pending parity: opening balances, invoice stock decrement, account opening balance exposure.
+-- Pending parity: opening balances, invoice stock decrement, account opening balance exposure.
 
 drop function if exists public.hb_account_get(text,text);
 create or replace function hb_account_get(p_shop_id text, p_id text)

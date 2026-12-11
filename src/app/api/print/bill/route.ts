@@ -40,7 +40,7 @@ export async function GET(request: Request) {
 
   const head = thermal
     ? '<tr><th>Item</th><th class="right">Qty</th><th class="right">Rate</th><th class="right">Amount</th></tr>'
-    : '<tr><th>Item</th><th>Batch</th><th>Expiry</th><th>HSN</th><th class="right">Qty</th><th class="right">MRP</th><th class="right">Rate</th><th class="right">Disc%</th><th class="right">VAT%</th><th class="right">Amount</th></tr>';
+    : '<tr><th>Item</th><th>Batch</th><th>Expiry</th><th>HSN</th><th class="right">Qty</th><th class="right">MRP</th><th class="right">Rate</th><th class="right">Disc%</th><th class="right">GST%</th><th class="right">Amount</th></tr>';
 
   const lines = thermal
     ? details
@@ -76,7 +76,7 @@ export async function GET(request: Request) {
     <table><thead>${head}</thead><tbody>${lines}</tbody></table>
     <div class="totals">
       <div><span>Subtotal</span><span>${money(bill.total_amount)}</span></div>
-      <div><span>VAT</span><span>${money(bill.vat_amount)}</span></div>
+      <div><span>GST</span><span>${money(bill.vat_amount)}</span></div>
       <div><span>Discount</span><span>- ${money(bill.discount_amount)}</span></div>
       <div class="grand"><span>Total</span><span>${money(bill.bill_amount)}</span></div>
       <div><span>Paid</span><span>${money(Number(bill.bill_amount) - Number(bill.balance))}</span></div>
