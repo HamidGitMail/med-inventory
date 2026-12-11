@@ -68,6 +68,25 @@ export type LineDraft = {
   autoFilled?: DefaultField[];
 };
 
+export type StockBatch = { batch: string; qty: number; expDate: string };
+
+function todayIso() {
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+function isExpired(expDate: string) {
+  return expDate !== "" && expDate < todayIso();
+}
+
+function defaultBatch(list: StockBatch[]) {
+  const earliest = [...list].sort((a, b) =>
+    (a.expDate || "9999-12-31").localeCompare(b.expDate || "9999-12-31")
+  );
+  return (earliest.find((stock) => !isExpired(stock.expDate)) ?? earliest[0])?.batch ?? "";
+}
+
 const emptyLine: LineDraft = {
   itemName: "",
   pack: "",
@@ -105,6 +124,8 @@ export function InvoiceForm({
   quickPhone,
   quickAddress,
   quickEmail,
+  batches,
+  allowExpiredSale,
 }: {
   invoice: InvoiceDefaults;
   lines: LineDraft[];
@@ -114,6 +135,8 @@ export function InvoiceForm({
   quickPhone: string;
   quickAddress: string;
   quickEmail: string;
+  batches: Record<string, StockBatch[]>;
+  allowExpiredSale: boolean;
 }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     saveInvoice,
@@ -196,11 +219,32 @@ export function InvoiceForm({
 
   function pickItem(index: number, name: string) {
     const item = items.find((candidate) => candidate.name === name);
+    const batch = defaultBatch(batches[name] ?? []);
     updateRow(index, {
       itemName: name,
+      batch,
       ...(item?.pack && !rows[index]?.pack ? { pack: item.pack } : {}),
     });
-    if (item) applyDefaults(index, name, rows[index]?.batch ?? "");
+    if (item) applyDefaults(index, name, batch);
+  }
+
+  function pickBatch(index: number, name: string, batch: string) {
+    updateRow(index, { batch });
+    applyDefaults(index, name, batch);
+  }
+
+  function batchChoices(line: LineDraft) {
+    const choices = (batches[line.itemName] ?? []).map((stock) => ({
+      value: stock.batch,
+      label: `${stock.batch || "No batch"} · ${stock.qty} left${stock.expDate ? ` · exp ${stock.expDate}` : ""}${isExpired(stock.expDate) ? " (expired)" : ""}`,
+      disabled: isExpired(stock.expDate) && !allowExpiredSale,
+    }));
+    if (line.batch && !choices.some((choice) => choice.value === line.batch)) {
+      choices.unshift({ value: line.batch, label: `${line.batch} · not in stock`, disabled: true });
+    }
+    return choices.length > 0
+      ? choices
+      : [{ value: "", label: line.itemName ? "No stock" : "Choose an item", disabled: true }];
   }
 
   const payload = JSON.stringify(
@@ -304,6 +348,7 @@ export function InvoiceForm({
             <tr className="border-b border-slate-200 bg-slate-50 text-left text-[11px] uppercase tracking-wider text-slate-500">
               <th className="px-2 py-2 font-semibold">Item</th>
               <th className="px-2 py-2 font-semibold">Pack</th>
+              <th className="px-2 py-2 font-semibold">Batch</th>
               <th className="px-2 py-2 font-semibold">Qty</th>
               <th className="px-2 py-2 font-semibold">Rate</th>
               <th className="px-2 py-2 font-semibold">Disc %</th>
@@ -339,6 +384,23 @@ export function InvoiceForm({
                       className="w-24"
                       aria-label={`Pack, line ${index + 1}`}
                     />
+                  </td>
+                  <td className="px-2 py-2">
+                    <Select
+                      value={line.batch}
+                      onChange={(event) =>
+                        pickBatch(index, line.itemName, event.currentTarget.value)
+                      }
+                      disabled={!line.itemName}
+                      className="w-44"
+                      aria-label={`Batch, line ${index + 1}`}
+                    >
+                      {batchChoices(line).map((choice) => (
+                        <option key={choice.value} value={choice.value} disabled={choice.disabled}>
+                          {choice.label}
+                        </option>
+                      ))}
+                    </Select>
                   </td>
                   <td className="px-2 py-2">
                     <Input
@@ -532,8 +594,8 @@ export function InvoiceForm({
       </div>
 
       <p className="text-xs text-slate-400">
-        Batch, expiry, MRP and free quantity are stored by the database but are
-        not shown in this compact grid yet.
+        Batch defaults to the earliest expiry that is still sellable. MRP, expiry
+        and free quantity are stored but not shown in this compact grid.
       </p>
     </form>
   );

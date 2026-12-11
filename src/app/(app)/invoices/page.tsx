@@ -18,14 +18,16 @@ import {
   listAccountItemRestrictions,
   listAccounts,
   listInvoices,
+  globalSettingValue,
   listItems,
+  listStock,
   nextInvoiceNumber,
 } from "@/lib/procedures";
 import { formatDate, formatMoney } from "@/lib/utils";
 import { invoiceTypeLabel } from "@/lib/validation";
 
 import { deleteInvoice } from "./actions";
-import { InvoiceForm, type LineDraft } from "./invoice-form";
+import { InvoiceForm, type LineDraft, type StockBatch } from "./invoice-form";
 
 // Session and invoice data are read per request.
 export const instant = false;
@@ -100,6 +102,17 @@ export default async function InvoicesPage({
   const restrictions: Record<string, string[]> = {};
   for (const row of restrictionRows) {
     (restrictions[row.account_id] ??= []).push(row.item_name);
+  }
+  const stockRows = await listStock(session.shopId, "");
+  const allowExpiredSale = (await globalSettingValue(session.shopId, "AllowExpiredSale")) === "1";
+  const batches: Record<string, StockBatch[]> = {};
+  for (const row of stockRows) {
+    if (Number(row.qty) <= 0 && row.units <= 0) continue;
+    (batches[row.item_name] ??= []).push({
+      batch: row.batch ?? "",
+      qty: Number(row.qty),
+      expDate: dateInput(row.exp_date),
+    });
   }
   const quickInvoice =
     editingInvoice && editingInvoice.invoice_type === 2
@@ -358,6 +371,8 @@ export default async function InvoicesPage({
               quickPhone={quickInvoice?.phone ?? ""}
               quickAddress={quickInvoice?.address ?? ""}
               quickEmail={quickInvoice?.email ?? ""}
+              batches={batches}
+              allowExpiredSale={allowExpiredSale}
             />
           </CardBody>
         </Card>

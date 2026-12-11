@@ -59,7 +59,7 @@ export default async function CustomerCreditNotesPage({ searchParams }: { search
           )}
         </Card>
         <Card>
-          <CardHeader className="flex-row items-center justify-between gap-3"><div><CardTitle>{editing ? `Edit CN-${editing.credit_note_number}` : "New credit note"}</CardTitle><p className="mt-0.5 text-xs text-slate-500">Credit note reduces the customer's balance.</p></div>{editing ? <Link href="/credit-notes" className="text-sm font-medium text-slate-500 hover:text-slate-800">Cancel</Link> : null}</CardHeader>
+          <CardHeader className="flex-row items-center justify-between gap-3"><div><CardTitle>{editing ? `Edit CN-${editing.credit_note_number}` : "New credit note"}</CardTitle><p className="mt-0.5 text-xs text-slate-500">Credit note reduces the customer&apos;s balance.</p></div>{editing ? <Link href="/credit-notes" className="text-sm font-medium text-slate-500 hover:text-slate-800">Cancel</Link> : null}</CardHeader>
           <CardBody><CustomerCreditNoteForm note={editingDefaults} lines={lines} accounts={accounts} items={items.map(i=>({name:i.name, pack:i.pack}))} restrictions={restrictions} nextNumber={nextNumber} /></CardBody>
         </Card>
       </SplitWorkspace>

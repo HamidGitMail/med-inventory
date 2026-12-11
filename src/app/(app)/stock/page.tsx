@@ -14,6 +14,10 @@ import { ReconcileForm } from "./reconcile-form";
 
 export const instant = false;
 
+function daysUntil(value: Date | null) {
+  return value ? Math.ceil((new Date(value).getTime() - Date.now()) / 86_400_000) : null;
+}
+
 export default async function StockPage({
   searchParams,
 }: {
@@ -93,7 +97,7 @@ export default async function StockPage({
               <CardBody><div className="rounded-xl border border-dashed border-slate-300 px-6 py-12 text-center"><Package className="mx-auto mb-3 text-slate-300" size={28} /><p className="text-sm font-medium text-slate-700">No stock yet.</p><p className="mt-1 text-sm text-slate-500">Saving a bill will add its lines to stock.</p></div></CardBody>
             ) : (
               <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b border-slate-100 bg-slate-50/70 text-left text-xs font-medium text-slate-500"><th className="px-5 py-3 font-semibold">Item</th><th className="px-3 py-3 font-semibold">Batch</th><th className="px-3 py-3 text-right font-semibold">Qty</th><th className="px-3 py-3 text-right font-semibold">Units</th><th className="px-3 py-3 font-semibold">Expiry</th><th className="px-5 py-3 text-right font-semibold">MRP</th></tr></thead><tbody className="divide-y divide-slate-100">{stock.map((row) => {
-                  const daysLeft = row.exp_date ? Math.ceil((new Date(row.exp_date).getTime() - Date.now()) / 86_400_000) : null;
+                  const daysLeft = daysUntil(row.exp_date);
                   const tone = daysLeft === null ? "text-slate-600" : daysLeft < 0 ? "text-rose-600 font-medium" : daysLeft <= 30 ? "text-amber-600 font-medium" : "text-slate-600";
                   return (
                     <tr key={row.id}>

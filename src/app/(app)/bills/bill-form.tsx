@@ -156,15 +156,24 @@ export function BillForm({
 
   function updateRow(index: number, patch: Partial<LineDraft>) {
     setRows((current) =>
-      current.map((row, rowIndex) =>
-        rowIndex === index
-          ? {
-              ...row,
-              ...patch,
-              autoFilled: (row.autoFilled ?? []).filter((field) => !(field in patch)),
-            }
-          : row
-      )
+      current.map((row, rowIndex) => {
+        if (rowIndex !== index) return row;
+        const next = {
+          ...row,
+          ...patch,
+          autoFilled: (row.autoFilled ?? []).filter((field) => !(field in patch)),
+        };
+        const factor = packFactor(next.pack);
+        if (!factor) return next;
+        if ("totalUnits" in patch) {
+          const typed = patch.totalUnits ?? "";
+          return typed === "" ? next : { ...next, qty: String(round2(num(typed) / factor)) };
+        }
+        if ("qty" in patch || "pack" in patch) {
+          return { ...next, totalUnits: String(Math.trunc(num(next.qty) * factor)) };
+        }
+        return next;
+      })
     );
   }
 

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireCapability, requireSession } from "@/lib/auth";
-import { deletePayment, listAccounts, openPaymentDocuments, saveRetainer, type PaymentAllocation, type PaymentDocRow } from "@/lib/procedures";
+import { deletePayment, openPaymentDocuments, saveRetainer, type PaymentAllocation, type PaymentDocRow } from "@/lib/procedures";
 import { field, issuesToErrors, paymentAllocationsSchema } from "@/lib/validation";
 import { z } from "zod";
 
