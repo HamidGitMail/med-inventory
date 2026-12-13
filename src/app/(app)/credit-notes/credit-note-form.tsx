@@ -14,13 +14,19 @@ const empty: LineDraft = { itemName: "", pack: "", qty: "1", totalUnits: "", bat
 const num = (v: string) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
-type NoteDefaults = { id: string; accountId: string; noteDate: string; memo: string | null; client: string | null } | null;
-export function CustomerCreditNoteForm({ note, lines, accounts, items, restrictions, nextNumber }: { note: NoteDefaults; lines: LineDraft[]; accounts: { id: string; name: string; code: string }[]; items: { name: string; pack: string | null }[]; restrictions: Record<string, string[]>; nextNumber: number }) {
+type NoteDefaults = { id: string; accountId: string; noteDate: string; memo: string | null; client: string | null; quick?: boolean; clientPhone?: string; clientAddress?: string } | null;
+
+export function CustomerCreditNoteForm({ note, lines, accounts, items, restrictions, history, nextNumber }: { note: NoteDefaults; lines: LineDraft[]; accounts: { id: string; name: string; code: string }[]; items: { name: string; pack: string | null }[]; restrictions: Record<string, string[]>; history: Record<string, string[]>; nextNumber: number }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(saveCustomerCreditNoteAction, { status: "idle" });
   const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines : [{ ...empty }]);
   const [accountId, setAccountId] = useState(note?.accountId ?? "");
-  const allowed = accountId ? restrictions[accountId] : undefined;
-  const visibleItems = allowed && allowed.length > 0 ? items.filter((i) => allowed.includes(i.name)) : items;
+  const [quick, setQuick] = useState(Boolean(note?.quick));
+  // Legacy credit notes offer the items this customer has bought before; fall back
+  // to the account's allowed items and finally the whole catalogue.
+  const accountHistory = !quick && accountId ? history[accountId] : undefined;
+  const allowed = !quick && accountId ? restrictions[accountId] : undefined;
+  const source = accountHistory && accountHistory.length > 0 ? accountHistory : allowed;
+  const visibleItems = source && source.length > 0 ? items.filter((i) => source.includes(i.name)) : items;
   const totals = useMemo(() => { let total=0, vat=0, discount=0; for(const l of rows){ const amount=round2(num(l.qty)*num(l.rate||l.mrp)); const v=round2(amount*num(l.vat)/100); const d=round2((amount+v)*num(l.discount)/100); total+=amount; vat+=v; discount+=d;} total=round2(total); vat=round2(vat); discount=round2(discount); return { total, vat, discount, amount: round2(total+vat-discount) }; }, [rows]);
   function updateRow(i: number, patch: Partial<LineDraft>) { setRows((cur)=>cur.map((r,idx)=>idx===i?{...r,...patch}:r)); }
   function pickItem(i:number, name:string){ const item=items.find(x=>x.name===name); updateRow(i,{itemName:name, ...(item?.pack && !rows[i]?.pack ? {pack:item.pack}:{})}); }
@@ -31,12 +37,27 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
     <form onSubmit={submitFormAction(formAction)} className="space-y-5">
       {note ? <input type="hidden" name="id" value={note.id} /> : null}
       <input type="hidden" name="lines" value={payload} />
+      {quick ? <input type="hidden" name="quick" value="on" /> : null}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Note number" htmlFor="cn-number"><Input id="cn-number" value={note ? String(note.id ? "" : nextNumber) : String(nextNumber)} placeholder={String(nextNumber)} disabled /></Field>
+        <Field label="Note number" htmlFor="cn-number"><Input id="cn-number" value={String(nextNumber)} placeholder={String(nextNumber)} disabled /></Field>
         <Field label="Date" htmlFor="noteDate"><Input id="noteDate" name="noteDate" type="date" defaultValue={note?.noteDate ?? new Date().toISOString().slice(0,10)} required /></Field>
       </div>
-      <Field label="Customer" htmlFor="accountId" error={state.errors?.accountId}><Select id="accountId" name="accountId" value={accountId} onChange={(e)=>setAccountId(e.currentTarget.value)} required><option value="">Choose a customer...</option>{accounts.map((a)=><option key={a.id} value={a.id}>{a.name} ({a.code})</option>)}</Select></Field>
-      <Field label="Client / reference name" htmlFor="client"><Input id="client" name="client" defaultValue={note?.client ?? ""} /></Field>
+      <label className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+        <input type="checkbox" checked={quick} onChange={(e)=>setQuick(e.currentTarget.checked)} className="mt-0.5" />
+        <span>Quick credit note — the customer is not in the account list. Their name, phone and address are kept with this note.</span>
+      </label>
+      {quick ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Customer name" htmlFor="client" error={state.errors?.client}><Input id="client" name="client" defaultValue={note?.client ?? ""} required /></Field>
+          <Field label="Customer phone" htmlFor="clientPhone" error={state.errors?.clientPhone}><Input id="clientPhone" name="clientPhone" defaultValue={note?.clientPhone ?? ""} required /></Field>
+          <Field label="Customer address" htmlFor="clientAddress" error={state.errors?.clientAddress}><Input id="clientAddress" name="clientAddress" defaultValue={note?.clientAddress ?? ""} /></Field>
+        </div>
+      ) : (
+        <>
+          <Field label="Customer" htmlFor="accountId" error={state.errors?.accountId}><Select id="accountId" name="accountId" value={accountId} onChange={(e)=>setAccountId(e.currentTarget.value)} required><option value="">Choose a customer...</option>{accounts.map((a)=><option key={a.id} value={a.id}>{a.name} ({a.code})</option>)}</Select></Field>
+          <Field label="Client / reference name" htmlFor="client"><Input id="client" name="client" defaultValue={note?.client ?? ""} /></Field>
+        </>
+      )}
       <div className="space-y-3">
         <div className="flex items-center justify-between"><p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Returned items</p><button type="button" onClick={addRow} className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:text-emerald-800"><Plus size={14} />Add line</button></div>
         {rows.map((row, index) => (

@@ -132,15 +132,23 @@ export default async function BillsPage({
   }));
 
   const editing = editingBill
-    ? {
-        id: editingBill.id,
-        accountId: editingBill.account_id,
-        billNumber: editingBill.bill_number,
-        billType: editingBill.bill_type,
-        billDate: dateInput(editingBill.bill_date),
-        memo: editingBill.memo,
-        client: editingBill.client,
-      }
+    ? (() => {
+        const total = Number(editingBill.total_amount ?? 0);
+        const vat = Number(editingBill.vat_amount ?? 0);
+        const discount = Number(editingBill.discount_amount ?? 0);
+        return {
+          id: editingBill.id,
+          accountId: editingBill.account_id,
+          billNumber: editingBill.bill_number,
+          billType: editingBill.bill_type,
+          billDate: dateInput(editingBill.bill_date),
+          memo: editingBill.memo,
+          client: editingBill.client,
+          amount: editingBill.bill_type === 3 ? total : 0,
+          markup: total > 0 ? (vat / total) * 100 : 0,
+          discountPct: total + vat > 0 ? (discount / (total + vat)) * 100 : 0,
+        };
+      })()
     : null;
 
   const nextNumber = editing ? null : await nextBillNumber(session.shopId);

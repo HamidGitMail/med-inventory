@@ -107,9 +107,23 @@ export const accountSchema = z.object({
     .refine((value) => value === "" || EMAIL.test(value), "Enter a valid email address."),
   website: z.string().trim().max(200, "Website is too long.").default(""),
   address1: z.string().trim().max(200, "Address is too long.").default(""),
+  address2: z.string().trim().max(200, "Address line 2 is too long.").default(""),
   city: z.string().trim().max(100, "City is too long.").default(""),
   state: z.string().trim().max(100, "State is too long.").default(""),
+  country: z.string().trim().max(100, "Country is too long.").default(""),
   zip: z.string().trim().max(20, "PIN / ZIP is too long.").default(""),
+  longitude: z
+    .string()
+    .trim()
+    .default("")
+    .refine((value) => value === "" || (Number.isFinite(Number(value)) && Math.abs(Number(value)) <= 180), "Enter a valid longitude.")
+    .transform((value) => (value === "" ? null : Number(value))),
+  latitude: z
+    .string()
+    .trim()
+    .default("")
+    .refine((value) => value === "" || (Number.isFinite(Number(value)) && Math.abs(Number(value)) <= 90), "Enter a valid latitude.")
+    .transform((value) => (value === "" ? null : Number(value))),
   memo: z.string().trim().max(2000, "Memo is too long.").default(""),
   openingBalance: z.coerce
     .number()
@@ -146,7 +160,7 @@ export const invoiceTypeLabel: Record<number, string> = {
 
 export const invoiceSchema = z.object({
   id: z.string().trim().optional(),
-  accountId: z.string().trim().min(1, "Choose an account."),
+  accountId: z.string().trim().default(""),
   invoiceType: z.coerce
     .number()
     .int()
@@ -160,6 +174,20 @@ export const invoiceSchema = z.object({
     .number()
     .min(0, "Amount received cannot be negative.")
     .default(0),
+  amount: z.coerce
+    .number()
+    .min(0, "Amount cannot be negative.")
+    .default(0),
+  markup: z.coerce
+    .number()
+    .min(0, "Markup cannot be negative.")
+    .max(1000, "Markup is too large.")
+    .default(0),
+  discountPct: z.coerce
+    .number()
+    .min(0, "Discount cannot be negative.")
+    .max(100, "Discount cannot exceed 100%.")
+    .default(0),
   clientPhone: z.string().trim().max(50, "Phone is too long.").default(""),
   clientAddress: z.string().trim().max(300, "Address is too long.").default(""),
   clientEmail: z
@@ -170,6 +198,13 @@ export const invoiceSchema = z.object({
     .refine((value) => value === "" || /^\S+@\S+\.\S+$/.test(value), "Enter a valid email."),
   receiptNo: z.string().trim().max(50, "Receipt number is too long.").default(""),
 }).superRefine((value, ctx) => {
+  if (value.invoiceType !== 2 && value.accountId === "") {
+    ctx.addIssue({
+      code: "custom",
+      path: ["accountId"],
+      message: "Choose an account.",
+    });
+  }
   if (value.invoiceType === 2 && !value.client) {
     ctx.addIssue({
       code: "custom",
@@ -182,6 +217,13 @@ export const invoiceSchema = z.object({
       code: "custom",
       path: ["clientPhone"],
       message: "Quick invoice needs the customer phone.",
+    });
+  }
+  if (value.invoiceType === 3 && value.amount <= 0) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["amount"],
+      message: "Manual invoice needs an amount.",
     });
   }
 });
@@ -215,9 +257,7 @@ export const invoiceLineSchema = z.object({
   hsnCode: z.string().trim().max(50, "HSN code is too long.").default(""),
 });
 
-export const invoiceLinesSchema = z
-  .array(invoiceLineSchema)
-  .min(1, "Add at least one line item.");
+export const invoiceLinesSchema = z.array(invoiceLineSchema);
 
 export type InvoiceLine = z.infer<typeof invoiceLineSchema>;
 
@@ -233,7 +273,7 @@ export const billTypeLabel: Record<number, string> = {
 
 export const billSchema = z.object({
   id: z.string().trim().optional(),
-  accountId: z.string().trim().min(1, "Choose a distributor."),
+  accountId: z.string().trim().default(""),
   billNumber: z
     .string()
     .trim()
@@ -252,6 +292,20 @@ export const billSchema = z.object({
     .number()
     .min(0, "Amount paid cannot be negative.")
     .default(0),
+  amount: z.coerce
+    .number()
+    .min(0, "Amount cannot be negative.")
+    .default(0),
+  markup: z.coerce
+    .number()
+    .min(0, "Markup cannot be negative.")
+    .max(1000, "Markup is too large.")
+    .default(0),
+  discountPct: z.coerce
+    .number()
+    .min(0, "Discount cannot be negative.")
+    .max(100, "Discount cannot exceed 100%.")
+    .default(0),
   clientPhone: z.string().trim().max(50, "Phone is too long.").default(""),
   clientAddress: z.string().trim().max(300, "Address is too long.").default(""),
   clientEmail: z
@@ -262,6 +316,13 @@ export const billSchema = z.object({
     .refine((value) => value === "" || /^\S+@\S+\.\S+$/.test(value), "Enter a valid email."),
   receiptNo: z.string().trim().max(50, "Receipt number is too long.").default(""),
 }).superRefine((value, ctx) => {
+  if (value.billType !== 2 && value.accountId === "") {
+    ctx.addIssue({
+      code: "custom",
+      path: ["accountId"],
+      message: "Choose a distributor.",
+    });
+  }
   if (value.billType === 2 && !value.client) {
     ctx.addIssue({
       code: "custom",
@@ -274,6 +335,13 @@ export const billSchema = z.object({
       code: "custom",
       path: ["clientPhone"],
       message: "Quick bill needs the supplier phone.",
+    });
+  }
+  if (value.billType === 3 && value.amount <= 0) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["amount"],
+      message: "Manual bill needs an amount.",
     });
   }
 });
@@ -290,9 +358,7 @@ export const billLineSchema = invoiceLineSchema.superRefine((line, ctx) => {
   }
 });
 
-export const billLinesSchema = z
-  .array(billLineSchema)
-  .min(1, "Add at least one line item.");
+export const billLinesSchema = z.array(billLineSchema);
 
 export type BillLine = z.infer<typeof billLineSchema>;
 

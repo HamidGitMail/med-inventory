@@ -7,6 +7,7 @@ import type { DocumentLine } from "@/components/ui/line-items-dialog";
 import { requireCapability, requireSession } from "@/lib/auth";
 import {
   deleteBill as deleteBillProcedure,
+  ensureQuickAccount,
   getBillDetails,
   listAccountItems,
   saveBill as saveBillProcedure,
@@ -46,6 +47,9 @@ export async function saveBill(
     clientPhone: field(formData, "clientPhone"),
     clientAddress: field(formData, "clientAddress"),
     clientEmail: field(formData, "clientEmail"),
+    amount: field(formData, "amount") || "0",
+    markup: field(formData, "markup") || "0",
+    discountPct: field(formData, "discountPct") || "0",
   });
 
   let rawLines: unknown = [];
@@ -76,30 +80,55 @@ export async function saveBill(
   }
 
   const input = header.data;
-  const allowedRows = await listAccountItems(session.shopId, input.accountId);
-  if (allowedRows.length > 0) {
-    const permitted = new Set(allowedRows.map((row) => row.item_name));
-    const blocked = [...new Set(lines.data.map((line) => line.itemName).filter((name) => !permitted.has(name)))];
-    if (blocked.length > 0) {
-      return {
-        status: "error",
-        message: "Some items are not allowed for this account.",
-        errors: { lines: blocked.map((name) => `${name} is not in this account's allowed items.`) },
-      };
+  const isQuick = input.billType === 2;
+  const isManual = input.billType === 3;
+
+  if (!isManual && lines.data.length === 0) {
+    return {
+      status: "error",
+      message: "Add at least one line item.",
+      errors: { lines: ["Add at least one line item."] },
+    };
+  }
+
+  // Quick bills post to the synthetic QuickBill account, like the legacy app.
+  let accountId = input.accountId;
+  if (isQuick) {
+    accountId = (await ensureQuickAccount(session.shopId, false)) ?? "";
+    if (!accountId) {
+      return { status: "error", message: "Quick bills are unavailable for this shop." };
+    }
+  }
+
+  if (!isManual && lines.data.length > 0) {
+    const allowedRows = await listAccountItems(session.shopId, accountId);
+    if (allowedRows.length > 0) {
+      const permitted = new Set(allowedRows.map((row) => row.item_name));
+      const blocked = [...new Set(lines.data.map((line) => line.itemName).filter((name) => !permitted.has(name)))];
+      if (blocked.length > 0) {
+        return {
+          status: "error",
+          message: "Some items are not allowed for this account.",
+          errors: { lines: blocked.map((name) => `${name} is not in this account's allowed items.`) },
+        };
+      }
     }
   }
   const result = await saveBillProcedure({
     shopId: session.shopId,
     id: input.id,
-    accountId: input.accountId,
+    accountId,
     billNumber: input.billNumber,
     billType: input.billType,
     billDate: input.billDate,
     memo: input.memo,
     client: input.client,
-    lines: lines.data,
+    lines: isManual ? [] : lines.data,
     amountPaid: input.amountPaid,
     receiptNo: input.receiptNo,
+    amount: isManual ? input.amount : 0,
+    markup: isManual ? input.markup : 0,
+    discountPct: isManual ? input.discountPct : 0,
   });
 
   if (!result.ok) {
@@ -127,8 +156,10 @@ export async function saveBill(
     if (result.code === "no_items") {
       return {
         status: "error",
-        message: "Add at least one line item.",
-        errors: { lines: ["Add at least one line item."] },
+        message: isManual ? "Enter an amount for this manual bill." : "Add at least one line item.",
+        errors: isManual
+          ? { amount: ["Enter an amount."] }
+          : { lines: ["Add at least one line item."] },
       };
     }
     if (result.code === "bad_type") {

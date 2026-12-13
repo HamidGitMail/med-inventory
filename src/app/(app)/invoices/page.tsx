@@ -149,14 +149,22 @@ export default async function InvoicesPage({
   }));
 
   const editing = editingInvoice
-    ? {
-        id: editingInvoice.id,
-        accountId: editingInvoice.account_id,
-        invoiceType: editingInvoice.invoice_type,
-        invoiceDate: dateInput(editingInvoice.invoice_date),
-        memo: editingInvoice.memo,
-        client: editingInvoice.client,
-      }
+    ? (() => {
+        const total = Number(editingInvoice.total_amount ?? 0);
+        const vat = Number(editingInvoice.vat_amount ?? 0);
+        const discount = Number(editingInvoice.discount_amount ?? 0);
+        return {
+          id: editingInvoice.id,
+          accountId: editingInvoice.account_id,
+          invoiceType: editingInvoice.invoice_type,
+          invoiceDate: dateInput(editingInvoice.invoice_date),
+          memo: editingInvoice.memo,
+          client: editingInvoice.client,
+          amount: editingInvoice.invoice_type === 3 ? total : 0,
+          markup: total > 0 ? (vat / total) * 100 : 0,
+          discountPct: total + vat > 0 ? (discount / (total + vat)) * 100 : 0,
+        };
+      })()
     : null;
 
   const nextNumber = editing ? null : await nextInvoiceNumber(session.shopId);

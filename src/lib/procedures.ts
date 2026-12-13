@@ -160,9 +160,13 @@ export type AccountRow = {
   mobile: string | null;
   email: string | null;
   address1: string | null;
+  address2: string | null;
   city: string | null;
   state: string | null;
+  country: string | null;
   zip: string | null;
+  longitude: unknown;
+  latitude: unknown;
   opening_balance?: unknown;
   retainer_available?: unknown;
   credit_available?: unknown;
@@ -463,6 +467,39 @@ export async function deleteAccount(shopId: string, id: string) {
   );
 }
 
+/** Extra address columns on the account's primary address row (address 2, country, coordinates). */
+export async function saveAccountAddress(input: {
+  shopId: string;
+  accountId: string;
+  address2: string;
+  country: string;
+  longitude: number | null;
+  latitude: number | null;
+}) {
+  return write(Prisma.sql`
+    select hb_account_address_save(
+      ${input.shopId}::text, ${input.accountId}::text, ${input.address2}::text, ${input.country}::text,
+      ${input.longitude}::numeric, ${input.latitude}::numeric
+    ) as result
+  `);
+}
+
+/** Synthetic account used by quick invoices (QuickInvoice) and quick bills (QuickBill). */
+export async function ensureQuickAccount(shopId: string, isCustomer: boolean) {
+  const rows = await prisma.$queryRaw<{ id: string }[]>(
+    Prisma.sql`select hb_quick_account(${shopId}::text, ${isCustomer}::boolean) as id`
+  );
+  return rows[0]?.id ?? null;
+}
+
+/** Items each account has already bought (customers) or sold to (distributors). */
+export async function listAccountItemHistory(shopId: string) {
+  return prisma.$queryRaw<{ account_id: string; item_name: string }[]>(
+    Prisma.sql`select * from hb_account_item_history(${shopId}::text)`
+  );
+}
+
+
 // ---------------------------------------------------------------------------
 // Invoices
 // ---------------------------------------------------------------------------
@@ -562,14 +599,17 @@ export async function saveInvoice(input: {
   lines: InvoiceLineInput[];
   amountPaid: number;
   receiptNo: string;
-  
+  amount?: number;
+  markup?: number;
+  discountPct?: number;
 }) {
   return write(Prisma.sql`
     select hb_invoice_save(
       ${input.shopId}::text, ${text(input.id)}::text, ${input.accountId}::text,
       ${input.invoiceType}::int, ${input.invoiceDate}::timestamp,
       ${input.memo}::text, ${input.client}::text, ${JSON.stringify(input.lines)}::jsonb,
-      ${input.amountPaid}::numeric, ${text(input.receiptNo)}::text, false::boolean
+      ${input.amountPaid}::numeric, ${text(input.receiptNo)}::text, false::boolean,
+      ${input.amount ?? 0}::numeric, ${input.markup ?? 0}::numeric, ${input.discountPct ?? 0}::numeric
     ) as result
   `);
 }
@@ -667,14 +707,17 @@ export async function saveBill(input: {
   lines: BillLineInput[];
   amountPaid: number;
   receiptNo: string;
-  
+  amount?: number;
+  markup?: number;
+  discountPct?: number;
 }) {
   return write(Prisma.sql`
     select hb_bill_save(
       ${input.shopId}::text, ${text(input.id)}::text, ${input.accountId}::text,
       ${input.billNumber}::text, ${input.billType}::int, ${input.billDate}::timestamp,
       ${input.memo}::text, ${input.client}::text, ${JSON.stringify(input.lines)}::jsonb,
-      ${input.amountPaid}::numeric, ${text(input.receiptNo)}::text, false::boolean
+      ${input.amountPaid}::numeric, ${text(input.receiptNo)}::text, false::boolean,
+      ${input.amount ?? 0}::numeric, ${input.markup ?? 0}::numeric, ${input.discountPct ?? 0}::numeric
     ) as result
   `);
 }
@@ -1096,6 +1139,44 @@ export async function saveQuickInvoice(
 export async function getQuickInvoice(shopId: string, invoiceNumber: number) {
   const rows = await prisma.$queryRaw<QuickContact[]>(
     Prisma.sql`select * from hb_quick_invoice_get(${shopId}::text, ${invoiceNumber}::int)`
+  );
+  return rows[0] ?? null;
+}
+
+/** Contact details for a quick (unlinked) customer credit note. */
+export async function saveQuickCustomerNote(
+  shopId: string,
+  noteNumber: number,
+  contact: { name: string; address?: string; phone: string }
+) {
+  return write(Prisma.sql`
+    select hb_quick_customer_note_save(${shopId}::text, ${noteNumber}::int, ${contact.name}::text,
+      ${contact.address ?? ""}::text, ${contact.phone}::text) as result
+  `);
+}
+
+export async function getQuickCustomerNote(shopId: string, noteNumber: number) {
+  const rows = await prisma.$queryRaw<QuickContact[]>(
+    Prisma.sql`select * from hb_quick_customer_note_get(${shopId}::text, ${noteNumber}::int)`
+  );
+  return rows[0] ?? null;
+}
+
+/** Contact details for a quick (unlinked) distributor credit note. */
+export async function saveQuickDistributorNote(
+  shopId: string,
+  noteNumber: string,
+  contact: { name: string; address?: string; phone: string }
+) {
+  return write(Prisma.sql`
+    select hb_quick_distributor_note_save(${shopId}::text, ${noteNumber}::text, ${contact.name}::text,
+      ${contact.address ?? ""}::text, ${contact.phone}::text) as result
+  `);
+}
+
+export async function getQuickDistributorNote(shopId: string, noteNumber: string) {
+  const rows = await prisma.$queryRaw<QuickContact[]>(
+    Prisma.sql`select * from hb_quick_distributor_note_get(${shopId}::text, ${noteNumber}::text)`
   );
   return rows[0] ?? null;
 }

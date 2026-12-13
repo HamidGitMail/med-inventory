@@ -8,6 +8,7 @@ import { requireCapability, requireSession } from "@/lib/auth";
 import {
   checkInvoiceStock,
   deleteInvoice as deleteInvoiceProcedure,
+  ensureQuickAccount,
   getInvoiceDetails,
   globalSettingValue,
   listAccountItems,
@@ -58,6 +59,9 @@ export async function saveInvoice(
     clientPhone: field(formData, "clientPhone"),
     clientAddress: field(formData, "clientAddress"),
     clientEmail: field(formData, "clientEmail"),
+    amount: field(formData, "amount") || "0",
+    markup: field(formData, "markup") || "0",
+    discountPct: field(formData, "discountPct") || "0",
   });
 
   let rawLines: unknown = [];
@@ -88,19 +92,41 @@ export async function saveInvoice(
   }
 
   const input = header.data;
-  const allowedRows = await listAccountItems(session.shopId, input.accountId);
-  if (allowedRows.length > 0) {
-    const permitted = new Set(allowedRows.map((row) => row.item_name));
-    const blocked = [...new Set(lines.data.map((line) => line.itemName).filter((name) => !permitted.has(name)))];
-    if (blocked.length > 0) {
-      return {
-        status: "error",
-        message: "Some items are not allowed for this account.",
-        errors: { lines: blocked.map((name) => `${name} is not in this account's allowed items.`) },
-      };
+  const isQuick = input.invoiceType === 2;
+  const isManual = input.invoiceType === 3;
+
+  if (!isManual && lines.data.length === 0) {
+    return {
+      status: "error",
+      message: "Add at least one line item.",
+      errors: { lines: ["Add at least one line item."] },
+    };
+  }
+
+  // Quick invoices post to the synthetic QuickInvoice account, like the legacy app.
+  let accountId = input.accountId;
+  if (isQuick) {
+    accountId = (await ensureQuickAccount(session.shopId, true)) ?? "";
+    if (!accountId) {
+      return { status: "error", message: "Quick invoices are unavailable for this shop." };
     }
   }
-  const shortages = await checkInvoiceStock(session.shopId, input.id ?? null, lines.data);
+
+  if (!isManual && lines.data.length > 0) {
+    const allowedRows = await listAccountItems(session.shopId, accountId);
+    if (allowedRows.length > 0) {
+      const permitted = new Set(allowedRows.map((row) => row.item_name));
+      const blocked = [...new Set(lines.data.map((line) => line.itemName).filter((name) => !permitted.has(name)))];
+      if (blocked.length > 0) {
+        return {
+          status: "error",
+          message: "Some items are not allowed for this account.",
+          errors: { lines: blocked.map((name) => `${name} is not in this account's allowed items.`) },
+        };
+      }
+    }
+  }
+  const shortages = isManual ? [] : await checkInvoiceStock(session.shopId, input.id ?? null, lines.data);
   if (shortages.length > 0) {
     const allowNegative = (await globalSettingValue(session.shopId, "NegativeStock")) === "1";
     const allowExpired = (await globalSettingValue(session.shopId, "AllowExpiredSale")) === "1";
@@ -126,14 +152,17 @@ export async function saveInvoice(
   const result = await saveInvoiceProcedure({
     shopId: session.shopId,
     id: input.id,
-    accountId: input.accountId,
+    accountId,
     invoiceType: input.invoiceType,
     invoiceDate: input.invoiceDate,
     memo: input.memo,
     client: input.client,
-    lines: lines.data,
+    lines: isManual ? [] : lines.data,
     amountPaid: input.amountPaid,
     receiptNo: input.receiptNo,
+    amount: isManual ? input.amount : 0,
+    markup: isManual ? input.markup : 0,
+    discountPct: isManual ? input.discountPct : 0,
   });
 
   if (!result.ok) {
@@ -147,8 +176,10 @@ export async function saveInvoice(
     if (result.code === "no_items") {
       return {
         status: "error",
-        message: "Add at least one line item.",
-        errors: { lines: ["Add at least one line item."] },
+        message: isManual ? "Enter an amount for this manual invoice." : "Add at least one line item.",
+        errors: isManual
+          ? { amount: ["Enter an amount."] }
+          : { lines: ["Add at least one line item."] },
       };
     }
     if (result.code === "bad_type") {

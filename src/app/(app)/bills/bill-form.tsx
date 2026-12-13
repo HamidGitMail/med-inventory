@@ -51,6 +51,9 @@ type BillDefaults = {
   billDate: string;
   memo: string | null;
   client: string | null;
+  amount?: number;
+  markup?: number;
+  discountPct?: number;
 } | null;
 
 export type LineDraft = {
@@ -135,6 +138,17 @@ export function BillForm({
   const [amountPaid, setAmountPaid] = useState("0");
   const [type, setType] = useState(String(bill?.billType ?? 1));
   const [accountId, setAccountId] = useState(bill?.accountId ?? "");
+  const [manualAmount, setManualAmount] = useState(
+    bill?.amount ? String(bill.amount) : ""
+  );
+  const [manualMarkup, setManualMarkup] = useState(
+    bill?.markup ? String(Math.round(bill.markup * 100) / 100) : "0"
+  );
+  const [manualDiscount, setManualDiscount] = useState(
+    bill?.discountPct ? String(Math.round(bill.discountPct * 100) / 100) : "0"
+  );
+  const isQuick = type === "2";
+  const isManual = type === "3";
   const allowedItems = accountId ? restrictions[accountId] : undefined;
   const visibleItems =
     allowedItems && allowedItems.length > 0
@@ -142,6 +156,16 @@ export function BillForm({
       : items;
 
   const totals = useMemo(() => {
+    if (isManual) {
+      const total = round2(Math.max(num(manualAmount), 0));
+      const vat = round2((total * Math.max(num(manualMarkup), 0)) / 100);
+      const discount = round2(
+        ((total + vat) * Math.min(Math.max(num(manualDiscount), 0), 100)) / 100
+      );
+      const billAmount = round2(total + vat - discount);
+      const balance = round2(billAmount - num(amountPaid));
+      return { total, vat, discount, billAmount, balance };
+    }
     let total = 0;
     let vat = 0;
     let discount = 0;
@@ -157,7 +181,7 @@ export function BillForm({
     const billAmount = round2(total + vat - discount);
     const balance = round2(billAmount - num(amountPaid));
     return { total, vat, discount, billAmount, balance };
-  }, [rows, amountPaid]);
+  }, [rows, amountPaid, isManual, manualAmount, manualMarkup, manualDiscount]);
 
   function updateRow(index: number, patch: Partial<LineDraft>) {
     setRows((current) =>
@@ -230,7 +254,9 @@ export function BillForm({
   }
 
   const payload = JSON.stringify(
-    rows.map((line) => ({
+    isManual
+      ? []
+      : rows.map((line) => ({
       itemName: line.itemName,
       pack: line.pack,
       qty: num(line.qty),
@@ -252,26 +278,33 @@ export function BillForm({
       <input type="hidden" name="lines" value={payload} />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field
-          label="Distributor"
-          htmlFor="accountId"
-          error={state.errors?.accountId}
-        >
-          <Select
-            id="accountId"
-            name="accountId"
-            value={accountId}
-            onChange={(event) => setAccountId(event.currentTarget.value)}
-            required
+        {isQuick ? (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            Quick bills are posted to the built-in <strong>QuickBill</strong> account,
+            so no distributor needs to be created. Fill in the supplier details below.
+          </div>
+        ) : (
+          <Field
+            label="Distributor"
+            htmlFor="accountId"
+            error={state.errors?.accountId}
           >
-            <option value="">Choose a distributor...</option>
-            {accounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name} ({account.code})
-              </option>
-            ))}
-          </Select>
-        </Field>
+            <Select
+              id="accountId"
+              name="accountId"
+              value={accountId}
+              onChange={(event) => setAccountId(event.currentTarget.value)}
+              required
+            >
+              <option value="">Choose a distributor...</option>
+              {accounts.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.name} ({account.code})
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
 
         <Field
           label="Bill number"
@@ -346,6 +379,52 @@ export function BillForm({
         </>
       ) : null}
 
+      {isManual ? (
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field label="Amount" htmlFor="amount" error={state.errors?.amount}>
+            <Input
+              id="amount"
+              name="amount"
+              type="number"
+              step="0.01"
+              min="0"
+              value={manualAmount}
+              onChange={(event) => setManualAmount(event.currentTarget.value)}
+              placeholder="0.00"
+            />
+          </Field>
+          <Field label="Markup %" htmlFor="markup" error={state.errors?.markup}>
+            <Input
+              id="markup"
+              name="markup"
+              type="number"
+              step="0.01"
+              min="0"
+              value={manualMarkup}
+              onChange={(event) => setManualMarkup(event.currentTarget.value)}
+            />
+          </Field>
+          <Field label="Discount %" htmlFor="discountPct" error={state.errors?.discountPct}>
+            <Input
+              id="discountPct"
+              name="discountPct"
+              type="number"
+              step="0.01"
+              min="0"
+              max="100"
+              value={manualDiscount}
+              onChange={(event) => setManualDiscount(event.currentTarget.value)}
+            />
+          </Field>
+          <p className="text-xs text-slate-500 sm:col-span-3">
+            Manual bills carry an amount, a markup percentage and a discount percentage
+            instead of item lines.
+          </p>
+        </div>
+      ) : null}
+
+      {!isManual ? (
+      <>
       <div className="overflow-x-auto rounded-xl border border-slate-200">
         <table className="w-full min-w-[1320px] text-sm">
           <thead>
@@ -530,6 +609,8 @@ export function BillForm({
         <Plus size={16} />
         Add line
       </button>
+      </>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-4">

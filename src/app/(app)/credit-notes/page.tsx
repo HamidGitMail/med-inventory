@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/form-controls";
 import { SplitWorkspace } from "@/components/ui/split-workspace";
 import { accountDisplayName } from "@/lib/accounts";
 import { requireSession } from "@/lib/auth";
-import { getCustomerCreditNote, getCustomerCreditNoteDetails, listAccountItemRestrictions, listAccounts, listCustomerCreditNotes, listItems, nextCustomerCreditNoteNumber } from "@/lib/procedures";
+import { getCustomerCreditNote, getCustomerCreditNoteDetails, getQuickCustomerNote, listAccountItemHistory, listAccountItemRestrictions, listAccounts, listCustomerCreditNotes, listItems, nextCustomerCreditNoteNumber } from "@/lib/procedures";
 import { formatDate, formatMoney } from "@/lib/utils";
 import { deleteCustomerCreditNoteAction } from "./actions";
 import { CustomerCreditNoteForm, type LineDraft } from "./credit-note-form";
@@ -26,19 +26,22 @@ export default async function CustomerCreditNotesPage({ searchParams }: { search
   const { q = "", filter = "all", from: fromParam, to: toParam, edit, flash, error } = await searchParams;
   const activeFilter = filters.some((f) => f.key === filter) ? filter : "all";
   const from = validDateParam(fromParam); const to = validDateParam(toParam);
-  const [notes, accountRows, items, editing, editingLines, restrictionRows, nextNumber] = await Promise.all([
+  const [notes, accountRows, items, editing, editingLines, restrictionRows, historyRows, nextNumber] = await Promise.all([
     listCustomerCreditNotes(session.shopId, activeFilter, q, from, to),
     listAccounts(session.shopId, "customer", ""),
     listItems(session.shopId, ""),
     edit ? getCustomerCreditNote(session.shopId, edit) : Promise.resolve(null),
     edit ? getCustomerCreditNoteDetails(session.shopId, edit) : Promise.resolve([]),
     listAccountItemRestrictions(session.shopId),
+    listAccountItemHistory(session.shopId),
     nextCustomerCreditNoteNumber(session.shopId),
   ]);
   const restrictions: Record<string, string[]> = {}; for (const row of restrictionRows) (restrictions[row.account_id] ??= []).push(row.item_name);
+  const history: Record<string, string[]> = {}; for (const row of historyRows) (history[row.account_id] ??= []).push(row.item_name);
+  const quickContact = editing ? await getQuickCustomerNote(session.shopId, editing.credit_note_number) : null;
   const accounts = accountRows.map((row) => ({ id: row.id, code: row.code, name: accountDisplayName({ salutation: row.salutation, firstName: row.first_name, middleName: row.middle_name, lastName: row.last_name, parent: row.parent }) }));
   const lines: LineDraft[] = editingLines.map((l) => ({ itemName: l.item_name ?? "", pack: l.pack ?? "", qty: decimal(l.qty), totalUnits: l.total_units === null ? "" : String(l.total_units), batch: l.batch ?? "", mrp: decimal(l.mrp), expDate: dateInput(l.exp_date), rate: decimal(l.mrp), discount: decimal(l.discount), vat: decimal(l.vat) }));
-  const editingDefaults = editing ? { id: editing.id, accountId: editing.account_id, noteDate: dateInput(editing.note_date), memo: editing.memo, client: editing.client } : null;
+  const editingDefaults = editing ? { id: editing.id, accountId: quickContact ? "" : editing.account_id, noteDate: dateInput(editing.note_date), memo: editing.memo, client: quickContact?.name ?? editing.client, quick: Boolean(quickContact), clientPhone: quickContact?.phone ?? "", clientAddress: quickContact?.address ?? "" } : null;
   return (
     <div className="px-4 py-6 sm:px-6 lg:px-8">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
@@ -60,7 +63,7 @@ export default async function CustomerCreditNotesPage({ searchParams }: { search
         </Card>
         <Card>
           <CardHeader className="flex-row items-center justify-between gap-3"><div><CardTitle>{editing ? `Edit CN-${editing.credit_note_number}` : "New credit note"}</CardTitle><p className="mt-0.5 text-xs text-slate-500">Credit note reduces the customer&apos;s balance.</p></div>{editing ? <Link href="/credit-notes" className="text-sm font-medium text-slate-500 hover:text-slate-800">Cancel</Link> : null}</CardHeader>
-          <CardBody><CustomerCreditNoteForm note={editingDefaults} lines={lines} accounts={accounts} items={items.map(i=>({name:i.name, pack:i.pack}))} restrictions={restrictions} nextNumber={nextNumber} /></CardBody>
+          <CardBody><CustomerCreditNoteForm note={editingDefaults} lines={lines} accounts={accounts} items={items.map(i=>({name:i.name, pack:i.pack}))} restrictions={restrictions} history={history} nextNumber={nextNumber} /></CardBody>
         </Card>
       </SplitWorkspace>
     </div>
