@@ -51,7 +51,7 @@ export async function GET(request: Request) {
       break;
     }
     case "accounts": {
-      header = ["Code", "Type", "Name", "Phone", "Mobile", "Email", "Opening", "Retainer available", "Credit available", "Balance due"];
+      header = ["Code", "Type", "Name", "Phone", "Mobile", "Email", "Opening", "Retainer available", "Credit available", "Balance due", "Website", "Address", "City", "State", "PIN/ZIP"];
       rows = (await listAccounts(shopId, "all", "")).map((account) => [
         account.code,
         account.is_customer ? "Customer" : "Distributor",
@@ -63,6 +63,11 @@ export async function GET(request: Request) {
         amount(account.retainer_available),
         amount(account.credit_available),
         amount(account.balance),
+        account.website,
+        account.address1,
+        account.city,
+        account.state,
+        account.zip,
       ]);
       break;
     }

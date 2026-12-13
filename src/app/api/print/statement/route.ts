@@ -2,14 +2,14 @@
 
 import { accountDisplayName } from "@/lib/accounts";
 import { requireSession } from "@/lib/auth";
-import { dateStr, escapeHtml, money, printPage, shopHeader } from "@/lib/print";
+import { dateStr, escapeHtml, money, partyRows, printPage, shopHeader } from "@/lib/print";
 import {
   getAccount,
   getAccountBalances,
   getAccountStatement,
   getSettings,
   getShop,
-  getShopLogo,
+  hasShopLogo,
 } from "@/lib/procedures";
 import { mailtoLink, whatsappLink } from "@/lib/share";
 import { paymentMethodLabel } from "@/lib/validation";
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
     getAccount(session.shopId, id),
     getAccountBalances(session.shopId, id),
     getAccountStatement(session.shopId, id),
-    getShopLogo(session.shopId),
+    hasShopLogo(session.shopId),
   ]);
   if (!account) return new NextResponse("Not found", { status: 404 });
 
@@ -90,6 +90,7 @@ export async function GET(request: Request) {
       <div><span>Account:</span> <strong>${escapeHtml(name)}</strong> (${escapeHtml(account.code)})</div>
       <div><span>Type:</span> ${customer ? "Customer" : "Distributor"}</div>
       ${account.gst_tin_number ? `<div><span>GSTIN:</span> ${escapeHtml(account.gst_tin_number)}</div>` : ""}
+      ${partyRows(account)}
       <div><span>Balance due:</span> <strong>${money(balanceDue)}</strong></div>
       <div><span>${customer ? "Retainer" : "Credit"} available:</span> ${money(held)}</div>
     </div>

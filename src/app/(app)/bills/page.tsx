@@ -8,6 +8,7 @@ import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { DateRangeFilter, validDateParam } from "@/components/ui/date-range";
 import { Flash } from "@/components/ui/flash";
 import { Input } from "@/components/ui/form-controls";
+import { LineItemsDialog } from "@/components/ui/line-items-dialog";
 import { SplitWorkspace } from "@/components/ui/split-workspace";
 import { accountDisplayName } from "@/lib/accounts";
 import { requireSession } from "@/lib/auth";
@@ -24,7 +25,7 @@ import {
 import { formatDate, formatMoney } from "@/lib/utils";
 import { billTypeLabel } from "@/lib/validation";
 
-import { deleteBill } from "./actions";
+import { deleteBill, billLineItems } from "./actions";
 import { BillForm, type LineDraft } from "./bill-form";
 
 // Session and bill data are read per request.
@@ -311,7 +312,22 @@ export default async function BillsPage({
                       </td>
                       <td className="px-5 py-3">
                         <div className="flex items-center justify-end gap-1">
+                          <LineItemsDialog
+                            label="Items"
+                            title={`Bill #${bill.bill_number}`}
+                            subtitle={bill.account_name}
+                            load={billLineItems.bind(null, bill.id)}
+                          />
                           <a href={`/api/print/bill?id=${bill.id}`} target="_blank" className="rounded-md px-2 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900" title="Print">Print</a>
+                          {!bill.paid ? (
+                            <Link
+                              href={`/payments?kind=distributor&account=${bill.account_id}&doc=${bill.id}`}
+                              className="rounded-md px-2 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50"
+                              title={`Pay bill #${bill.bill_number}`}
+                            >
+                              Pay
+                            </Link>
+                          ) : null}
                           <Link
                             href={`/bills?edit=${bill.id}`}
                             className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"

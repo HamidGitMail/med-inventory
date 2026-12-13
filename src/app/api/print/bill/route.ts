@@ -2,8 +2,8 @@
 
 import { accountDisplayName } from "@/lib/accounts";
 import { requireSession } from "@/lib/auth";
-import { dateStr, escapeHtml, money, printPage, shopHeader } from "@/lib/print";
-import { getAccount, getBill, getBillDetails, getSettings, getShop, getShopLogo } from "@/lib/procedures";
+import { dateStr, escapeHtml, money, partyRows, printPage, shopHeader } from "@/lib/print";
+import { getAccount, getBill, getBillDetails, getQuickBill, getSettings, getShop, hasShopLogo } from "@/lib/procedures";
 import { whatsappLink } from "@/lib/share";
 
 const dashMoney = (value: unknown) => (value === null || value === undefined || value === "" ? "—" : money(value));
@@ -19,13 +19,14 @@ export async function GET(request: Request) {
     getShop(session.shopId),
     getSettings(session.shopId),
     getBill(session.shopId, id),
-    getShopLogo(session.shopId),
+    hasShopLogo(session.shopId),
   ]);
   if (!bill) return new NextResponse("Not found", { status: 404 });
 
-  const [details, account] = await Promise.all([
+  const [details, account, quick] = await Promise.all([
     getBillDetails(session.shopId, id),
     getAccount(session.shopId, bill.account_id),
+    getQuickBill(session.shopId, bill.bill_number),
   ]);
   const name = account
     ? accountDisplayName({
@@ -70,6 +71,7 @@ export async function GET(request: Request) {
       <div><span>Date:</span> ${dateStr(bill.bill_date)}</div>
       <div><span>Distributor:</span> <strong>${escapeHtml(name)}</strong></div>
       ${account?.gst_tin_number ? `<div><span>GSTIN:</span> ${escapeHtml(account.gst_tin_number)}</div>` : ""}
+      ${partyRows(account, quick)}
       ${bill.client ? `<div><span>Client:</span> ${escapeHtml(bill.client)}</div>` : ""}
       ${bill.memo ? `<div><span>Memo:</span> ${escapeHtml(bill.memo)}</div>` : ""}
     </div>
@@ -87,7 +89,7 @@ export async function GET(request: Request) {
   const message = `Bill ${bill.bill_number} from ${shopName} dated ${dateStr(bill.bill_date)}: total ${money(bill.bill_amount)}, balance due ${money(bill.balance)}.`;
   const toolbarExtra = [
     `<a href="/api/print/bill?id=${escapeHtml(encodeURIComponent(id))}&paper=${thermal ? "a4" : "thermal"}">${thermal ? "A4 layout" : "80 mm receipt"}</a>`,
-    `<a href="${escapeHtml(whatsappLink(account?.mobile || account?.phone, message))}" target="_blank" rel="noreferrer">WhatsApp</a>`,
+    `<a href="${escapeHtml(whatsappLink(quick?.phone || account?.mobile || account?.phone, message))}" target="_blank" rel="noreferrer">WhatsApp</a>`,
   ].join("");
 
   return new NextResponse(

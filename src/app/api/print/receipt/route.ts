@@ -2,14 +2,14 @@ import { NextResponse } from "next/server";
 
 import { accountDisplayName } from "@/lib/accounts";
 import { requireSession } from "@/lib/auth";
-import { dateStr, escapeHtml, money, printPage, shopHeader } from "@/lib/print";
+import { dateStr, escapeHtml, money, partyRows, printPage, shopHeader } from "@/lib/print";
 import {
   getAccount,
   getPayment,
   getPaymentDetails,
   getSettings,
   getShop,
-  getShopLogo,
+  hasShopLogo,
 } from "@/lib/procedures";
 import { paymentMethodLabel } from "@/lib/validation";
 
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
     getSettings(session.shopId),
     getPayment(session.shopId, kind, id),
     getPaymentDetails(session.shopId, kind, id),
-    getShopLogo(session.shopId),
+    hasShopLogo(session.shopId),
   ]);
   if (!payment) return new NextResponse("Not found", { status: 404 });
 
@@ -62,6 +62,7 @@ export async function GET(request: Request) {
     <div class="meta">
       <div><span>Date:</span> ${dateStr(payment.payment_date)}</div>
       <div><span>${kind === "customer" ? "Received from" : "Paid to"}:</span> <strong>${escapeHtml(name)}</strong></div>
+      ${partyRows(account)}
       ${account?.gst_tin_number ? `<div><span>GSTIN:</span> ${escapeHtml(account.gst_tin_number)}</div>` : ""}
       <div><span>Method:</span> ${escapeHtml(paymentMethodLabel[payment.pay_method] ?? String(payment.pay_method))}</div>
       ${payment.memo ? `<div><span>Memo:</span> ${escapeHtml(payment.memo)}</div>` : ""}

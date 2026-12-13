@@ -101,6 +101,7 @@ export default async function AccountsPage({
     phone: row.phone,
     mobile: row.mobile,
     email: row.email,
+    address: [row.address1, row.city].filter(Boolean).join(", "),
     openingBalance: Number(row.opening_balance ?? 0),
     retainerAvailable: Number(row.retainer_available ?? 0),
     creditAvailable: Number(row.credit_available ?? 0),
@@ -309,7 +310,12 @@ export default async function AccountsPage({
                           )}
                         </td>
                         <td className="px-3 py-3 text-slate-600">
-                          {account.mobile ?? account.phone ?? account.email ?? "—"}
+                          <div>{account.mobile ?? account.phone ?? account.email ?? "—"}</div>
+                          {account.address ? (
+                            <div className="mt-0.5 max-w-[18rem] truncate text-xs text-slate-500">
+                              {account.address}
+                            </div>
+                          ) : null}
                         </td>
                         <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
                           <div className="font-medium text-slate-900">

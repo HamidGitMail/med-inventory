@@ -8,6 +8,7 @@ import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { DateRangeFilter, validDateParam } from "@/components/ui/date-range";
 import { Flash } from "@/components/ui/flash";
 import { Input } from "@/components/ui/form-controls";
+import { LineItemsDialog } from "@/components/ui/line-items-dialog";
 import { SplitWorkspace } from "@/components/ui/split-workspace";
 import { accountDisplayName } from "@/lib/accounts";
 import { requireSession } from "@/lib/auth";
@@ -26,7 +27,7 @@ import {
 import { formatDate, formatMoney } from "@/lib/utils";
 import { invoiceTypeLabel } from "@/lib/validation";
 
-import { deleteInvoice } from "./actions";
+import { deleteInvoice, invoiceLineItems } from "./actions";
 import { InvoiceForm, type LineDraft, type StockBatch } from "./invoice-form";
 
 // Session and invoice data are read per request.
@@ -330,7 +331,22 @@ export default async function InvoicesPage({
                       </td>
                       <td className="px-5 py-3">
                         <div className="flex items-center justify-end gap-1">
+                          <LineItemsDialog
+                            label="Items"
+                            title={`Invoice #${invoice.invoice_number}`}
+                            subtitle={invoice.account_name}
+                            load={invoiceLineItems.bind(null, invoice.id)}
+                          />
                           <a href={`/api/print/invoice?id=${invoice.id}`} target="_blank" className="rounded-md px-2 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900" title="Print">Print</a>
+                          {!invoice.paid ? (
+                            <Link
+                              href={`/payments?kind=customer&account=${invoice.account_id}&doc=${invoice.id}`}
+                              className="rounded-md px-2 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50"
+                              title={`Receive payment for invoice #${invoice.invoice_number}`}
+                            >
+                              Pay
+                            </Link>
+                          ) : null}
                           <Link
                             href={`/invoices?edit=${invoice.id}`}
                             className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"

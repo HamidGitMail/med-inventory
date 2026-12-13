@@ -2,8 +2,8 @@
 
 import { accountDisplayName } from "@/lib/accounts";
 import { requireSession } from "@/lib/auth";
-import { dateStr, escapeHtml, money, printPage, shopHeader } from "@/lib/print";
-import { getAccount, getInvoice, getInvoiceDetails, getSettings, getShop, getShopLogo } from "@/lib/procedures";
+import { dateStr, escapeHtml, money, partyRows, printPage, shopHeader } from "@/lib/print";
+import { getAccount, getInvoice, getInvoiceDetails, getQuickInvoice, getSettings, getShop, hasShopLogo } from "@/lib/procedures";
 import { whatsappLink } from "@/lib/share";
 import { invoiceTypeLabel } from "@/lib/validation";
 
@@ -20,13 +20,14 @@ export async function GET(request: Request) {
     getShop(session.shopId),
     getSettings(session.shopId),
     getInvoice(session.shopId, id),
-    getShopLogo(session.shopId),
+    hasShopLogo(session.shopId),
   ]);
   if (!invoice) return new NextResponse("Not found", { status: 404 });
 
-  const [details, account] = await Promise.all([
+  const [details, account, quick] = await Promise.all([
     getInvoiceDetails(session.shopId, id),
     getAccount(session.shopId, invoice.account_id),
+    getQuickInvoice(session.shopId, invoice.invoice_number),
   ]);
   const name = account
     ? accountDisplayName({
@@ -71,6 +72,7 @@ export async function GET(request: Request) {
       <div><span>Date:</span> ${dateStr(invoice.invoice_date)}</div>
       <div><span>Customer:</span> <strong>${escapeHtml(name)}</strong></div>
       ${account?.gst_tin_number ? `<div><span>GSTIN:</span> ${escapeHtml(account.gst_tin_number)}</div>` : ""}
+      ${partyRows(account, quick)}
       <div><span>Type:</span> ${escapeHtml(invoiceTypeLabel[invoice.invoice_type] ?? String(invoice.invoice_type))}</div>
       ${invoice.client ? `<div><span>Client:</span> ${escapeHtml(invoice.client)}</div>` : ""}
       ${invoice.memo ? `<div><span>Memo:</span> ${escapeHtml(invoice.memo)}</div>` : ""}
@@ -89,7 +91,7 @@ export async function GET(request: Request) {
   const message = `Invoice ${invoice.invoice_number} from ${shopName} dated ${dateStr(invoice.invoice_date)}: total ${money(invoice.invoice_amount)}, balance due ${money(invoice.balance)}. Thank you.`;
   const toolbarExtra = [
     `<a href="/api/print/invoice?id=${escapeHtml(encodeURIComponent(id))}&paper=${thermal ? "a4" : "thermal"}">${thermal ? "A4 layout" : "80 mm receipt"}</a>`,
-    `<a href="${escapeHtml(whatsappLink(account?.mobile || account?.phone, message))}" target="_blank" rel="noreferrer">WhatsApp</a>`,
+    `<a href="${escapeHtml(whatsappLink(quick?.phone || account?.mobile || account?.phone, message))}" target="_blank" rel="noreferrer">WhatsApp</a>`,
   ].join("");
 
   return new NextResponse(

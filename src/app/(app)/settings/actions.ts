@@ -242,6 +242,12 @@ export async function importAccounts(_prev: SimpleFormState, formData: FormData)
   if (text === null) return { status: "error", message: "Choose a CSV file to import." };
 
   const groups = await listGroups(session.shopId);
+  // One account lookup for the whole file instead of one query per row.
+  const existingAccountIds = new Map(
+    (await listAccounts(session.shopId, "all", "")).map(
+      (account) => [account.code.toUpperCase(), account.id] as const
+    )
+  );
   let saved = 0;
   const skipped: string[] = [];
 
@@ -258,14 +264,12 @@ export async function importAccounts(_prev: SimpleFormState, formData: FormData)
     const groupName = (row.group ?? "").toUpperCase();
     const groupId = groups.find((group) => group.domain === type && group.name.toUpperCase() === groupName)?.id ?? "";
     const code = row.code ?? "";
-    const existing = code
-      ? (await listAccounts(session.shopId, "all", code)).find((account) => account.code.toUpperCase() === code.toUpperCase())
-      : undefined;
+    const existingId = code ? existingAccountIds.get(code.toUpperCase()) : undefined;
     const statusName = (row.status ?? "").toUpperCase();
 
     const result = await saveAccountProc({
       shopId: session.shopId,
-      id: existing?.id ?? null,
+      id: existingId ?? null,
       type,
       code,
       salutation: row.salutation ?? "",
@@ -294,6 +298,10 @@ export async function importAccounts(_prev: SimpleFormState, formData: FormData)
     if (!result.ok) {
       skipped.push(`Row ${line}: ${result.code === "duplicate_code" ? "account code already used" : "could not be saved"}.`);
       continue;
+    }
+    if (!existingId && code && result.id) {
+      // Later rows in the same file update this account instead of inserting a duplicate.
+      existingAccountIds.set(code.toUpperCase(), result.id);
     }
     saved++;
   }

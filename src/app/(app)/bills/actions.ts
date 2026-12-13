@@ -3,9 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import type { DocumentLine } from "@/components/ui/line-items-dialog";
 import { requireCapability, requireSession } from "@/lib/auth";
 import {
   deleteBill as deleteBillProcedure,
+  getBillDetails,
   listAccountItems,
   saveBill as saveBillProcedure,
   saveQuickBill as saveQuickBillProcedure,
@@ -166,6 +168,27 @@ export async function saveBill(
       input.id ? "Bill updated" : `Bill ${result.bill_number} saved`
     )}`
   );
+}
+
+/** Loads a bill's line items for the list popup, converted to plain values. */
+export async function billLineItems(id: string): Promise<DocumentLine[]> {
+  const session = await requireSession();
+  const rows = await getBillDetails(session.shopId, id);
+  return rows.map((row) => ({
+    id: row.id,
+    itemName: row.item_name ?? "",
+    pack: row.pack ?? "",
+    batch: row.batch ?? "",
+    qty: Number(row.qty ?? 0),
+    units: row.total_units,
+    rate: Number(row.rate ?? 0),
+    discount: Number(row.discount ?? 0),
+    vat: Number(row.vat ?? 0),
+    amount: Number(row.amount ?? 0),
+    free: Number(row.free ?? 0),
+    hsnCode: row.hsn_code ?? "",
+    expDate: row.exp_date ? new Date(row.exp_date).toISOString().slice(0, 10) : "",
+  }));
 }
 
 export async function deleteBill(id: string) {

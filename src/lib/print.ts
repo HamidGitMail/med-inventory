@@ -79,3 +79,26 @@ export function shopHeader(shop: {
     ${shop.gstin ? `<div class="muted">GSTIN ${escapeHtml(shop.gstin)}</div>` : ""}
   </div></div>`;
 }
+
+export function partyRows(
+  party:
+    | {
+        address1?: string | null;
+        city?: string | null;
+        state?: string | null;
+        zip?: string | null;
+        phone?: string | null;
+        mobile?: string | null;
+      }
+    | null
+    | undefined,
+  quick?: { address?: string | null; phone?: string | null } | null
+) {
+  const address =
+    quick?.address || [party?.address1, party?.city, party?.state, party?.zip].filter(Boolean).join(", ");
+  const phone = quick?.phone || [party?.phone, party?.mobile].filter(Boolean).join(" / ");
+  return [
+    address ? `<div><span>Address:</span> ${escapeHtml(address)}</div>` : "",
+    phone ? `<div><span>Phone:</span> ${escapeHtml(phone)}</div>` : "",
+  ].join("");
+}

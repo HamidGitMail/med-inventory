@@ -159,6 +159,10 @@ export type AccountRow = {
   phone: string | null;
   mobile: string | null;
   email: string | null;
+  address1: string | null;
+  city: string | null;
+  state: string | null;
+  zip: string | null;
   opening_balance?: unknown;
   retainer_available?: unknown;
   credit_available?: unknown;
@@ -167,10 +171,6 @@ export type AccountRow = {
 
 export type AccountDetailRow = AccountRow & {
   opening_balance: unknown;
-  address1: string | null;
-  city: string | null;
-  state: string | null;
-  zip: string | null;
   license_number: string | null;
   gst_tin_number: string | null;
   cst_number: string | null;
@@ -1322,6 +1322,14 @@ export async function getShopLogo(shopId: string) {
     Prisma.sql`select hb_shop_logo_get(${shopId}::text) as logo`
   );
   return rows[0]?.logo ?? null;
+}
+
+/** Only checks whether a logo is set, so prints don't transfer the image bytes. */
+export async function hasShopLogo(shopId: string) {
+  const rows = await prisma.$queryRaw<{ has_logo: boolean | null }[]>(
+    Prisma.sql`select hb_shop_logo_exists(${shopId}::text) as has_logo`
+  );
+  return rows[0]?.has_logo ?? false;
 }
 
 export type SearchRow = { kind: string; id: string; label: string; detail: string | null };

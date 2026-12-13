@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { submitFormAction } from "@/lib/form-action";
 import { Save } from "lucide-react";
 
@@ -23,23 +23,40 @@ export function PaymentForm({
   kind,
   accounts,
   initialDocs,
+  initialAccountId,
+  initialDocId,
 }: {
   kind: "customer" | "distributor";
   accounts: { id: string; name: string; code: string }[];
   initialDocs: Doc[];
+  initialAccountId?: string;
+  initialDocId?: string;
 }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     savePayment,
     { status: "idle" }
   );
-  const [accountId, setAccountId] = useState(accounts[0]?.id ?? "");
-  const [amount, setAmount] = useState("0");
+  const [accountId, setAccountId] = useState(initialAccountId || accounts[0]?.id || "");
+  // The page already loaded the first account's documents, so start from them
+  // and only fetch when the account actually changes.
+  const initialTarget = initialDocId
+    ? initialDocs.find((doc) => doc.doc_id === initialDocId)
+    : undefined;
+  const [amount, setAmount] = useState(
+    initialTarget ? String(initialTarget.balance) : "0"
+  );
   const [docs, setDocs] = useState<Doc[]>(initialDocs);
-  const [applied, setApplied] = useState<Record<string, string>>({});
+  const [applied, setApplied] = useState<Record<string, string>>(
+    initialTarget ? { [initialTarget.doc_id]: String(initialTarget.balance) } : {}
+  );
   const [loadingDocs, startDocs] = useTransition();
+  const loadedAccount = useRef(initialAccountId || accounts[0]?.id || "");
 
   useEffect(() => {
     if (!accountId) return;
+    // Mount: the server already supplied this account's open documents.
+    if (loadedAccount.current === accountId) return;
+    loadedAccount.current = accountId;
     startDocs(async () => {
       const rows = await paymentOpenDocuments(kind, accountId);
       const mapped = rows.map((row) => ({
@@ -50,9 +67,19 @@ export function PaymentForm({
         balance: Number(row.balance),
       }));
       setDocs(mapped);
-      setApplied({});
+      const target = initialDocId
+        ? mapped.find((doc) => doc.doc_id === initialDocId)
+        : undefined;
+      if (target) {
+        // A Pay link from a bill or invoice fills the whole open balance.
+        setApplied({ [target.doc_id]: String(target.balance) });
+        setAmount(String(target.balance));
+      } else {
+        setApplied({});
+        setAmount("0");
+      }
     });
-  }, [accountId, kind]);
+  }, [accountId, kind, initialDocId]);
 
   const allocations = useMemo(
     () =>

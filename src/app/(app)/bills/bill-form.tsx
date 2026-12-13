@@ -98,6 +98,11 @@ function lineAmounts(line: LineDraft) {
   return { amount, vat, discount };
 }
 
+function packFactor(pack: string) {
+  const match = /^\s*(\d+)\s*\*\s*(\d+)\s*$/.exec(pack);
+  return match ? Number(match[1]) * Number(match[2]) : null;
+}
+
 export function BillForm({
   bill,
   lines,

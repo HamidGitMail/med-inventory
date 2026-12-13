@@ -27,10 +27,10 @@ export const instant = false;
 export default async function PaymentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ kind?: string; q?: string; view?: string; from?: string; to?: string; flash?: string; error?: string }>;
+  searchParams: Promise<{ kind?: string; q?: string; view?: string; from?: string; to?: string; account?: string; doc?: string; flash?: string; error?: string }>;
 }) {
   const session = await requireSession();
-  const { kind = "customer", q = "", view, from: fromParam, to: toParam, flash, error } = await searchParams;
+  const { kind = "customer", q = "", view, from: fromParam, to: toParam, account, doc, flash, error } = await searchParams;
   const activeKind = kind === "distributor" ? "distributor" : "customer";
   const from = validDateParam(fromParam);
   const to = validDateParam(toParam);
@@ -56,13 +56,14 @@ export default async function PaymentsPage({
     }),
   }));
 
+  // A Pay link from a bill or invoice preselects the account and document.
+  const initialAccountId = accountOptions.some((row) => row.id === account)
+    ? (account ?? "")
+    : (accountOptions[0]?.id ?? "");
+
   const [viewDetails, initialDocs] = await Promise.all([
     view ? getPaymentDetails(session.shopId, activeKind, view) : Promise.resolve([]),
-    openPaymentDocuments(
-      session.shopId,
-      activeKind,
-      accountOptions[0]?.id ?? ""
-    ),
+    openPaymentDocuments(session.shopId, activeKind, initialAccountId)
   ]);
 
   const initialDocOptions = initialDocs.map((doc) => ({
@@ -193,7 +194,7 @@ export default async function PaymentsPage({
               {accountOptions.length === 0 ? (
                 <p className="text-sm text-slate-500">Add a {activeKind} account before recording payments.</p>
               ) : (
-                <PaymentForm kind={activeKind} accounts={accountOptions} initialDocs={initialDocOptions} />
+                <PaymentForm kind={activeKind} accounts={accountOptions} initialDocs={initialDocOptions} initialAccountId={initialAccountId} initialDocId={doc ?? ""} />
               )}
             </CardBody>
           </Card>
