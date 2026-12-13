@@ -1,6 +1,9 @@
+import type { Alert } from "@/components/ui/notification-bell";
 import { AppShell } from "@/components/app-nav";
+import { CurrencyProvider } from "@/components/currency-context";
 import { requireSession } from "@/lib/auth";
-import { getShop } from "@/lib/procedures";
+import { getShop, listGlobalSettings, listStockAlerts } from "@/lib/procedures";
+import { formatDate } from "@/lib/utils";
 
 // Auth and shop data are read per request, so this segment may block.
 export const instant = false;
@@ -12,17 +15,46 @@ export default async function AppLayout({
 }) {
   const session = await requireSession();
 
-  const shop = await getShop(session.shopId);
+  const [shop, globalRows] = await Promise.all([
+    getShop(session.shopId),
+    listGlobalSettings(session.shopId),
+  ]);
+
+  const gs = new Map(globalRows.map((r) => [r.param_name, r.param_value ?? ""]));
+  const expiryDays = Number(gs.get("ExpiryAlertBefore") ?? 30);
+  const lowThreshold = Number(gs.get("LowStockAlert") ?? 0);
+  const rawAlerts = await listStockAlerts(
+    session.shopId,
+    Number.isFinite(expiryDays) ? expiryDays : 30,
+    Number.isFinite(lowThreshold) ? lowThreshold : 0
+  );
+
+  const alerts: Alert[] = rawAlerts.slice(0, 30).map((a) => ({
+    kind: a.kind as Alert["kind"],
+    item_name: a.item_name,
+    batch: a.batch,
+    detail:
+      a.kind === "EXPIRED"
+        ? `Expired ${formatDate(a.exp_date)}`
+        : a.kind === "NEAR_EXPIRY"
+          ? `Expires ${formatDate(a.exp_date)} (${a.days_left}d left)`
+          : `In stock ${Number(a.qty)} · reorder at ${Number(a.threshold)}`,
+  }));
+
+  const currencySymbol = gs.get("Currency") || "Rs";
 
   return (
-    <div className="min-h-screen">
-      <AppShell
-        shopName={shop?.name ?? "Your shop"}
-        userName={session.loginName}
-        role={session.role}
-      >
-        {children}
-      </AppShell>
-    </div>
+    <CurrencyProvider symbol={currencySymbol}>
+      <div className="min-h-screen dark:bg-slate-950">
+        <AppShell
+          shopName={shop?.name ?? "Your shop"}
+          userName={session.loginName}
+          role={session.role}
+          alerts={alerts}
+        >
+          {children}
+        </AppShell>
+      </div>
+    </CurrencyProvider>
   );
 }

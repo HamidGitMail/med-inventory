@@ -32,12 +32,12 @@ import {
 import { formatDate, formatMoney } from "@/lib/utils";
 
 const statTones = {
-  sky: "bg-sky-50 text-sky-600 ring-sky-200/70",
-  violet: "bg-violet-50 text-violet-600 ring-violet-200/70",
-  emerald: "bg-emerald-50 text-emerald-600 ring-emerald-200/70",
-  teal: "bg-teal-50 text-teal-600 ring-teal-200/70",
-  amber: "bg-amber-50 text-amber-600 ring-amber-200/70",
-  rose: "bg-rose-50 text-rose-600 ring-rose-200/70",
+  sky: "bg-sky-50 text-sky-600 ring-sky-200/70 dark:bg-sky-900/30 dark:text-sky-400 dark:ring-sky-700/50",
+  violet: "bg-violet-50 text-violet-600 ring-violet-200/70 dark:bg-violet-900/30 dark:text-violet-400 dark:ring-violet-700/50",
+  emerald: "bg-emerald-50 text-emerald-600 ring-emerald-200/70 dark:bg-emerald-900/30 dark:text-emerald-400 dark:ring-emerald-700/50",
+  teal: "bg-teal-50 text-teal-600 ring-teal-200/70 dark:bg-teal-900/30 dark:text-teal-400 dark:ring-teal-700/50",
+  amber: "bg-amber-50 text-amber-600 ring-amber-200/70 dark:bg-amber-900/30 dark:text-amber-400 dark:ring-amber-700/50",
+  rose: "bg-rose-50 text-rose-600 ring-rose-200/70 dark:bg-rose-900/30 dark:text-rose-400 dark:ring-rose-700/50",
 } as const;
 
 const quickActions = [
@@ -144,10 +144,10 @@ export default async function DashboardPage() {
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">
                     {stat.label}
                   </p>
-                  <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-slate-900">
+                  <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-slate-900 dark:text-white">
                     {stat.value}
                   </p>
                 </div>
@@ -159,17 +159,18 @@ export default async function DashboardPage() {
               </div>
               <Link
                 href={stat.href}
-                className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-slate-500 transition-colors group-hover:text-emerald-700"
+                className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-slate-500 transition-colors group-hover:text-emerald-700 dark:text-slate-400 dark:group-hover:text-emerald-400"
               >
                 View {stat.label.toLowerCase()} <ArrowUpRight size={13} />
               </Link>
+
             </Card>
           );
         })}
       </div>
 
       {stockAlerts.length > 0 ? (
-        <Card className="overflow-hidden border-amber-200/70">
+        <Card className="overflow-hidden border-amber-200/70 dark:border-amber-800/40">
           <CardHeader className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <CardTitle>Stock needs attention</CardTitle>
@@ -185,8 +186,9 @@ export default async function DashboardPage() {
               Review stock <ArrowRight size={13} />
             </Link>
           </CardHeader>
+
           <CardBody className="p-0">
-            <ul className="divide-y divide-slate-100/80">
+            <ul className="divide-y divide-slate-100/80 dark:divide-slate-700/50">
               {topAlerts.map((alert, index) => {
                 const detail =
                   alert.kind === "EXPIRED"
@@ -197,11 +199,11 @@ export default async function DashboardPage() {
                 return (
                   <li key={`${alert.kind}-${alert.item_id}-${alert.batch ?? index}`} className="flex items-center gap-3 px-5 py-3">
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-slate-900">
+                      <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">
                         {alert.item_name}
-                        {alert.batch ? <span className="font-normal text-slate-500"> · {alert.batch}</span> : null}
+                        {alert.batch ? <span className="font-normal text-slate-500 dark:text-slate-400"> · {alert.batch}</span> : null}
                       </span>
-                      <span className="block truncate text-xs text-slate-500">{detail}</span>
+                      <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{detail}</span>
                     </span>
                     <Badge tone={alert.kind === "EXPIRED" ? "rose" : alert.kind === "NEAR_EXPIRY" ? "amber" : "slate"}>
                       {alert.kind === "EXPIRED" ? "Expired" : alert.kind === "NEAR_EXPIRY" ? "Expiring" : "Low stock"}
@@ -234,13 +236,13 @@ export default async function DashboardPage() {
         <CardBody className="p-0">
           {recentItems.length === 0 ? (
             <div className="px-6 py-12 text-center">
-              <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-400">
+              <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-700 dark:text-slate-500">
                 <Package size={22} />
               </span>
-              <p className="mt-4 text-sm font-semibold text-slate-700">
+              <p className="mt-4 text-sm font-semibold text-slate-700 dark:text-slate-300">
                 Your catalogue is empty
               </p>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                 Items and groups are ready — add your first item.
               </p>
               <Link
@@ -252,20 +254,20 @@ export default async function DashboardPage() {
               </Link>
             </div>
           ) : (
-            <ul className="divide-y divide-slate-100/80">
+            <ul className="divide-y divide-slate-100/80 dark:divide-slate-700/50">
               {recentItems.map((item) => (
                 <li
                   key={item.id}
-                  className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-slate-50/60"
+                  className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-slate-50/60 dark:hover:bg-slate-800/40"
                 >
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-slate-100 text-xs font-semibold text-slate-600">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-slate-100 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
                     {item.name.slice(0, 1).toUpperCase()}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-slate-900">
+                    <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
                       {item.name}
                     </p>
-                    <p className="truncate text-xs text-slate-500">
+                    <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                       {item.group_name ?? "Ungrouped"} · {formatDate(item.updated_at)}
                     </p>
                   </div>

@@ -56,6 +56,18 @@ export function BackupPanel({ canRestore }: { canRestore: boolean }) {
   );
 }
 
+const ITEM_TEMPLATE = "name,pack,location,manufacturer,description,group,barcode,reorder_level,batch,qty,units,mrp,exp_date\n";
+const ACCOUNT_TEMPLATE = "type,code,first_name,last_name,middle_name,salutation,parent,group,phone,mobile,email,address1,city,state,zip,opening_balance,opening_date,credit_days,gstin,cst,licence,status,memo\n";
+
+function TemplateDl({ name, content }: { name: string; content: string }) {
+  const href = `data:text/csv;charset=utf-8,${encodeURIComponent(content)}`;
+  return (
+    <a href={href} download={name} className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400">
+      Download template CSV
+    </a>
+  );
+}
+
 export function ImportPanel() {
   return (
     <div className="grid gap-6 xl:grid-cols-2">
@@ -68,7 +80,8 @@ export function ImportPanel() {
             same name is updated. Quantities are added to the stock on hand.
           </p>
         </CardHeader>
-        <CardBody>
+        <CardBody className="space-y-4">
+          <TemplateDl name="items-template.csv" content={ITEM_TEMPLATE} />
           <StatefulForm action={importItems} className="space-y-4">
             <Field label="CSV file" htmlFor="items-file">
               <Input id="items-file" name="file" type="file" accept=".csv,text/csv" required />
@@ -87,7 +100,8 @@ export function ImportPanel() {
             credit_days, gstin, cst, licence, status, memo. An existing account with the same code is updated.
           </p>
         </CardHeader>
-        <CardBody>
+        <CardBody className="space-y-4">
+          <TemplateDl name="accounts-template.csv" content={ACCOUNT_TEMPLATE} />
           <StatefulForm action={importAccounts} className="space-y-4">
             <Field label="CSV file" htmlFor="accounts-file">
               <Input id="accounts-file" name="file" type="file" accept=".csv,text/csv" required />

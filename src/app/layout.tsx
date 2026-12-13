@@ -18,10 +18,15 @@ export const metadata: Metadata = {
     template: "%s · HissaabBook",
   },
   description: "Shop accounting for items, invoices, bills and payments.",
+  manifest: "/manifest.json",
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "HissaabBook" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f5f7fa",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f5f7fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f172a" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -29,6 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col font-sans text-slate-900">
         {children}

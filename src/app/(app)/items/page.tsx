@@ -13,7 +13,9 @@ import { requireSession } from "@/lib/auth";
 import { getItem, listGroups, listItemDefaults, listItems } from "@/lib/procedures";
 import { formatDate } from "@/lib/utils";
 
-import { deleteItem, deleteItemDefault, saveItemDefault } from "./actions";
+import { ItemHistoryDialog } from "@/components/ui/item-history-dialog";
+
+import { deleteItem, deleteItemDefault, loadItemHistory, saveItemDefault } from "./actions";
 import { ItemForm } from "./item-form";
 
 export default async function ItemsPage({
@@ -160,6 +162,10 @@ export default async function ItemsPage({
                       </td>
                       <td className="px-5 py-3">
                         <div className="flex items-center justify-end gap-1">
+                          <ItemHistoryDialog
+                            itemName={item.name}
+                            load={loadItemHistory}
+                          />
                           <Link
                             href={`/items?defaults=${item.id}`}
                             className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"

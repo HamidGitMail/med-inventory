@@ -76,6 +76,12 @@ export default async function SettingsPage({
             <StatefulForm action={saveGlobalSettings} className="space-y-6">
               <input type="hidden" name="tabName" value="General" />
               <div>
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Regional</p>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <Field label="Currency symbol" htmlFor="gs__Currency"><Input id="gs__Currency" name="gs__Currency" defaultValue={g("Currency","Rs")} placeholder="Rs" /></Field>
+                </div>
+              </div>
+              <div>
                 <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Billing defaults</p>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   <Field label="Default bill GST %" htmlFor="gs__BillVAT"><Input id="gs__BillVAT" name="gs__BillVAT" type="number" step="0.0001" defaultValue={g("BillVAT","0.0000")} /></Field>

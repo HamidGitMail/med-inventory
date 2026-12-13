@@ -1,14 +1,11 @@
 import Link from "next/link";
-import { Pencil, Plus, Receipt, Search, Trash2 } from "lucide-react";
+import { Plus, Receipt, Search } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
-import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { DateRangeFilter, validDateParam } from "@/components/ui/date-range";
 import { Flash } from "@/components/ui/flash";
 import { Input } from "@/components/ui/form-controls";
-import { LineItemsDialog } from "@/components/ui/line-items-dialog";
 import { SplitWorkspace } from "@/components/ui/split-workspace";
 import { accountDisplayName } from "@/lib/accounts";
 import { requireSession } from "@/lib/auth";
@@ -24,11 +21,11 @@ import {
   listStock,
   nextInvoiceNumber,
 } from "@/lib/procedures";
-import { formatDate, formatMoney } from "@/lib/utils";
-import { invoiceTypeLabel } from "@/lib/validation";
+import { formatMoney } from "@/lib/utils";
 
 import { deleteInvoice, invoiceLineItems } from "./actions";
 import { InvoiceForm, type LineDraft, type StockBatch } from "./invoice-form";
+import { InvoiceTable } from "./invoice-table";
 
 // Session and invoice data are read per request.
 export const instant = false;
@@ -38,13 +35,6 @@ const filters = [
   { key: "unpaid", label: "Unpaid" },
   { key: "paid", label: "Paid" },
 ];
-
-const typeTone: Record<number, "sky" | "violet" | "amber" | "rose"> = {
-  1: "sky",
-  2: "violet",
-  3: "amber",
-  4: "rose",
-};
 
 function dateInput(value: Date | string | null | undefined) {
   if (!value) return "";
@@ -286,97 +276,24 @@ export default async function InvoicesPage({
               </div>
             </CardBody>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50/70 text-left text-xs font-medium text-slate-500">
-                    <th className="px-5 py-3 font-semibold">#</th>
-                    <th className="px-3 py-3 font-semibold">Date</th>
-                    <th className="px-3 py-3 font-semibold">Account</th>
-                    <th className="px-3 py-3 font-semibold">Type</th>
-                    <th className="px-3 py-3 text-right font-semibold">Amount</th>
-                    <th className="px-3 py-3 text-right font-semibold">Balance</th>
-                    <th className="px-3 py-3 font-semibold">Status</th>
-                    <th className="px-5 py-3 text-right font-semibold">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {invoices.map((invoice) => (
-                    <tr key={invoice.id} className="hover:bg-slate-50/70">
-                      <td className="whitespace-nowrap px-5 py-3 font-mono text-xs text-slate-500">
-                        #{invoice.invoice_number}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-slate-600">
-                        {formatDate(invoice.invoice_date)}
-                      </td>
-                      <td className="px-3 py-3">
-                        <Link
-                          href={`/invoices?edit=${invoice.id}`}
-                          className="font-medium text-slate-900 hover:text-emerald-700"
-                        >
-                          {invoice.account_name}
-                        </Link>
-                        <p className="text-xs text-slate-500">
-                          {invoice.account_code}
-                          {invoice.client ? ` · ${invoice.client}` : ""}
-                        </p>
-                      </td>
-                      <td className="px-3 py-3">
-                        <Badge tone={typeTone[invoice.invoice_type] ?? "slate"}>
-                          {invoiceTypeLabel[invoice.invoice_type] ?? "Invoice"}
-                        </Badge>
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-right font-medium text-slate-800">
-                        {formatMoney(invoice.invoice_amount)}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-right text-slate-600">
-                        {formatMoney(invoice.balance)}
-                      </td>
-                      <td className="px-3 py-3">
-                        <Badge tone={invoice.paid ? "emerald" : "amber"}>
-                          {invoice.paid ? "Paid" : "Unpaid"}
-                        </Badge>
-                      </td>
-                      <td className="px-5 py-3">
-                        <div className="flex items-center justify-end gap-1">
-                          <LineItemsDialog
-                            label="Items"
-                            title={`Invoice #${invoice.invoice_number}`}
-                            subtitle={invoice.account_name}
-                            load={invoiceLineItems.bind(null, invoice.id)}
-                          />
-                          <a href={`/api/print/invoice?id=${invoice.id}`} target="_blank" className="rounded-md px-2 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900" title="Print">Print</a>
-                          {!invoice.paid ? (
-                            <Link
-                              href={`/payments?kind=customer&account=${invoice.account_id}&doc=${invoice.id}`}
-                              className="rounded-md px-2 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50"
-                              title={`Receive payment for invoice #${invoice.invoice_number}`}
-                            >
-                              Pay
-                            </Link>
-                          ) : null}
-                          <Link
-                            href={`/invoices?edit=${invoice.id}`}
-                            className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                            aria-label={`Edit invoice ${invoice.invoice_number}`}
-                          >
-                            <Pencil size={15} />
-                          </Link>
-                          <form action={deleteInvoice.bind(null, invoice.id)}>
-                            <ConfirmSubmit
-                              message={`Delete invoice #${invoice.invoice_number}? Its line items and receipts will be removed.`}
-                              className="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
-                            >
-                              <Trash2 size={15} />
-                            </ConfirmSubmit>
-                          </form>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <InvoiceTable
+              rows={invoices.map((inv) => ({
+                id: inv.id,
+                invoice_number: inv.invoice_number,
+                invoice_type: inv.invoice_type,
+                invoice_date: inv.invoice_date.toISOString(),
+                account_id: inv.account_id,
+                account_code: inv.account_code,
+                account_name: inv.account_name,
+                invoice_amount: Number(inv.invoice_amount),
+                balance: Number(inv.balance),
+                paid: inv.paid,
+                memo: inv.memo,
+                client: inv.client,
+              }))}
+              deleteAction={deleteInvoice}
+              lineItemsAction={invoiceLineItems}
+            />
           )}
         </Card>
 

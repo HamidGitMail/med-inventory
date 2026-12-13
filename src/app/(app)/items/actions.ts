@@ -7,6 +7,7 @@ import { requireCapability, requireSession } from "@/lib/auth";
 import {
   deleteItem as deleteItemProcedure,
   deleteItemDefault as deleteItemDefaultProcedure,
+  getItemHistory as getItemHistoryProcedure,
   lookupItemDefaults as lookupItemDefaultsProcedure,
   saveItem as saveItemProcedure,
   saveItemDefault as saveItemDefaultProcedure,
@@ -155,6 +156,21 @@ export async function deleteItemDefault(itemId: string, id: string) {
   }
   revalidatePath("/items");
   redirect(`/items?defaults=${encodeURIComponent(itemId)}&flash=${encodeURIComponent("Defaults deleted")}`);
+}
+
+export async function loadItemHistory(itemName: string) {
+  const session = await requireSession();
+  const rows = await getItemHistoryProcedure(session.shopId, itemName);
+  return rows.map((r) => ({
+    move_date: r.move_date.toISOString(),
+    move_type: r.move_type,
+    reference: r.reference,
+    party: r.party,
+    qty: Number(r.qty),
+    units: r.units,
+    batch: r.batch,
+    amount: Number(r.amount),
+  }));
 }
 
 /** Called by the bill and invoice forms when an item is picked. */
