@@ -1,18 +1,30 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
-    "Segoe UI", sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo,
-    monospace;
+  --font-sans: var(--font-inter), var(--font-dm-sans), "Inter", "DM Sans",
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading: var(--font-dm-sans), "DM Sans", "Inter", sans-serif;
+  --font-serif: var(--font-dm-serif), "DM Serif Display", serif;
+  --font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.04),
-    0 4px 14px -10px rgb(15 23 42 / 0.14);
-  --shadow-lift: 0 2px 4px -1px rgb(15 23 42 / 0.06),
-    0 24px 48px -24px rgb(15 23 42 / 0.25);
-  --shadow-glow: 0 10px 26px -12px rgb(4 120 87 / 0.6);
+  --shadow-card: 0 1px 4px rgba(12, 46, 58, 0.06);
+  --shadow-lift: 0 4px 20px rgba(12, 46, 58, 0.09);
+  --shadow-heavy: 0 12px 48px rgba(12, 46, 58, 0.14);
+  --shadow-glow: 0 4px 14px rgba(26, 122, 110, 0.3);
 
-  --animate-fade-up: fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-up: fade-up 0.4s ease both;
+
+  --color-teal: #1A7A6E;
+  --color-teal-light: #23A091;
+  --color-coral: #E8634A;
+  --color-amber: #F2A93B;
+  --color-violet: #7C5CBF;
+  --color-navy: #1B3A5C;
+  --color-success: #2EAB7B;
+  --color-danger: #D64545;
+
+  --radius-sm: 8px;
+  --radius: 14px;
 
   @keyframes fade-up {
     from {
@@ -27,15 +39,50 @@
 }
 
 :root {
-  --background: #f4f7f6;
-  --foreground: #0f172a;
+  /* Mind Meadow design tokens — soft sage/teal palette */
+  --background: #EEF3F2;
+  --foreground: #1C2B35;
+  --surface: #F0F5EF;
+  --surface-alt: #E6EDE5;
+  --surface-raised: #FFFFFF;
+  --card-head: #EBF1EB;
+  --row-hover: #E8F3F0;
+  --border: #DCE8E5;
+  --text: #1C2B35;
+  --text-muted: #6B7F8C;
+  --text-faint: #A8B8C2;
+
+  --table-bg: #F0F5EF;
+  --table-head-bg: #EBF1EB;
+  --table-head-text: #434A44;
+  --table-text: #1B1F1B;
+  --table-line: #C3C9C2;
+  --table-row-hover: #E6EDE5;
+
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0f172a;
-    --foreground: #e2e8f0;
+    --background: #0F1716;
+    --foreground: #E3ECEA;
+    --surface: #16211F;
+    --surface-alt: #1B2826;
+    --surface-raised: #1C2826;
+    --card-head: #1B2826;
+    --row-hover: #22322F;
+    --border: #2C3D3A;
+    --text: #E3ECEA;
+    --text-muted: #9AAFAB;
+    --text-faint: #6C807C;
+
+    --table-bg: #16211F;
+    --table-head-bg: #1B2826;
+    --table-head-text: #B8C9C5;
+    --table-text: #E3ECEA;
+    --table-line: #2C3D3A;
+    --table-row-hover: #22322F;
+
     color-scheme: dark;
   }
 }
@@ -55,17 +102,17 @@
   }
 
   ::selection {
-    background: rgb(4 120 87 / 0.18);
+    background: rgba(26, 122, 110, 0.18);
   }
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgb(100 116 139 / 0.35) transparent;
+    scrollbar-color: rgba(31, 42, 36, 0.25) transparent;
   }
 
   *::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 6px;
+    height: 6px;
   }
 
   *::-webkit-scrollbar-track {
@@ -73,10 +120,8 @@
   }
 
   *::-webkit-scrollbar-thumb {
-    border: 3px solid transparent;
-    border-radius: 999px;
-    background: rgb(100 116 139 / 0.35);
-    background-clip: content-box;
+    border-radius: 6px;
+    background: rgba(31, 42, 36, 0.25);
   }
 }
 
@@ -99,11 +144,7 @@
   }
 
   .brand-mark {
-    @apply bg-emerald-700 text-white shadow-sm;
-  }
-
-  .dark-card {
-    @apply dark:border-slate-700/70 dark:bg-slate-800 dark:shadow-none;
+    @apply bg-[#1A7A6E] text-white shadow-sm;
   }
 }
 

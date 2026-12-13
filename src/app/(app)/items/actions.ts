@@ -1,189 +1,189 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { revalidatePath } from"next/cache";
+import { redirect } from"next/navigation";
 
-import { requireCapability, requireSession } from "@/lib/auth";
+import { requireCapability, requireSession } from"@/lib/auth";
 import {
-  deleteItem as deleteItemProcedure,
-  deleteItemDefault as deleteItemDefaultProcedure,
-  getItemHistory as getItemHistoryProcedure,
-  lookupItemDefaults as lookupItemDefaultsProcedure,
-  saveItem as saveItemProcedure,
-  saveItemDefault as saveItemDefaultProcedure,
-} from "@/lib/procedures";
-import type { SimpleFormState } from "@/lib/form-state";
-import { field, issuesToErrors, itemSchema } from "@/lib/validation";
+ deleteItem as deleteItemProcedure,
+ deleteItemDefault as deleteItemDefaultProcedure,
+ getItemHistory as getItemHistoryProcedure,
+ lookupItemDefaults as lookupItemDefaultsProcedure,
+ saveItem as saveItemProcedure,
+ saveItemDefault as saveItemDefaultProcedure,
+} from"@/lib/procedures";
+import type { SimpleFormState } from"@/lib/form-state";
+import { field, issuesToErrors, itemSchema } from"@/lib/validation";
 
 export type FormState = {
-  status: "idle" | "error";
-  message?: string;
-  errors?: Record<string, string[]>;
+ status:"idle" |"error";
+ message?: string;
+ errors?: Record<string, string[]>;
 };
 
-const idle: FormState = { status: "idle" };
+const idle: FormState = { status:"idle" };
 
 export async function saveItem(
-  _prev: FormState = idle,
-  formData: FormData
+ _prev: FormState = idle,
+ formData: FormData
 ): Promise<FormState> {
-  const session = await requireSession();
+ const session = await requireSession();
 
-  const parsed = itemSchema.safeParse({
-    id: field(formData, "id") || undefined,
-    name: field(formData, "name"),
-    pack: field(formData, "pack"),
-    location: field(formData, "location"),
-    manufacturer: field(formData, "manufacturer"),
-    description: field(formData, "description"),
-    groupId: field(formData, "groupId"),
-    barcode: field(formData, "barcode"),
-    reorderLevel: field(formData, "reorderLevel"),
-  });
+ const parsed = itemSchema.safeParse({
+ id: field(formData,"id") || undefined,
+ name: field(formData,"name"),
+ pack: field(formData,"pack"),
+ location: field(formData,"location"),
+ manufacturer: field(formData,"manufacturer"),
+ description: field(formData,"description"),
+ groupId: field(formData,"groupId"),
+ barcode: field(formData,"barcode"),
+ reorderLevel: field(formData,"reorderLevel"),
+ });
 
-  if (!parsed.success) {
-    return {
-      status: "error",
-      message: "Please fix the fields below.",
-      errors: issuesToErrors(parsed.error.issues),
-    };
-  }
+ if (!parsed.success) {
+ return {
+ status:"error",
+ message:"Please fix the fields below.",
+ errors: issuesToErrors(parsed.error.issues),
+ };
+ }
 
-  const input = parsed.data;
-  const result = await saveItemProcedure({
-    shopId: session.shopId,
-    id: input.id,
-    name: input.name,
-    pack: input.pack,
-    location: input.location,
-    manufacturer: input.manufacturer,
-    description: input.description,
-    groupId: input.groupId,
-    barcode: input.barcode,
-    reorderLevel: input.reorderLevel === "" ? null : Number(input.reorderLevel),
-  });
+ const input = parsed.data;
+ const result = await saveItemProcedure({
+ shopId: session.shopId,
+ id: input.id,
+ name: input.name,
+ pack: input.pack,
+ location: input.location,
+ manufacturer: input.manufacturer,
+ description: input.description,
+ groupId: input.groupId,
+ barcode: input.barcode,
+ reorderLevel: input.reorderLevel ==="" ? null : Number(input.reorderLevel),
+ });
 
-  if (!result.ok) {
-    if (result.code === "duplicate_barcode") {
-      return {
-        status: "error",
-        message: "Another item already uses that barcode.",
-        errors: { barcode: ["Another item already uses that barcode."] },
-      };
-    }
-    if (result.code === "duplicate_name") {
-      return {
-        status: "error",
-        message: "An item with that name already exists.",
-        errors: { name: ["An item with that name already exists."] },
-      };
-    }
-    if (result.code === "not_found") {
-      return { status: "error", message: "That item no longer exists." };
-    }
-    return { status: "error", message: "The item could not be saved." };
-  }
+ if (!result.ok) {
+ if (result.code ==="duplicate_barcode") {
+ return {
+ status:"error",
+ message:"Another item already uses that barcode.",
+ errors: { barcode: ["Another item already uses that barcode."] },
+ };
+ }
+ if (result.code ==="duplicate_name") {
+ return {
+ status:"error",
+ message:"An item with that name already exists.",
+ errors: { name: ["An item with that name already exists."] },
+ };
+ }
+ if (result.code ==="not_found") {
+ return { status:"error", message:"That item no longer exists." };
+ }
+ return { status:"error", message:"The item could not be saved." };
+ }
 
-  revalidatePath("/items");
-  redirect(
-    `/items?flash=${encodeURIComponent(input.id ? "Item updated" : "Item added")}`
-  );
+ revalidatePath("/items");
+ redirect(
+ `/items?flash=${encodeURIComponent(input.id ?"Item updated" :"Item added")}`
+ );
 }
 
 export async function deleteItem(id: string) {
-  const session = await requireCapability("delete");
-  await deleteItemProcedure(session.shopId, id);
-  revalidatePath("/items");
-  revalidatePath("/dashboard");
-  redirect("/items?flash=Item%20deleted");
+ const session = await requireCapability("delete");
+ await deleteItemProcedure(session.shopId, id);
+ revalidatePath("/items");
+ revalidatePath("/dashboard");
+ redirect("/items?flash=Item%20deleted");
 }
 
-function optionalNumber(formData: FormData, name: string): number | null | "invalid" {
-  const raw = field(formData, name).trim();
-  if (raw === "") return null;
-  const parsed = Number(raw);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : "invalid";
+function optionalNumber(formData: FormData, name: string): number | null |"invalid" {
+ const raw = field(formData, name).trim();
+ if (raw ==="") return null;
+ const parsed = Number(raw);
+ return Number.isFinite(parsed) && parsed >= 0 ? parsed :"invalid";
 }
 
 export async function saveItemDefault(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
-  const session = await requireSession();
-  const itemId = field(formData, "itemId");
-  const values = {
-    defaultRate: optionalNumber(formData, "defaultRate"),
-    defaultMrp: optionalNumber(formData, "defaultMrp"),
-    billDiscount: optionalNumber(formData, "billDiscount"),
-    billVat: optionalNumber(formData, "billVat"),
-    invoiceDiscount: optionalNumber(formData, "invoiceDiscount"),
-    invoiceMarkup: optionalNumber(formData, "invoiceMarkup"),
-  };
-  const invalid = Object.values(values).includes("invalid");
-  if (invalid) {
-    return { status: "error", message: "Enter zero or a positive number in every default." };
-  }
+ const session = await requireSession();
+ const itemId = field(formData,"itemId");
+ const values = {
+ defaultRate: optionalNumber(formData,"defaultRate"),
+ defaultMrp: optionalNumber(formData,"defaultMrp"),
+ billDiscount: optionalNumber(formData,"billDiscount"),
+ billVat: optionalNumber(formData,"billVat"),
+ invoiceDiscount: optionalNumber(formData,"invoiceDiscount"),
+ invoiceMarkup: optionalNumber(formData,"invoiceMarkup"),
+ };
+ const invalid = Object.values(values).includes("invalid");
+ if (invalid) {
+ return { status:"error", message:"Enter zero or a positive number in every default." };
+ }
 
-  const result = await saveItemDefaultProcedure({
-    shopId: session.shopId,
-    id: field(formData, "id") || null,
-    itemId,
-    batch: field(formData, "batch").trim(),
-    defaultRate: values.defaultRate as number | null,
-    defaultMrp: values.defaultMrp as number | null,
-    billDiscount: values.billDiscount as number | null,
-    billVat: values.billVat as number | null,
-    invoiceDiscount: values.invoiceDiscount as number | null,
-    invoiceMarkup: values.invoiceMarkup as number | null,
-  });
+ const result = await saveItemDefaultProcedure({
+ shopId: session.shopId,
+ id: field(formData,"id") || null,
+ itemId,
+ batch: field(formData,"batch").trim(),
+ defaultRate: values.defaultRate as number | null,
+ defaultMrp: values.defaultMrp as number | null,
+ billDiscount: values.billDiscount as number | null,
+ billVat: values.billVat as number | null,
+ invoiceDiscount: values.invoiceDiscount as number | null,
+ invoiceMarkup: values.invoiceMarkup as number | null,
+ });
 
-  if (!result.ok) {
-    return {
-      status: "error",
-      message:
-        result.code === "duplicate"
-          ? "A default for this item and batch already exists."
-          : "The defaults could not be saved.",
-    };
-  }
+ if (!result.ok) {
+ return {
+ status:"error",
+ message:
+ result.code ==="duplicate"
+ ?"A default for this item and batch already exists."
+ :"The defaults could not be saved.",
+ };
+ }
 
-  revalidatePath("/items");
-  redirect(`/items?defaults=${encodeURIComponent(itemId)}&flash=${encodeURIComponent("Defaults saved")}`);
+ revalidatePath("/items");
+ redirect(`/items?defaults=${encodeURIComponent(itemId)}&flash=${encodeURIComponent("Defaults saved")}`);
 }
 
 export async function deleteItemDefault(itemId: string, id: string) {
-  const session = await requireCapability("delete");
-  const result = await deleteItemDefaultProcedure(session.shopId, id);
-  if (!result.ok) {
-    redirect(`/items?defaults=${encodeURIComponent(itemId)}&error=${encodeURIComponent("The defaults could not be deleted.")}`);
-  }
-  revalidatePath("/items");
-  redirect(`/items?defaults=${encodeURIComponent(itemId)}&flash=${encodeURIComponent("Defaults deleted")}`);
+ const session = await requireCapability("delete");
+ const result = await deleteItemDefaultProcedure(session.shopId, id);
+ if (!result.ok) {
+ redirect(`/items?defaults=${encodeURIComponent(itemId)}&error=${encodeURIComponent("The defaults could not be deleted.")}`);
+ }
+ revalidatePath("/items");
+ redirect(`/items?defaults=${encodeURIComponent(itemId)}&flash=${encodeURIComponent("Defaults deleted")}`);
 }
 
 export async function loadItemHistory(itemName: string) {
-  const session = await requireSession();
-  const rows = await getItemHistoryProcedure(session.shopId, itemName);
-  return rows.map((r) => ({
-    move_date: r.move_date.toISOString(),
-    move_type: r.move_type,
-    reference: r.reference,
-    party: r.party,
-    qty: Number(r.qty),
-    units: r.units,
-    batch: r.batch,
-    amount: Number(r.amount),
-  }));
+ const session = await requireSession();
+ const rows = await getItemHistoryProcedure(session.shopId, itemName);
+ return rows.map((r) => ({
+ move_date: r.move_date.toISOString(),
+ move_type: r.move_type,
+ reference: r.reference,
+ party: r.party,
+ qty: Number(r.qty),
+ units: r.units,
+ batch: r.batch,
+ amount: Number(r.amount),
+ }));
 }
 
 /** Called by the bill and invoice forms when an item is picked. */
 export async function lookupItemDefaults(itemName: string, batch: string) {
-  const session = await requireSession();
-  const row = await lookupItemDefaultsProcedure(session.shopId, itemName, batch);
-  if (!row) return null;
-  return {
-    defaultRate: Number(row.default_rate ?? 0),
-    defaultMrp: Number(row.default_mrp ?? 0),
-    billDiscount: Number(row.bill_discount ?? 0),
-    billVat: Number(row.bill_vat ?? 0),
-    invoiceDiscount: Number(row.invoice_discount ?? 0),
-    invoiceMarkup: Number(row.invoice_markup ?? 0),
-  };
+ const session = await requireSession();
+ const row = await lookupItemDefaultsProcedure(session.shopId, itemName, batch);
+ if (!row) return null;
+ return {
+ defaultRate: Number(row.default_rate ?? 0),
+ defaultMrp: Number(row.default_mrp ?? 0),
+ billDiscount: Number(row.bill_discount ?? 0),
+ billVat: Number(row.bill_vat ?? 0),
+ invoiceDiscount: Number(row.invoice_discount ?? 0),
+ invoiceMarkup: Number(row.invoice_markup ?? 0),
+ };
 }

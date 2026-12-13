@@ -1,93 +1,93 @@
 "use server";
 
-import bcrypt from "bcryptjs";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import { z } from "zod";
+import bcrypt from"bcryptjs";
+import { cookies } from"next/headers";
+import { redirect } from"next/navigation";
+import { z } from"zod";
 
-import { createSession } from "@/lib/auth";
+import { createSession } from"@/lib/auth";
 import {
-  loginLookup,
-  loginThrottle,
-  recordLoginFailure,
-  recordLoginSuccess,
-} from "@/lib/procedures";
-import { REMEMBER_COOKIE } from "@/lib/session-token";
+ loginLookup,
+ loginThrottle,
+ recordLoginFailure,
+ recordLoginSuccess,
+} from"@/lib/procedures";
+import { REMEMBER_COOKIE } from"@/lib/session-token";
 
 export type LoginState = {
-  error?: string;
+ error?: string;
 };
 
 const loginSchema = z.object({
-  loginName: z.string().trim().min(1, "Enter your login name."),
-  password: z.string().min(1, "Enter your password."),
+ loginName: z.string().trim().min(1,"Enter your login name."),
+ password: z.string().min(1,"Enter your password."),
 });
 
 const LOCK_MINUTES = 15;
 const REMEMBER_SECONDS = 60 * 60 * 24 * 30;
 
 export async function login(
-  _prev: LoginState,
-  formData: FormData
+ _prev: LoginState,
+ formData: FormData
 ): Promise<LoginState> {
-  const parsed = loginSchema.safeParse({
-    loginName: String(formData.get("loginName") ?? ""),
-    password: String(formData.get("password") ?? ""),
-  });
+ const parsed = loginSchema.safeParse({
+ loginName: String(formData.get("loginName") ??""),
+ password: String(formData.get("password") ??""),
+ });
 
-  if (!parsed.success) {
-    return { error: "Enter your login name and password." };
-  }
+ if (!parsed.success) {
+ return { error:"Enter your login name and password." };
+ }
 
-  const { loginName, password } = parsed.data;
+ const { loginName, password } = parsed.data;
 
-  const throttle = await loginThrottle(loginName);
-  if (throttle?.locked_until && new Date(throttle.locked_until) > new Date()) {
-    return { error: lockedMessage(new Date(throttle.locked_until)) };
-  }
+ const throttle = await loginThrottle(loginName);
+ if (throttle?.locked_until && new Date(throttle.locked_until) > new Date()) {
+ return { error: lockedMessage(new Date(throttle.locked_until)) };
+ }
 
-  const user = await loginLookup(loginName);
-  const passwordOk = user ? await bcrypt.compare(password, user.password_hash) : false;
+ const user = await loginLookup(loginName);
+ const passwordOk = user ? await bcrypt.compare(password, user.password_hash) : false;
 
-  if (!user || !user.is_active || !passwordOk) {
-    if (user) {
-      const outcome = await recordLoginFailure(loginName);
-      if (outcome.locked) {
-        return { error: lockedMessage(new Date(Date.now() + LOCK_MINUTES * 60_000)) };
-      }
-    }
-    return { error: "Invalid login name or password." };
-  }
+ if (!user || !user.is_active || !passwordOk) {
+ if (user) {
+ const outcome = await recordLoginFailure(loginName);
+ if (outcome.locked) {
+ return { error: lockedMessage(new Date(Date.now() + LOCK_MINUTES * 60_000)) };
+ }
+ }
+ return { error:"Invalid login name or password." };
+ }
 
-  await recordLoginSuccess(user.user_id);
-  await rememberLoginName(formData, loginName);
+ await recordLoginSuccess(user.user_id);
+ await rememberLoginName(formData, loginName);
 
-  await createSession({
-    userId: user.user_id,
-    shopId: user.shop_id,
-    role: user.role,
-    loginName: user.login_name,
-  });
+ await createSession({
+ userId: user.user_id,
+ shopId: user.shop_id,
+ role: user.role,
+ loginName: user.login_name,
+ });
 
-  redirect("/dashboard");
+ redirect("/dashboard");
 }
 
 function lockedMessage(until: Date) {
-  const minutes = Math.max(1, Math.ceil((until.getTime() - Date.now()) / 60_000));
-  return `Too many failed sign-ins. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`;
+ const minutes = Math.max(1, Math.ceil((until.getTime() - Date.now()) / 60_000));
+ return `Too many failed sign-ins. Try again in ${minutes} minute${minutes === 1 ?"" :"s"}.`;
 }
 
 async function rememberLoginName(formData: FormData, loginName: string) {
-  const store = await cookies();
-  if (formData.get("remember") === "on") {
-    store.set(REMEMBER_COOKIE, loginName, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: REMEMBER_SECONDS,
-    });
-  } else {
-    store.delete(REMEMBER_COOKIE);
-  }
+ const store = await cookies();
+ if (formData.get("remember") ==="on") {
+ store.set(REMEMBER_COOKIE, loginName, {
+ httpOnly: true,
+ sameSite:"lax",
+ secure: process.env.NODE_ENV ==="production",
+ path:"/",
+ maxAge: REMEMBER_SECONDS,
+ });
+ } else {
+ store.delete(REMEMBER_COOKIE);
+ }
 }

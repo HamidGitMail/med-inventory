@@ -1,44 +1,51 @@
-import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
+import type { Metadata, Viewport } from"next";
+import { Inter, DM_Sans, DM_Serif_Display } from"next/font/google";
+import"./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+const inter = Inter({
+ variable:"--font-inter",
+ subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const dmSans = DM_Sans({
+ variable:"--font-dm-sans",
+ subsets: ["latin"],
+ weight: ["400","500","600","700"],
+});
+
+const dmSerif = DM_Serif_Display({
+ variable:"--font-dm-serif",
+ subsets: ["latin"],
+ weight:"400",
 });
 
 export const metadata: Metadata = {
-  title: {
-    default: "HissaabBook",
-    template: "%s · HissaabBook",
-  },
-  description: "Shop accounting for items, invoices, bills and payments.",
-  manifest: "/manifest.json",
-  appleWebApp: { capable: true, statusBarStyle: "default", title: "HissaabBook" },
+ title: {
+ default:"HissaabBook",
+ template:"%s · HissaabBook",
+ },
+ description:"Shop accounting for items, invoices, bills and payments.",
+ manifest:"/manifest.json",
+ appleWebApp: { capable: true, statusBarStyle:"default", title:"HissaabBook" },
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f7fa" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f172a" },
-  ],
+ themeColor: [
+ { media:"(prefers-color-scheme: light)", color:"#EEF3F2" },
+ { media:"(prefers-color-scheme: dark)", color:"#0F1716" },
+ ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-      suppressHydrationWarning
-    >
-      <body className="flex min-h-full flex-col font-sans text-slate-900">
-        {children}
-      </body>
-    </html>
-  );
+ return (
+ <html
+ lang="en"
+ className={`${inter.variable} ${dmSans.variable} ${dmSerif.variable} h-full antialiased`}
+ suppressHydrationWarning
+ >
+ <body className="flex min-h-full flex-col font-sans text-[#1C2B35]">
+ {children}
+ </body>
+ </html>
+ );
 }

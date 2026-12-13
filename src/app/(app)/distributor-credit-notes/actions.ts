@@ -1,84 +1,84 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { requireCapability, requireSession } from "@/lib/auth";
+import { revalidatePath } from"next/cache";
+import { redirect } from"next/navigation";
+import { requireCapability, requireSession } from"@/lib/auth";
 import {
-  deleteDistributorCreditNote,
-  ensureQuickAccount,
-  listAccountItems,
-  saveDistributorCreditNote,
-  saveQuickDistributorNote,
-} from "@/lib/procedures";
-import { field } from "@/lib/validation";
+ deleteDistributorCreditNote,
+ ensureQuickAccount,
+ listAccountItems,
+ saveDistributorCreditNote,
+ saveQuickDistributorNote,
+} from"@/lib/procedures";
+import { field } from"@/lib/validation";
 
-export type FormState = { status: "idle" | "error"; message?: string; errors?: Record<string, string[]> };
-const idle: FormState = { status: "idle" };
-function fail(message: string, errors?: Record<string, string[]>): FormState { return { status: "error", message, errors }; }
+export type FormState = { status:"idle" |"error"; message?: string; errors?: Record<string, string[]> };
+const idle: FormState = { status:"idle" };
+function fail(message: string, errors?: Record<string, string[]>): FormState { return { status:"error", message, errors }; }
 
 export async function saveDistributorCreditNoteAction(_prev: FormState = idle, formData: FormData): Promise<FormState> {
-  const session = await requireSession();
-  const id = field(formData, "id") || null;
-  const quick = field(formData, "quick") === "on";
-  const noteNumber = field(formData, "noteNumber");
-  const noteDate = field(formData, "noteDate");
-  const memo = field(formData, "memo");
-  const client = field(formData, "client");
-  const clientPhone = field(formData, "clientPhone");
-  const clientAddress = field(formData, "clientAddress");
+ const session = await requireSession();
+ const id = field(formData,"id") || null;
+ const quick = field(formData,"quick") ==="on";
+ const noteNumber = field(formData,"noteNumber");
+ const noteDate = field(formData,"noteDate");
+ const memo = field(formData,"memo");
+ const client = field(formData,"client");
+ const clientPhone = field(formData,"clientPhone");
+ const clientAddress = field(formData,"clientAddress");
 
-  let lines: { itemName?: string }[] = [];
-  try { lines = JSON.parse(field(formData, "lines") || "[]"); } catch { return fail("Line items are invalid."); }
-  if (lines.length === 0) return fail("Add at least one line.");
-  if (!noteNumber) return fail("Enter note number.");
+ let lines: { itemName?: string }[] = [];
+ try { lines = JSON.parse(field(formData,"lines") ||"[]"); } catch { return fail("Line items are invalid."); }
+ if (lines.length === 0) return fail("Add at least one line.");
+ if (!noteNumber) return fail("Enter note number.");
 
-  if (quick && (!client || !clientPhone)) {
-    return fail("A quick credit note needs the distributor name and phone.", {
-      client: client ? [] : ["Enter the distributor name."],
-      clientPhone: clientPhone ? [] : ["Enter the distributor phone."],
-    });
-  }
+ if (quick && (!client || !clientPhone)) {
+ return fail("A quick credit note needs the distributor name and phone.", {
+ client: client ? [] : ["Enter the distributor name."],
+ clientPhone: clientPhone ? [] : ["Enter the distributor phone."],
+ });
+ }
 
-  // Quick notes post to the synthetic QuickBill account, like the legacy app.
-  const accountId = quick
-    ? (await ensureQuickAccount(session.shopId, false)) ?? ""
-    : field(formData, "accountId");
-  if (!accountId) return fail(quick ? "Quick credit notes are unavailable for this shop." : "Choose a distributor.", { accountId: ["Choose a distributor."] });
+ // Quick notes post to the synthetic QuickBill account, like the legacy app.
+ const accountId = quick
+ ? (await ensureQuickAccount(session.shopId, false)) ??""
+ : field(formData,"accountId");
+ if (!accountId) return fail(quick ?"Quick credit notes are unavailable for this shop." :"Choose a distributor.", { accountId: ["Choose a distributor."] });
 
-  if (!quick) {
-    const allowedRows = await listAccountItems(session.shopId, accountId);
-    if (allowedRows.length > 0) {
-      const permitted = new Set(allowedRows.map((row) => row.item_name));
-      const blocked = [...new Set(lines.map((line) => line.itemName ?? "").filter((name) => name && !permitted.has(name)))];
-      if (blocked.length > 0) {
-        return fail("Some items are not allowed for this account.", {
-          lines: blocked.map((name) => `${name} is not in this account's allowed items.`),
-        });
-      }
-    }
-  }
+ if (!quick) {
+ const allowedRows = await listAccountItems(session.shopId, accountId);
+ if (allowedRows.length > 0) {
+ const permitted = new Set(allowedRows.map((row) => row.item_name));
+ const blocked = [...new Set(lines.map((line) => line.itemName ??"").filter((name) => name && !permitted.has(name)))];
+ if (blocked.length > 0) {
+ return fail("Some items are not allowed for this account.", {
+ lines: blocked.map((name) => `${name} is not in this account's allowed items.`),
+ });
+ }
+ }
+ }
 
-  const result = await saveDistributorCreditNote({ shopId: session.shopId, id, accountId, noteNumber, noteDate, memo, lines });
-  if (!result.ok) {
-    const msg = result.code === "account_required" ? "Choose a distributor." : result.code === "number_required" ? "Enter note number." : result.code === "duplicate_number" ? "That note number already exists." : result.code === "no_items" ? "Add at least one line." : "Credit note could not be saved.";
-    return fail(msg);
-  }
+ const result = await saveDistributorCreditNote({ shopId: session.shopId, id, accountId, noteNumber, noteDate, memo, lines });
+ if (!result.ok) {
+ const msg = result.code ==="account_required" ?"Choose a distributor." : result.code ==="number_required" ?"Enter note number." : result.code ==="duplicate_number" ?"That note number already exists." : result.code ==="no_items" ?"Add at least one line." :"Credit note could not be saved.";
+ return fail(msg);
+ }
 
-  if (quick) {
-    await saveQuickDistributorNote(session.shopId, noteNumber, {
-      name: client,
-      phone: clientPhone,
-      address: clientAddress,
-    });
-  }
+ if (quick) {
+ await saveQuickDistributorNote(session.shopId, noteNumber, {
+ name: client,
+ phone: clientPhone,
+ address: clientAddress,
+ });
+ }
 
-  revalidatePath("/distributor-credit-notes"); revalidatePath("/accounts"); revalidatePath("/reports");
-  redirect(`/distributor-credit-notes?flash=${encodeURIComponent(id ? "Credit note updated" : `Credit note ${result.credit_note_number} saved`)}`);
+ revalidatePath("/distributor-credit-notes"); revalidatePath("/accounts"); revalidatePath("/reports");
+ redirect(`/distributor-credit-notes?flash=${encodeURIComponent(id ?"Credit note updated" : `Credit note ${result.credit_note_number} saved`)}`);
 }
 
 export async function deleteDistributorCreditNoteAction(id: string) {
-  const session = await requireCapability("delete");
-  const result = await deleteDistributorCreditNote(session.shopId, id);
-  revalidatePath("/distributor-credit-notes"); revalidatePath("/accounts"); revalidatePath("/reports");
-  redirect(result.ok ? "/distributor-credit-notes?flash=Credit%20note%20deleted" : "/distributor-credit-notes?error=Credit%20note%20could%20not%20be%20deleted");
+ const session = await requireCapability("delete");
+ const result = await deleteDistributorCreditNote(session.shopId, id);
+ revalidatePath("/distributor-credit-notes"); revalidatePath("/accounts"); revalidatePath("/reports");
+ redirect(result.ok ?"/distributor-credit-notes?flash=Credit%20note%20deleted" :"/distributor-credit-notes?error=Credit%20note%20could%20not%20be%20deleted");
 }
