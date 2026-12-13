@@ -31,7 +31,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
  const total = logs.reduce((sum, row) => sum + Number(row.amount), 0);
 
  return (
- <div className="px-4 py-6 sm:px-6 lg:px-8">
+ <div className="">
  <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
  <div>
  <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">Expenses</h1>
@@ -39,7 +39,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
  </div>
  <div className="flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5">
  {["logs","codes"].map((item) => (
- <Link key={item} href={`/expenses?tab=${item}`} className={activeTab === item ?"rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-[var(--text)] shadow-card" :"rounded-md px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)]"}>{item ==="logs" ?"Expense logs" :"Expense codes"}</Link>
+ <Link key={item} href={`/expenses?tab=${item}`} className={activeTab === item ?"rounded-md bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] shadow-card" :"rounded-md px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)]"}>{item ==="logs" ?"Expense logs" :"Expense codes"}</Link>
  ))}
  </div>
  </div>

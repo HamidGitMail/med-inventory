@@ -58,7 +58,7 @@ export function LoginForm({ defaultLoginName ="" }: { defaultLoginName?: string 
  type="checkbox"
  name="remember"
  defaultChecked={Boolean(defaultLoginName)}
- className="h-4 w-4 rounded border-slate-300 text-[var(--color-teal)] focus:ring-[var(--color-teal)]"
+ className="h-4 w-4 rounded border-[var(--border)] text-[var(--color-teal)] focus:ring-[var(--color-teal)]"
  />
  Remember my login name
  </label>

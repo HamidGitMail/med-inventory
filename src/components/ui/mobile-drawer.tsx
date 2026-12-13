@@ -31,7 +31,6 @@ export function MobileDrawer({ children }: { children: React.ReactNode }) {
  className={cn(
 "grid h-9 w-9 place-items-center rounded-[var(--radius-sm)] transition-colors",
 "text-[var(--text-muted)] hover:bg-[var(--surface-alt)] hover:text-[var(--text)]",
-"dark:text-[var(--text-muted)]
  )}
  >
  <Menu size={18} />
@@ -39,12 +38,12 @@ export function MobileDrawer({ children }: { children: React.ReactNode }) {
  <dialog
  ref={dialogRef}
  onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
- className="m-0 ml-auto h-dvh max-h-dvh w-72 rounded-none border-l bg-white p-0 shadow-lift backdrop:bg-[var(--background)]/50 backdrop:backdrop-blur-sm
+ className="m-0 ml-auto h-dvh max-h-dvh w-72 rounded-none border-l border-[var(--border)] bg-[var(--surface)] p-0 shadow-lift backdrop:bg-[var(--background)]/50 backdrop:backdrop-blur-sm"
  >
  <div className="flex h-full flex-col">
- <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3
+ <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
  <span className="text-sm font-semibold text-[var(--text)]">Menu</span>
- <button type="button" onClick={() => setOpen(false)} className="text-[var(--text-muted)] hover:text-[var(--text)]
+ <button type="button" onClick={() => setOpen(false)} className="text-[var(--text-muted)] hover:text-[var(--text)]">
  <X size={18} />
  </button>
  </div>

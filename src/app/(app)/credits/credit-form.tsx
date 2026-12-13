@@ -53,8 +53,8 @@ export function CreditForm({ accounts, initialDocs }: { accounts: { id: string; 
  {accounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.code})</option>)}
  </Select>
  </Field>
- <div className="rounded-[var(--radius-sm)] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm">
- <div className="flex items-center justify-between"><span className="font-medium text-emerald-900">Available distributor credit balance</span><span className="text-lg font-semibold tabular-nums text-[var(--color-teal)]">{formatMoney(available)}</span></div>
+ <div className="rounded-[var(--radius-sm)] border border-[var(--color-teal)]/30 bg-[var(--color-teal)]/10 px-4 py-3 text-sm">
+ <div className="flex items-center justify-between"><span className="font-medium text-[var(--text)]">Available distributor credit balance</span><span className="text-lg font-semibold tabular-nums text-[var(--color-teal)]">{formatMoney(available)}</span></div>
  <p className="mt-1 text-xs text-[var(--color-teal)]">Receive credits (+). Apply/Refund debits (-) and cannot exceed available balance.</p>
  </div>
  <div className="grid gap-4 sm:grid-cols-2">

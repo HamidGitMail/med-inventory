@@ -164,7 +164,7 @@ export default async function InvoicesPage({
  );
 
  return (
- <div className="px-4 py-6 sm:px-6 lg:px-8">
+ <div className="">
  <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
  <div>
  <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
@@ -205,7 +205,7 @@ export default async function InvoicesPage({
  href={`/invoices?filter=${item.key}${q ? `&q=${encodeURIComponent(q)}` :""}${from ? `&from=${from}` :""}${to ? `&to=${to}` :""}`}
  className={
  activeFilter === item.key
- ?"rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-[var(--text)] shadow-card"
+ ?"rounded-md bg-[var(--surface)] px-2.5 py-1 text-xs font-semibold text-[var(--text)] shadow-card"
  :"rounded-md px-2.5 py-1 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)]"
  }
  >
@@ -255,7 +255,7 @@ export default async function InvoicesPage({
 
  {invoices.length === 0 ? (
  <CardBody>
- <div className="rounded-[var(--radius-sm)] border border-dashed border-slate-300 px-6 py-12 text-center">
+ <div className="rounded-[var(--radius-sm)] border border-dashed border-[var(--border)] px-6 py-12 text-center">
  <Receipt className="mx-auto mb-3 text-[var(--text-muted)]" size={28} />
  <p className="text-sm font-medium text-[var(--text)]">
  {from || to

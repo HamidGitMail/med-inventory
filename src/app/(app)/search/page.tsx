@@ -11,7 +11,7 @@ const kindMeta: Record<
  string,
  { label: string; href: (id: string) => string; icon: typeof Package; tone: string }
 > = {
- account: { label:"Accounts", href: (id) => `/accounts?edit=${id}`, icon: Users, tone:"bg-emerald-50 text-[var(--color-teal)]" },
+ account: { label:"Accounts", href: (id) => `/accounts?edit=${id}`, icon: Users, tone:"bg-[var(--color-teal)]/10 text-[var(--color-teal)]" },
  item: { label:"Items", href: (id) => `/items?edit=${id}`, icon: Package, tone:"bg-sky-50 text-sky-700" },
  invoice: { label:"Invoices", href: (id) => `/invoices?edit=${id}`, icon: FileText, tone:"bg-teal-50 text-teal-700" },
  bill: { label:"Bills", href: (id) => `/bills?edit=${id}`, icon: Receipt, tone:"bg-amber-50 text-amber-700" },
@@ -41,7 +41,7 @@ export default async function SearchPage({
  const groups = groupRows(rows);
 
  return (
- <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+ <div className="mx-auto max-w-3xl space-y-6">
  <div>
  <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">Search</h1>
  <p className="mt-1 text-sm text-[var(--text-muted)]">
@@ -58,7 +58,7 @@ export default async function SearchPage({
  defaultValue={query}
  autoFocus
  placeholder="Type at least 2 characters…"
- className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-white py-2.5 pl-9 pr-3 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-[var(--color-teal)]"
+ className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] py-2.5 pl-9 pr-3 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--color-teal)] focus:outline-none focus:ring-4 focus:ring-[var(--color-teal)]"
  />
  </div>
  <button

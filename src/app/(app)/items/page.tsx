@@ -54,7 +54,7 @@ export default async function ItemsPage({
  : null;
 
  return (
- <div className="px-4 py-6 sm:px-6 lg:px-8">
+ <div className="">
  <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
  <div>
  <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
@@ -102,7 +102,7 @@ export default async function ItemsPage({
 
  {items.length === 0 ? (
  <CardBody>
- <div className="rounded-[var(--radius-sm)] border border-dashed border-slate-300 px-6 py-12 text-center">
+ <div className="rounded-[var(--radius-sm)] border border-dashed border-[var(--border)] px-6 py-12 text-center">
  <p className="text-sm font-medium text-[var(--text)]">
  {q ?"No items match your search." :"No items yet."}
  </p>

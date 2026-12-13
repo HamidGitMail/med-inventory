@@ -24,7 +24,7 @@ export function ConfirmSubmit({
  onClick={(event) => {
  if (event.target === event.currentTarget) event.currentTarget.close();
  }}
- className="m-auto w-[min(92vw,420px)] rounded-3xl border border-white/60 bg-white/95 p-0 text-left shadow-lift backdrop:bg-[var(--background)]/50 backdrop:backdrop-blur-sm"
+ className="m-auto w-[min(92vw,420px)] rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-0 text-left shadow-lift backdrop:bg-[var(--background)]/50 backdrop:backdrop-blur-sm"
  >
  <div className="p-6">
  <div className="flex items-start gap-4">
@@ -44,7 +44,7 @@ export function ConfirmSubmit({
  <button
  type="button"
  onClick={() => dialogRef.current?.close()}
- className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface)]"
+ className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface)]"
  >
  Cancel
  </button>

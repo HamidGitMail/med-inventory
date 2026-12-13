@@ -166,7 +166,7 @@ export default async function ReportsPage({
  : ranges.find((item) => item.key === activeRange)?.label ??"All time";
 
  return (
- <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+ <div className="space-y-6">
  {printMode ? <div className="rounded-[var(--radius-sm)] border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 print:hidden">Print view — use your browser Print / Save as PDF. <Link className="font-semibold underline" href={`/reports?${qs({ view: activeView })}`}>Back to normal view</Link></div> : null}
 
  <div className="flex flex-wrap items-end justify-between gap-3">
@@ -176,11 +176,11 @@ export default async function ReportsPage({
  </div>
  <div className="flex items-center gap-2">
  {activeView !=="overview" ? (
- <a href={exportHref} className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface)]">Export CSV</a>
+ <a href={exportHref} className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface)]">Export CSV</a>
  ) : (
- <a href={`/api/export/report?range=${encodeURIComponent(activeRange)}&from=${encodeURIComponent(bounds.from ??"")}&to=${encodeURIComponent(bounds.to ??"")}`} className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface)]">Export CSV</a>
+ <a href={`/api/export/report?range=${encodeURIComponent(activeRange)}&from=${encodeURIComponent(bounds.from ??"")}&to=${encodeURIComponent(bounds.to ??"")}`} className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface)]">Export CSV</a>
  )}
- <Link href={`/reports?${qs({ view: activeView, print:"1" })}`} className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface)]">Print view</Link>
+ <Link href={`/reports?${qs({ view: activeView, print:"1" })}`} className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface)]">Print view</Link>
  </div>
  </div>
 
@@ -189,7 +189,7 @@ export default async function ReportsPage({
  <Link
  key={item.key}
  href={`/reports?${qs({ view: item.key, range: activeRange })}`}
- className={activeView === item.key ?"rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-[var(--text)] shadow-card" :"rounded-md px-3 py-1.5 text-xs font-medium text-[var(--text)] hover:text-[var(--text)]"}
+ className={activeView === item.key ?"rounded-md bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] shadow-card" :"rounded-md px-3 py-1.5 text-xs font-medium text-[var(--text)] hover:text-[var(--text)]"}
  >
  {item.label}
  </Link>
@@ -199,14 +199,14 @@ export default async function ReportsPage({
  <div className="flex flex-wrap items-end justify-between gap-4 print:hidden">
  <div className="flex flex-wrap gap-1 rounded-lg bg-[var(--surface-alt)] p-1">
  {ranges.map((item) => (
- <Link key={item.key} href={`/reports?${qs({ range: item.key })}`} className={activeRange === item.key ?"rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-[var(--text)] shadow-card" :"rounded-md px-3 py-1.5 text-xs font-medium text-[var(--text)] hover:text-[var(--text)]"}>{item.label}</Link>
+ <Link key={item.key} href={`/reports?${qs({ range: item.key })}`} className={activeRange === item.key ?"rounded-md bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] shadow-card" :"rounded-md px-3 py-1.5 text-xs font-medium text-[var(--text)] hover:text-[var(--text)]"}>{item.label}</Link>
  ))}
  </div>
  <form method="get" action="/reports" className="flex flex-wrap items-end gap-2 text-xs text-[var(--text)]">
  <input type="hidden" name="view" value={activeView} />
  <input type="hidden" name="range" value="custom" />
- <label className="flex flex-col gap-1">From<input type="date" name="from" defaultValue={bounds.from ??""} className="rounded-md border border-slate-300 px-2 py-1.5 text-sm" /></label>
- <label className="flex flex-col gap-1">To<input type="date" name="to" defaultValue={bounds.to ??""} className="rounded-md border border-slate-300 px-2 py-1.5 text-sm" /></label>
+ <label className="flex flex-col gap-1">From<input type="date" name="from" defaultValue={bounds.from ??""} className="rounded-md border border-[var(--border)] px-2 py-1.5 text-sm" /></label>
+ <label className="flex flex-col gap-1">To<input type="date" name="to" defaultValue={bounds.to ??""} className="rounded-md border border-[var(--border)] px-2 py-1.5 text-sm" /></label>
  <button type="submit" className="rounded-md bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--row-hover)]">Apply</button>
  </form>
  </div>
@@ -300,7 +300,7 @@ export default async function ReportsPage({
  <div className="flex flex-wrap items-end gap-2">
  <div className="flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5">
  {(["customer","distributor"] as const).map((kind) => (
- <Link key={kind} href={`/reports?${qs({ view:"ageing", party: kind, asOf })}`} className={activeParty === kind ?"rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-[var(--text)] shadow-card" :"rounded-md px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)]"}>
+ <Link key={kind} href={`/reports?${qs({ view:"ageing", party: kind, asOf })}`} className={activeParty === kind ?"rounded-md bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] shadow-card" :"rounded-md px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)]"}>
  {kind ==="customer" ?"Customers" :"Distributors"}
  </Link>
  ))}
@@ -311,7 +311,7 @@ export default async function ReportsPage({
  <input type="hidden" name="range" value={activeRange} />
  <input type="hidden" name="from" value={bounds.from ??""} />
  <input type="hidden" name="to" value={bounds.to ??""} />
- <label className="flex flex-col gap-1">As on<input type="date" name="asOf" defaultValue={asOf} className="rounded-md border border-slate-300 px-2 py-1.5 text-sm" /></label>
+ <label className="flex flex-col gap-1">As on<input type="date" name="asOf" defaultValue={asOf} className="rounded-md border border-[var(--border)] px-2 py-1.5 text-sm" /></label>
  <button type="submit" className="rounded-md bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--row-hover)]">Apply</button>
  </form>
  </div>

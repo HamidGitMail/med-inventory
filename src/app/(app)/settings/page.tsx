@@ -50,7 +50,7 @@ export default async function SettingsPage({
  const g = (name: string, fallback ="") => gs.get(name) ?? fallback;
 
  return (
- <div className="px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+ <div className=" space-y-6">
  <div className="flex flex-wrap items-end justify-between gap-3">
  <div>
  <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">Settings</h1>
@@ -58,7 +58,7 @@ export default async function SettingsPage({
  </div>
  <div className="flex flex-wrap rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5">
  {tabs.map((key) => (
- <Link key={key} href={`/settings?tab=${key}`} className={activeTab === key ?"rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-[var(--text)] shadow-card" :"rounded-md px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)]"}>
+ <Link key={key} href={`/settings?tab=${key}`} className={activeTab === key ?"rounded-md bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] shadow-card" :"rounded-md px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)]"}>
  {tabLabels[key]}
  </Link>
  ))}
@@ -100,11 +100,11 @@ export default async function SettingsPage({
  <Field label="Negative stock allowed (1=yes,0=no)" htmlFor="gs__NegativeStock"><Input id="gs__NegativeStock" name="gs__NegativeStock" type="number" min="0" max="1" defaultValue={g("NegativeStock","0")} /></Field>
  </div>
  <div className="mt-4 grid gap-3 sm:grid-cols-2">
- <label className="flex items-center gap-2 text-sm text-[var(--text)]"><input type="hidden" name="gs__DirectPrint" value="0" /><input type="checkbox" name="gs__DirectPrint" value="1" defaultChecked={g("DirectPrint","0")==="1"} className="rounded border-slate-300" /> Direct print invoice/bill</label>
- <label className="flex items-center gap-2 text-sm text-[var(--text)]"><input type="hidden" name="gs__HideRate" value="0" /><input type="checkbox" name="gs__HideRate" value="1" defaultChecked={g("HideRate","0")==="1"} className="rounded border-slate-300" /> Hide rate on print</label>
- <label className="flex items-center gap-2 text-sm text-[var(--text)]"><input type="hidden" name="gs__FetchCIC" value="0" /><input type="checkbox" name="gs__FetchCIC" value="1" defaultChecked={g("FetchCIC","0")==="1"} className="rounded border-slate-300" /> Fetch customer item control defaults</label>
- <label className="flex items-center gap-2 text-sm text-[var(--text)]"><input type="hidden" name="gs__AllowExpiredSale" value="0" /><input type="checkbox" name="gs__AllowExpiredSale" value="1" defaultChecked={g("AllowExpiredSale","0")==="1"} className="rounded border-slate-300" /> Allow selling expired batches</label>
- <label className="flex items-center gap-2 text-sm text-[var(--text)]"><input type="hidden" name="gs__FetchDIC" value="0" /><input type="checkbox" name="gs__FetchDIC" value="1" defaultChecked={g("FetchDIC","0")==="1"} className="rounded border-slate-300" /> Fetch distributor item control defaults</label>
+ <label className="flex items-center gap-2 text-sm text-[var(--text)]"><input type="hidden" name="gs__DirectPrint" value="0" /><input type="checkbox" name="gs__DirectPrint" value="1" defaultChecked={g("DirectPrint","0")==="1"} className="rounded border-[var(--border)]" /> Direct print invoice/bill</label>
+ <label className="flex items-center gap-2 text-sm text-[var(--text)]"><input type="hidden" name="gs__HideRate" value="0" /><input type="checkbox" name="gs__HideRate" value="1" defaultChecked={g("HideRate","0")==="1"} className="rounded border-[var(--border)]" /> Hide rate on print</label>
+ <label className="flex items-center gap-2 text-sm text-[var(--text)]"><input type="hidden" name="gs__FetchCIC" value="0" /><input type="checkbox" name="gs__FetchCIC" value="1" defaultChecked={g("FetchCIC","0")==="1"} className="rounded border-[var(--border)]" /> Fetch customer item control defaults</label>
+ <label className="flex items-center gap-2 text-sm text-[var(--text)]"><input type="hidden" name="gs__AllowExpiredSale" value="0" /><input type="checkbox" name="gs__AllowExpiredSale" value="1" defaultChecked={g("AllowExpiredSale","0")==="1"} className="rounded border-[var(--border)]" /> Allow selling expired batches</label>
+ <label className="flex items-center gap-2 text-sm text-[var(--text)]"><input type="hidden" name="gs__FetchDIC" value="0" /><input type="checkbox" name="gs__FetchDIC" value="1" defaultChecked={g("FetchDIC","0")==="1"} className="rounded border-[var(--border)]" /> Fetch distributor item control defaults</label>
  </div>
  </div>
  <div>
@@ -201,7 +201,7 @@ export default async function SettingsPage({
  <Field label="Display name" htmlFor="displayName"><Input id="displayName" name="displayName" /></Field>
  <Field label="Role" htmlFor="role"><Select id="role" name="role" defaultValue="STAFF"><option value="OWNER">Owner</option><option value="ADMIN">Admin</option><option value="STAFF">Staff</option></Select></Field>
  <Field label="Password" htmlFor="password"><Input id="password" name="password" type="password" required /></Field>
- <label className="flex items-center gap-2 text-sm text-[var(--text)]"><input type="checkbox" name="isActive" defaultChecked className="rounded border-slate-300" /> Active</label>
+ <label className="flex items-center gap-2 text-sm text-[var(--text)]"><input type="checkbox" name="isActive" defaultChecked className="rounded border-[var(--border)]" /> Active</label>
  <Button type="submit">Add user</Button>
  </StatefulForm>
  </CardBody>

@@ -61,7 +61,7 @@ export function InvoiceTable({
  type="checkbox"
  checked={allSelected}
  onChange={toggleAll}
- className="size-3.5 rounded border-slate-300 text-[var(--color-teal)]"
+ className="size-3.5 rounded border-[var(--border)] text-[var(--color-teal)]"
  aria-label="Select all"
  />
  </th>
@@ -145,7 +145,7 @@ export function InvoiceTable({
  <form action={deleteAction.bind(null, inv.id)}>
  <ConfirmSubmit
  message={`Delete invoice #${inv.invoice_number}? Its line items and receipts will be removed.`}
- className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-900/20"
+ className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600"
  >
  <Trash2 size={15} />
  </ConfirmSubmit>
@@ -159,7 +159,7 @@ export function InvoiceTable({
  </div>
  <PaginationControls page={page} pageSize={pageSize} total={total} setPage={setPage} />
  <BulkBar count={selected.size} onClear={clear}>
- <span className="text-xs text-[var(--text-muted)]
+ <span className="text-xs text-[var(--text-muted)]">
  Bulk actions coming soon
  </span>
  </BulkBar>

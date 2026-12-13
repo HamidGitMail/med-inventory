@@ -81,7 +81,7 @@ export function LineItemsDialog({
  onClick={(event) => {
  if (event.target === event.currentTarget) event.currentTarget.close();
  }}
- className="m-auto w-[min(94vw,760px)] rounded-3xl border border-white/60 bg-white/95 p-0 text-left shadow-lift backdrop:bg-[var(--background)]/50 backdrop:backdrop-blur-sm"
+ className="m-auto w-[min(94vw,760px)] rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-0 text-left shadow-lift backdrop:bg-[var(--background)]/50 backdrop:backdrop-blur-sm"
  >
  <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] px-6 py-4">
  <div>

@@ -89,8 +89,8 @@ export function AccountForm({
  key={option}
  className={`flex cursor-pointer items-center justify-center rounded-lg border px-3 py-2 text-sm font-medium transition ${
  type === option
- ?"border-emerald-500 bg-emerald-50 text-[var(--color-teal)]"
- :"border-slate-300 bg-white text-[var(--text)] hover:bg-[var(--surface)]"
+ ?"border-[var(--color-teal)] bg-[var(--color-teal)]/10 text-[var(--color-teal)]"
+ :"border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--row-hover)]"
  }`}
  >
  <input
@@ -121,7 +121,7 @@ export function AccountForm({
  className="uppercase"
  />
  ) : (
- <p id="code" className="flex h-10 items-center rounded-lg border border-dashed border-slate-300 bg-[var(--surface)] px-3 text-sm font-medium text-[var(--text)]">
+ <p id="code" className="flex h-10 items-center rounded-lg border border-dashed border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-medium text-[var(--text)]">
  {type ==="CUSTOMER" ? nextCodes.customer : nextCodes.distributor}
  <span className="ml-2 text-xs font-normal text-[var(--text-muted)]">Auto-generated</span>
  </p>

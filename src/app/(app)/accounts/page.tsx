@@ -160,7 +160,7 @@ export default async function AccountsPage({
  key ==="all" ?"/accounts" : `/accounts?kind=${key}`;
 
  return (
- <div className="px-4 py-6 sm:px-6 lg:px-8">
+ <div className="">
  <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
  <div>
  <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
@@ -202,7 +202,7 @@ export default async function AccountsPage({
  href={tabHref(tab.key)}
  className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
  activeTab === tab.key
- ?"bg-white text-[var(--text)] shadow-card"
+ ?"bg-[var(--surface)] text-[var(--text)] shadow-card"
  :"text-[var(--text)] hover:text-[var(--text)]"
  }`}
  >
@@ -240,7 +240,7 @@ export default async function AccountsPage({
 
  {accounts.length === 0 ? (
  <CardBody>
- <div className="rounded-[var(--radius-sm)] border border-dashed border-slate-300 px-6 py-12 text-center">
+ <div className="rounded-[var(--radius-sm)] border border-dashed border-[var(--border)] px-6 py-12 text-center">
  <span className="mx-auto mb-3 grid h-10 w-10 place-items-center rounded-full bg-[var(--surface-alt)] text-[var(--text-muted)]">
  <Users size={18} />
  </span>
@@ -408,7 +408,7 @@ export default async function AccountsPage({
  name="items"
  value={item.name}
  defaultChecked={allowedSet.has(item.name)}
- className="size-4 rounded border-slate-300 text-[var(--color-teal)] focus:ring-[var(--color-teal)]"
+ className="size-4 rounded border-[var(--border)] text-[var(--color-teal)] focus:ring-[var(--color-teal)]"
  />
  {item.name}
  </label>
@@ -440,17 +440,17 @@ export default async function AccountsPage({
  </CardHeader>
  <CardBody className="space-y-4">
  <div className="mb-4 grid gap-3 sm:grid-cols-3">
- <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 py-3">
+ <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
  <div className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
  {statementBalances.is_customer ?"Opening retainer" :"Opening credit"}
  </div>
  <div className="mt-1 text-lg font-semibold tabular-nums text-[var(--text)]">{formatMoney(Number(statementBalances.opening_balance ?? 0))}</div>
  </div>
- <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 py-3">
+ <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
  <div className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">Open balance</div>
  <div className="mt-1 text-lg font-semibold tabular-nums text-[var(--text)]">{formatMoney(Number(statementBalances.balance))}</div>
  </div>
- <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 py-3">
+ <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
  <div className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
  {statementBalances.is_customer ?"Retainer available" :"Credit available"}
  </div>

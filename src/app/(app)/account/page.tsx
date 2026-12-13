@@ -24,7 +24,7 @@ export default async function AccountPage({
  const { flash } = await searchParams;
 
  return (
- <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+ <div className="mx-auto max-w-2xl space-y-6">
  <div>
  <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">My account</h1>
  <p className="mt-1 text-sm text-[var(--text-muted)]">Your sign-in details and password.</p>

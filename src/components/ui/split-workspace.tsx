@@ -67,7 +67,7 @@ export function SplitWorkspace({
  className={cn(
 "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all",
  active
- ?"bg-white text-[var(--text)] shadow-card ring-1 ring-inset ring-[var(--border)]"
+ ?"bg-[var(--surface)] text-[var(--text)] shadow-card ring-1 ring-inset ring-[var(--border)]"
  :"text-[var(--text-muted)] hover:text-[var(--text)]"
  )}
  >

@@ -76,7 +76,7 @@ export default async function PaymentsPage({
  const total = paymentRows.reduce((sum, row) => sum + Number(row.amount), 0);
 
  return (
- <div className="px-4 py-6 sm:px-6 lg:px-8">
+ <div className="">
  <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
  <div>
  <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">Payments</h1>
@@ -92,7 +92,7 @@ export default async function PaymentsPage({
  href={`/payments?kind=${item}${from ? `&from=${from}` :""}${to ? `&to=${to}` :""}`}
  className={
  activeKind === item
- ?"rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-[var(--text)] shadow-card"
+ ?"rounded-md bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] shadow-card"
  :"rounded-md px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)]"
  }
  >
@@ -183,7 +183,7 @@ export default async function PaymentsPage({
  <Card>
  <CardHeader className="flex-row items-center justify-between gap-3">
  <div className="flex items-center gap-2">
- <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-[var(--color-teal)]"><Banknote size={18} /></div>
+ <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--color-teal)]/10 text-[var(--color-teal)]"><Banknote size={18} /></div>
  <div>
  <CardTitle>Record payment</CardTitle>
  <p className="mt-0.5 text-xs text-[var(--text-muted)]">Cash/bank receipt or payment. For retainer/credit balance use Retainers/Credits.</p>

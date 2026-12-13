@@ -52,27 +52,27 @@ export function KeyboardShortcuts() {
  <dialog
  ref={dialogRef}
  onClick={(e) => { if (e.target === e.currentTarget) setShowHelp(false); }}
- className="m-auto w-[min(92vw,400px)] rounded-3xl border border-white/60 bg-white/95 p-0 shadow-lift backdrop:bg-[var(--background)]/50 backdrop:backdrop-blur-sm
+ className="m-auto w-[min(92vw,400px)] rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-0 shadow-lift backdrop:bg-[var(--background)]/50 backdrop:backdrop-blur-sm"
  >
  <div className="p-6">
  <div className="flex items-center justify-between">
  <h3 className="text-base font-semibold tracking-tight text-[var(--text)]">Keyboard shortcuts</h3>
- <button type="button" onClick={() => setShowHelp(false)} className="text-[var(--text-muted)] hover:text-[var(--text)]
+ <button type="button" onClick={() => setShowHelp(false)} className="text-[var(--text-muted)] hover:text-[var(--text)]">
  <X size={18} />
  </button>
  </div>
  <div className="mt-4 space-y-1">
  {shortcuts.map((s) => (
  <div key={s.key} className="flex items-center justify-between rounded-lg px-2 py-1.5">
- <span className="text-sm text-[var(--text)]
- <kbd className="inline-flex items-center gap-0.5 rounded-md bg-[var(--surface-alt)] px-2 py-1 text-xs font-semibold text-[var(--text)] ring-1 ring-inset ring-[var(--border)]
+ <span className="text-sm text-[var(--text)]">{s.label}</span>
+ <kbd className="inline-flex items-center gap-0.5 rounded-md bg-[var(--surface-alt)] px-2 py-1 text-xs font-semibold text-[var(--text)] ring-1 ring-inset ring-[var(--border)]">
  <Command size={11} /> {s.key.toUpperCase()}
  </kbd>
  </div>
  ))}
  <div className="flex items-center justify-between rounded-lg px-2 py-1.5">
- <span className="text-sm text-[var(--text)] help</span>
- <kbd className="inline-flex items-center gap-0.5 rounded-md bg-[var(--surface-alt)] px-2 py-1 text-xs font-semibold text-[var(--text)] ring-1 ring-inset ring-[var(--border)]
+ <span className="text-sm text-[var(--text)]">Toggle help</span>
+ <kbd className="inline-flex items-center gap-0.5 rounded-md bg-[var(--surface-alt)] px-2 py-1 text-xs font-semibold text-[var(--text)] ring-1 ring-inset ring-[var(--border)]">
  <Command size={11} /> /
  </kbd>
  </div>
@@ -85,8 +85,7 @@ export function KeyboardShortcuts() {
 export function ShortcutHint() {
  return (
  <span className={cn(
-"ml-auto hidden items-center gap-0.5 rounded-md bg-[var(--surface-alt)]/80 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-muted)] md:inline-flex",
-"dark:bg-slate-700/80
+"ml-auto hidden items-center gap-0.5 rounded-md bg-[var(--surface-alt)]/80 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-muted)] md:inline-flex"
  )}>
  <Command size={10} /> /
  </span>

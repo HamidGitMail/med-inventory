@@ -87,7 +87,7 @@ export default async function DashboardPage() {
  ];
 
  return (
- <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+ <div className="space-y-6">
  <section className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-card sm:p-6">
  <div className="min-w-0 flex-1">
  <h1 className="font-serif text-[22px] text-[var(--text)]">

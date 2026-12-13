@@ -30,7 +30,7 @@ export default async function LoginPage({
  <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
  <div className="relative hidden overflow-hidden bg-[var(--background)] p-12 text-white lg:flex lg:flex-col lg:justify-between">
  <div className="pointer-events-none absolute inset-0">
- <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-emerald-500/25 blur-3xl" />
+ <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-[var(--color-teal)]/100/25 blur-3xl" />
  <div className="absolute -right-16 top-1/3 h-80 w-80 rounded-full bg-teal-400/20 blur-3xl" />
  <div className="absolute -bottom-24 left-1/3 h-80 w-80 rounded-full bg-cyan-500/15 blur-3xl" />
  <div className="grid-pattern absolute inset-0 opacity-70" />
@@ -44,7 +44,7 @@ export default async function LoginPage({
  </div>
 
  <div className="relative max-w-lg">
- <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--color-teal)] backdrop-blur">
+ <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--color-teal)] backdrop-blur">
  <Sparkles size={12} />
  Built for modern shops
  </span>
@@ -62,7 +62,7 @@ export default async function LoginPage({
  return (
  <li
  key={feature.label}
- className="flex items-center gap-3 rounded-[var(--radius-sm)] border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-slate-200 backdrop-blur transition-colors hover:bg-white/10"
+ className="flex items-center gap-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white/5 px-3 py-2.5 text-sm text-[var(--text-muted)] backdrop-blur transition-colors hover:bg-white/10"
  >
  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/10 text-[var(--color-teal)]">
  <Icon size={15} />
@@ -90,7 +90,7 @@ export default async function LoginPage({
  </span>
  </div>
 
- <div className="rounded-[var(--radius)] border border-[var(--border)] bg-white p-6 shadow-card sm:p-8">
+ <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-card sm:p-8">
  <div className="mb-6">
  <h2 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
  Welcome back
@@ -109,7 +109,7 @@ export default async function LoginPage({
  <LoginForm defaultLoginName={rememberedLogin} />
 
  <div className="mt-6 flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-muted)]">
- <span className="grid h-5 w-5 place-items-center rounded-full bg-white text-[10px] font-semibold text-[var(--text-muted)] ring-1 ring-inset ring-[var(--border)]">
+ <span className="grid h-5 w-5 place-items-center rounded-full bg-[var(--surface)] text-[10px] font-semibold text-[var(--text-muted)] ring-1 ring-inset ring-[var(--border)]">
  i
  </span>
  Demo seed account: <strong className="text-[var(--text)]">admin</strong> /{""}

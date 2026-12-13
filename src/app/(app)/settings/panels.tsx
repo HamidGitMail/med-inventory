@@ -62,7 +62,7 @@ const ACCOUNT_TEMPLATE ="type,code,first_name,last_name,middle_name,salutation,p
 function TemplateDl({ name, content }: { name: string; content: string }) {
  const href = `data:text/csv;charset=utf-8,${encodeURIComponent(content)}`;
  return (
- <a href={href} download={name} className="text-xs font-semibold text-[var(--color-teal)] hover:text-[var(--color-teal)] dark:text-[var(--color-teal)]">
+ <a href={href} download={name} className="text-xs font-semibold text-[var(--color-teal)] hover:text-[var(--color-teal)]">
  Download template CSV
  </a>
  );

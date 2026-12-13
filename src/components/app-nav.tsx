@@ -154,7 +154,7 @@ function NavLink({
 "flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
  active
  ?"bg-[var(--color-teal)] text-white"
- :"bg-white text-[var(--text)] ring-1 ring-inset ring-[var(--border)] hover:text-[var(--text)]"
+ :"bg-[var(--surface)] text-[var(--text)] ring-1 ring-inset ring-[var(--border)] hover:text-[var(--text)]"
  )}
  >
  <Icon size={14} />
@@ -206,7 +206,7 @@ function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
  return (
  <nav
  aria-label="Breadcrumb"
- className="hidden flex-wrap items-center gap-1.5 px-4 pt-5 text-[13px] text-[var(--text-muted)] sm:px-6 md:flex lg:px-8"
+ className="flex flex-wrap items-center gap-1.5 text-[13px] text-[var(--text-muted)]"
  >
  {crumbs.map((crumb, index) => {
  const current = index === crumbs.length - 1;
@@ -333,7 +333,6 @@ function AppNav({
  </nav>
 
  <div className="shrink-0 border-t border-[rgba(31,42,36,.08)] p-3">
- {!collapsed && <div className="mb-2 flex justify-end"><NotificationBell alerts={alerts} /></div>}
  <div className={cn("flex items-center gap-3", collapsed &&"flex-col")}>
  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#D3ECEB] text-xs font-semibold text-[#1A6E66]">
  {initials}
@@ -348,14 +347,6 @@ function AppNav({
  </span>
  </span>
  )}
- <Link
- href="/account"
- aria-label="My account"
- title="My account"
- className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] text-[var(--text-muted)] transition-colors hover:bg-[var(--row-hover)] hover:text-[var(--text)]"
- >
- <KeyRound size={16} />
- </Link>
  <form action={logout}>
  <button
  type="submit"
@@ -425,6 +416,51 @@ function AppNav({
  );
 }
 
+function TopBar({
+ crumbs,
+ userName,
+ alerts,
+ collapsed,
+}: {
+ crumbs: Crumb[];
+ userName: string;
+ alerts: Alert[];
+ collapsed: boolean;
+}) {
+ const initials = userName.slice(0, 2).toUpperCase();
+ return (
+ <header
+ className={cn(
+"sticky top-0 z-30 hidden h-14 items-center gap-4 border-b border-[var(--border)] bg-[var(--surface)] px-6 transition-[padding] duration-200 md:flex",
+ collapsed ? "md:pl-[calc(5rem+1.5rem)]" : "md:pl-[calc(16rem+1.5rem)]"
+ )}
+ >
+ <Breadcrumbs crumbs={crumbs} />
+
+ <div className="ml-auto flex items-center gap-1">
+ <form action="/search" role="search" className="relative mr-1">
+ <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-faint)]" />
+ <input
+ name="q"
+ type="search"
+ placeholder="Search…"
+ className="h-8 w-44 rounded-full border border-[var(--border)] bg-[var(--surface-alt)] pl-8 pr-3 text-[12px] text-[var(--text)] placeholder:text-[var(--text-faint)] focus:border-[var(--color-teal)] focus:outline-none focus:ring-1 focus:ring-[var(--color-teal)] focus:w-64 transition-all"
+ />
+ <ShortcutHint />
+ </form>
+ <NotificationBell alerts={alerts} />
+ <Link
+ href="/account"
+ title="My account"
+ className="ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#D3ECEB] text-xs font-semibold text-[#1A6E66] transition-shadow hover:ring-2 hover:ring-[var(--color-teal)]/30"
+ >
+ {initials}
+ </Link>
+ </div>
+ </header>
+ );
+}
+
 export function AppShell({
  shopName,
  userName,
@@ -453,14 +489,14 @@ export function AppShell({
  onToggle={() => setCollapsed((value) => !value)}
  alerts={alerts}
  />
+ <TopBar crumbs={crumbs} userName={userName} alerts={alerts} collapsed={collapsed} />
  <main
  className={cn(
 "transition-[padding] duration-300",
  collapsed ?"md:pl-20" :"md:pl-64"
  )}
  >
- <div className="mx-auto w-full max-w-[1600px]">
- <Breadcrumbs crumbs={crumbs} />
+ <div className="mx-auto w-full max-w-[1600px] px-4 py-5 sm:px-6 lg:px-8">
  {children}
  </div>
  </main>

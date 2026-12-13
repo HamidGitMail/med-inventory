@@ -38,8 +38,7 @@ export function BulkBar({
  if (count === 0) return null;
  return (
  <div className={cn(
-"sticky bottom-4 z-30 mx-auto flex w-fit items-center gap-3 rounded-[var(--radius)] border bg-white px-5 py-3 shadow-lift",
-"dark:border-[var(--border)]
+"sticky bottom-4 z-30 mx-auto flex w-fit items-center gap-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface-raised)] px-5 py-3 shadow-lift"
  )}>
  <span className="text-sm font-semibold text-[var(--text)]">
  {count} selected
@@ -48,7 +47,7 @@ export function BulkBar({
  <button
  type="button"
  onClick={onClear}
- className="ml-1 grid h-7 w-7 place-items-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--surface-alt)] hover:text-[var(--text)]
+ className="ml-1 grid h-7 w-7 place-items-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--surface-alt)] hover:text-[var(--text)]"
  aria-label="Clear selection"
  >
  <X size={14} />

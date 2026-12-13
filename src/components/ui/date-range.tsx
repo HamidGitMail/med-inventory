@@ -43,7 +43,7 @@ export function DateRangeFilter({
  type="date"
  name="from"
  defaultValue={dateValue(from)}
- className="h-10 rounded-lg border border-[var(--border)] bg-white/80 px-3 text-sm text-[var(--text)] outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-[var(--color-teal)]"
+ className="h-10 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)] outline-none transition focus:border-[var(--color-teal)] focus:ring-2 focus:ring-[var(--color-teal)]"
  />
  </label>
  <label className="flex items-center gap-2">
@@ -52,19 +52,19 @@ export function DateRangeFilter({
  type="date"
  name="to"
  defaultValue={dateValue(to)}
- className="h-10 rounded-lg border border-[var(--border)] bg-white/80 px-3 text-sm text-[var(--text)] outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-[var(--color-teal)]"
+ className="h-10 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)] outline-none transition focus:border-[var(--color-teal)] focus:ring-2 focus:ring-[var(--color-teal)]"
  />
  </label>
  <button
  type="submit"
- className="inline-flex h-10 items-center rounded-lg bg-[var(--surface)] px-3 text-xs font-semibold text-white shadow-card transition hover:bg-[var(--surface)] active:translate-y-px"
+ className="inline-flex h-10 items-center rounded-[var(--radius-sm)] bg-[var(--color-teal)] px-3 text-xs font-semibold text-white shadow-card transition hover:bg-[var(--color-teal-light)] active:translate-y-px"
  >
  Apply
  </button>
  {active ? (
  <Link
  href={clearHref}
- className="inline-flex h-10 items-center rounded-lg border border-[var(--border)] bg-white/70 px-3 text-xs font-medium text-[var(--text)] transition hover:text-[var(--text)]"
+ className="inline-flex h-10 items-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--text)] transition hover:text-[var(--text)]"
  >
  Clear dates
  </Link>

@@ -62,7 +62,7 @@ export default async function CreditsPage({
  const net = credited - debited;
 
  return (
- <div className="px-4 py-6 sm:px-6 lg:px-8">
+ <div className="">
  <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
  <div>
  <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">Distributor credits</h1>
@@ -159,7 +159,7 @@ export default async function CreditsPage({
  <Card>
  <CardHeader className="flex-row items-center justify-between gap-3">
  <div className="flex items-center gap-2">
- <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-[var(--color-teal)]"><Wallet size={18} /></div>
+ <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--color-teal)]/10 text-[var(--color-teal)]"><Wallet size={18} /></div>
  <div>
  <CardTitle>New credit transaction</CardTitle>
  <p className="mt-0.5 text-xs text-[var(--text-muted)]">Receive credit (credits balance), apply it to bills, or refund it (debits balance).</p>

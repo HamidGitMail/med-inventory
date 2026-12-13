@@ -43,7 +43,7 @@ export function ItemHistoryDialog({
  <button
  type="button"
  onClick={open}
- className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-alt)] hover:text-[var(--text)]
+ className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--row-hover)] hover:text-[var(--text)]"
  aria-label={`History for ${itemName}`}
  title="Item history"
  >
@@ -52,14 +52,14 @@ export function ItemHistoryDialog({
  <dialog
  ref={dialogRef}
  onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}
- className="m-auto w-[min(95vw,700px)] rounded-3xl border border-white/60 bg-white/95 p-0 shadow-lift backdrop:bg-[var(--background)]/50 backdrop:backdrop-blur-sm
+ className="m-auto w-[min(95vw,700px)] rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-0 shadow-lift backdrop:bg-[var(--background)]/50 backdrop:backdrop-blur-sm"
  >
  <div className="p-6">
  <div className="flex items-center justify-between">
  <h3 className="text-base font-semibold tracking-tight text-[var(--text)]">
  History · {itemName}
  </h3>
- <button type="button" onClick={() => dialogRef.current?.close()} className="text-[var(--text-muted)] hover:text-[var(--text)]
+ <button type="button" onClick={() => dialogRef.current?.close()} className="text-[var(--text-muted)] hover:text-[var(--text)]">
  <X size={18} />
  </button>
  </div>
@@ -67,11 +67,11 @@ export function ItemHistoryDialog({
  {pending ? (
  <p className="py-8 text-center text-sm text-[var(--text-muted)]">Loading…</p>
  ) : rows.length === 0 ? (
- <p className="py-8 text-center text-sm text-[var(--text-muted)] purchase or sale history for this item.</p>
+ <p className="py-8 text-center text-sm text-[var(--text-muted)]">No purchase or sale history for this item.</p>
  ) : (
  <table className="w-full text-sm">
  <thead>
- <tr className="border-b border-[var(--border)] text-left text-[11px] uppercase tracking-wider text-[var(--text-muted)]
+ <tr className="border-b border-[var(--border)] text-left text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
  <th className="py-2 pr-3 font-semibold">Date</th>
  <th className="py-2 pr-3 font-semibold">Type</th>
  <th className="py-2 pr-3 font-semibold">Ref</th>
@@ -81,29 +81,29 @@ export function ItemHistoryDialog({
  <th className="py-2 text-right font-semibold">Amount</th>
  </tr>
  </thead>
- <tbody className="divide-y divide-[var(--border)]
+ <tbody className="divide-y divide-[var(--border)]">
  {rows.map((row, i) => (
  <tr key={`${row.reference}-${i}`}>
- <td className={cn("whitespace-nowrap py-2 pr-3 text-[var(--text)]
+ <td className={cn("whitespace-nowrap py-2 pr-3 text-[var(--text)]")}>
  {new Date(row.move_date).toLocaleDateString("en-GB", { day:"2-digit", month:"short", year:"numeric" })}
  </td>
  <td className="py-2 pr-3">
  <span className={cn(
 "inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold",
- row.move_type ==="Purchase"
- ?"bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
- :"bg-sky-50 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400"
+ row.move_type === "Purchase"
+ ? "bg-[#FDF3E1] text-[#8B5500]"
+ : "bg-[#E4F0FB] text-[#1B5C94]"
  )}>
  {row.move_type}
  </span>
  </td>
- <td className="py-2 pr-3 text-[var(--text)]
- <td className="py-2 pr-3 text-[var(--text)]
- <td className="py-2 pr-3 text-right tabular-nums text-[var(--text)]
- {row.qty}{row.units ? ` (${row.units})` :""}
+ <td className="py-2 pr-3 text-[var(--text)]">{row.reference}</td>
+ <td className="py-2 pr-3 text-[var(--text)]">{row.party}</td>
+ <td className="py-2 pr-3 text-right tabular-nums text-[var(--text)]">
+ {row.qty}{row.units ? ` (${row.units})` : ""}
  </td>
- <td className="py-2 pr-3 text-[var(--text-muted)] ??"—"}</td>
- <td className="py-2 text-right tabular-nums font-medium text-[var(--text)]
+ <td className="py-2 pr-3 text-[var(--text-muted)]">{row.batch ?? "—"}</td>
+ <td className="py-2 text-right tabular-nums font-medium text-[var(--text)]">{row.amount}</td>
  </tr>
  ))}
  </tbody>

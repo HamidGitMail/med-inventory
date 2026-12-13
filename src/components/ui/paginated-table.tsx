@@ -56,16 +56,16 @@ export function PaginationControls({
  if (totalPages <= 1) return null;
 
  return (
- <nav aria-label="Pagination" className="flex items-center justify-between gap-4 px-5 py-3 border-t border-[var(--border)]
- <p className="text-xs text-[var(--text-muted)]
- {total} result{total === 1 ?"" :"s"} · page {page} of {totalPages}
+ <nav aria-label="Pagination" className="flex items-center justify-between gap-4 px-5 py-3 border-t border-[var(--border)]">
+ <p className="text-xs text-[var(--text-muted)]">
+ {total} result{total === 1 ? "" : "s"} · page {page} of {totalPages}
  </p>
  <div className="flex items-center gap-1">
  <button
  type="button"
  disabled={page <= 1}
  onClick={() => setPage(page - 1)}
- className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--text)] hover:bg-[var(--surface-alt)] disabled:opacity-30
+ className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--text)] hover:bg-[var(--row-hover)] disabled:opacity-30"
  >
  ← Prev
  </button>
@@ -76,7 +76,7 @@ export function PaginationControls({
  type="button"
  disabled={page >= totalPages}
  onClick={() => setPage(page + 1)}
- className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--text)] hover:bg-[var(--surface-alt)] disabled:opacity-30
+ className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--text)] hover:bg-[var(--row-hover)] disabled:opacity-30"
  >
  Next →
  </button>
