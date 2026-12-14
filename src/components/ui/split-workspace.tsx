@@ -65,10 +65,10 @@ export function SplitWorkspace({
  aria-pressed={active}
  onClick={() => setMode(option.key)}
  className={cn(
-"inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all",
+"inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all",
  active
- ?"bg-[var(--surface)] text-[var(--text)] shadow-card ring-1 ring-inset ring-[var(--border)]"
- :"text-[var(--text-muted)] hover:text-[var(--text)]"
+ ?"bg-[var(--color-teal)] text-white shadow-[0_2px_8px_rgba(26,122,110,.25)]"
+ :"text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]"
  )}
  >
  <Icon size={14} />
