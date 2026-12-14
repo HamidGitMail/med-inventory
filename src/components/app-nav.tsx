@@ -4,6 +4,7 @@ import Link from"next/link";
 import { usePathname } from"next/navigation";
 import { useState } from"react";
 import {
+ ArrowLeftRight,
  Boxes,
  Building2,
  ChevronLeft,
@@ -84,7 +85,10 @@ const sections: NavSection[] = [
  },
  {
  title:"Setup",
- items: [{ href:"/settings", label:"Settings", icon: Settings }],
+ items: [
+ { href:"/data-transfer", label:"Data Transfer", icon: ArrowLeftRight },
+ { href:"/settings", label:"Settings", icon: Settings },
+ ],
  },
 ];
 

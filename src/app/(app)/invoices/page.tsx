@@ -3,6 +3,7 @@ import { Plus, Receipt, Search } from"lucide-react";
 
 import { buttonClasses } from"@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
+import { ExportMenu } from"@/components/ui/export-menu";
 import { DateRangeFilter, validDateParam } from"@/components/ui/date-range";
 import { Flash } from"@/components/ui/flash";
 import { Input } from"@/components/ui/form-controls";
@@ -239,6 +240,7 @@ export default async function InvoicesPage({
  }
  actions={
  <>
+ <ExportMenu view="sales" params={{ ...(from ? { from } : {}), ...(to ? { to } : {}) }} />
  {nextNumber ? (
  <span className="text-xs font-medium text-[var(--text-muted)]">
  Next #{nextNumber}

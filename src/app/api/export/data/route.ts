@@ -2,6 +2,7 @@ import { NextResponse } from"next/server";
 
 import { requireSession } from"@/lib/auth";
 import { toCsv } from"@/lib/csv";
+import { buildExcel } from"@/lib/excel";
 import {
  ageing,
  dayBook,
@@ -215,6 +216,19 @@ export async function GET(request: Request) {
  }
  default:
  return new NextResponse("Unknown export", { status: 404 });
+ }
+
+ const format = url.searchParams.get("format") === "xlsx" ? "xlsx" : "csv";
+
+ if (format === "xlsx") {
+ const buffer = await buildExcel(view, header, rows);
+ return new NextResponse(new Blob([buffer as BlobPart]), {
+ headers: {
+"content-type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+"content-disposition": `attachment; filename="${view}-${today}.xlsx"`,
+"cache-control":"no-store",
+ },
+ });
  }
 
  return new NextResponse(toCsv([header, ...rows]), {

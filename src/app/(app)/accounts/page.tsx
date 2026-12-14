@@ -3,6 +3,7 @@ import { FileText, ListChecks, Pencil, Plus, Search, Trash2, Users } from"lucide
 
 import { Badge, domainTone } from"@/components/ui/badge";
 import { buttonClasses } from"@/components/ui/button";
+import { ExportMenu } from"@/components/ui/export-menu";
 import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
 import { StatefulForm } from"@/components/ui/stateful-form";
 import { ConfirmSubmit } from"@/components/ui/confirm-submit";
@@ -230,10 +231,13 @@ export default async function AccountsPage({
  </>
  }
  actions={
+ <div className="flex items-center gap-2">
+ <ExportMenu view="accounts" />
  <Link href="/accounts" className={buttonClasses("primary")}>
  <Plus size={16} />
  New account
  </Link>
+ </div>
  }
  >
  <Card className="overflow-hidden">

@@ -4,6 +4,7 @@ import { Pencil, Plus, Search, Trash2, Truck } from"lucide-react";
 import { Badge } from"@/components/ui/badge";
 import { buttonClasses } from"@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
+import { ExportMenu } from"@/components/ui/export-menu";
 import { ConfirmSubmit } from"@/components/ui/confirm-submit";
 import { DateRangeFilter, validDateParam } from"@/components/ui/date-range";
 import { Flash } from"@/components/ui/flash";
@@ -230,6 +231,7 @@ export default async function BillsPage({
  }
  actions={
  <>
+ <ExportMenu view="purchases" params={{ ...(from ? { from } : {}), ...(to ? { to } : {}) }} />
  {nextNumber ? (
  <span className="text-xs font-medium text-[var(--text-muted)]">
  Next #{nextNumber}

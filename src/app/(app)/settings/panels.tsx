@@ -8,7 +8,7 @@ import { StatefulForm } from"@/components/ui/stateful-form";
 import type { AuditRow } from"@/lib/procedures";
 import { formatDate } from"@/lib/utils";
 
-import { importAccounts, importItems, restoreBackup, uploadShopLogo } from"./actions";
+import { restoreBackup, uploadShopLogo } from"./actions";
 
 const muted ="mt-1 text-sm text-[var(--text-muted)]";
 
@@ -52,64 +52,6 @@ export function BackupPanel({ canRestore }: { canRestore: boolean }) {
  </CardBody>
  </Card>
  ) : null}
- </div>
- );
-}
-
-const ITEM_TEMPLATE ="name,pack,location,manufacturer,description,group,barcode,reorder_level,batch,qty,units,mrp,exp_date\n";
-const ACCOUNT_TEMPLATE ="type,code,first_name,last_name,middle_name,salutation,parent,group,phone,mobile,email,address1,city,state,zip,opening_balance,opening_date,credit_days,gstin,cst,licence,status,memo\n";
-
-function TemplateDl({ name, content }: { name: string; content: string }) {
- const href = `data:text/csv;charset=utf-8,${encodeURIComponent(content)}`;
- return (
- <a href={href} download={name} className="text-xs font-semibold text-[var(--color-teal)] hover:text-[var(--color-teal)]">
- Download template CSV
- </a>
- );
-}
-
-export function ImportPanel() {
- return (
- <div className="grid gap-6 xl:grid-cols-2">
- <Card>
- <CardHeader>
- <CardTitle>Import items</CardTitle>
- <p className={muted}>
- Columns: name (required), pack, location, manufacturer, description, group (item group name),
- barcode, reorder_level, batch, qty, units, mrp, exp_date (YYYY-MM-DD). An existing item with the
- same name is updated. Quantities are added to the stock on hand.
- </p>
- </CardHeader>
- <CardBody className="space-y-4">
- <TemplateDl name="items-template.csv" content={ITEM_TEMPLATE} />
- <StatefulForm action={importItems} className="space-y-4">
- <Field label="CSV file" htmlFor="items-file">
- <Input id="items-file" name="file" type="file" accept=".csv,text/csv" required />
- </Field>
- <Button type="submit">Import items</Button>
- </StatefulForm>
- </CardBody>
- </Card>
-
- <Card>
- <CardHeader>
- <CardTitle>Import accounts</CardTitle>
- <p className={muted}>
- Columns: type (CUSTOMER or DISTRIBUTOR), code, first_name, last_name, middle_name, salutation,
- parent, group, phone, mobile, email, address1, city, state, zip, opening_balance, opening_date,
- credit_days, gstin, cst, licence, status, memo. An existing account with the same code is updated.
- </p>
- </CardHeader>
- <CardBody className="space-y-4">
- <TemplateDl name="accounts-template.csv" content={ACCOUNT_TEMPLATE} />
- <StatefulForm action={importAccounts} className="space-y-4">
- <Field label="CSV file" htmlFor="accounts-file">
- <Input id="accounts-file" name="file" type="file" accept=".csv,text/csv" required />
- </Field>
- <Button type="submit">Import accounts</Button>
- </StatefulForm>
- </CardBody>
- </Card>
  </div>
  );
 }

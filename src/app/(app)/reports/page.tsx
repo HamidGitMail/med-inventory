@@ -176,9 +176,15 @@ export default async function ReportsPage({
  </div>
  <div className="flex items-center gap-2">
  {activeView !=="overview" ? (
- <a href={exportHref} className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface)]">Export CSV</a>
+ <>
+ <a href={exportHref} className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface)]">CSV</a>
+ <a href={`${exportHref}&format=xlsx`} className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface)]">Excel</a>
+ </>
  ) : (
- <a href={`/api/export/report?range=${encodeURIComponent(activeRange)}&from=${encodeURIComponent(bounds.from ??"")}&to=${encodeURIComponent(bounds.to ??"")}`} className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface)]">Export CSV</a>
+ <>
+ <a href={`/api/export/report?range=${encodeURIComponent(activeRange)}&from=${encodeURIComponent(bounds.from ??"")}&to=${encodeURIComponent(bounds.to ??"")}`} className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface)]">CSV</a>
+ <a href={`/api/export/report?range=${encodeURIComponent(activeRange)}&from=${encodeURIComponent(bounds.from ??"")}&to=${encodeURIComponent(bounds.to ??"")}&format=xlsx`} className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface)]">Excel</a>
+ </>
  )}
  <Link href={`/reports?${qs({ view: activeView, print:"1" })}`} className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface)]">Print view</Link>
  </div>

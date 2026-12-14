@@ -13,7 +13,7 @@ import { can } from"@/lib/permissions";
 import { getSettings, getShopLogo, listAuditLog, listGlobalSettings, listUsers } from"@/lib/procedures";
 
 import { changeIdRecord, deleteUser, saveGlobalSettings, saveSettings, saveUser } from"./actions";
-import { AboutPanel, AuditPanel, BackupPanel, ImportPanel, ShopLogoForm } from"./panels";
+import { AboutPanel, AuditPanel, BackupPanel, ShopLogoForm } from"./panels";
 
 const tabLabels: Record<string, string> = {
  shop:"Shop profile",
@@ -21,7 +21,6 @@ const tabLabels: Record<string, string> = {
  users:"Users",
 "change-id":"Change ID",
  backup:"Backup & restore",
- import:"Import",
  audit:"Audit log",
  about:"About",
 };
@@ -36,7 +35,7 @@ export default async function SettingsPage({
  const session = await requireCapability("manage");
  const { tab ="shop", flash, error } = await searchParams;
  const isOwner = can(session.role,"owner");
- const tabs = ["shop","global","change-id","backup","import","audit","about", ...(isOwner ? ["users"] : [])];
+ const tabs = ["shop","global","change-id","backup","audit","about", ...(isOwner ? ["users"] : [])];
  const activeTab = tabs.includes(tab) ? tab :"shop";
  const [settings, users, globalRows, logo, auditRows] = await Promise.all([
  getSettings(session.shopId),
@@ -166,8 +165,6 @@ export default async function SettingsPage({
  </Card>
  ) : activeTab ==="backup" ? (
  <BackupPanel canRestore={isOwner} />
- ) : activeTab ==="import" ? (
- <ImportPanel />
  ) : activeTab ==="audit" ? (
  <AuditPanel rows={auditRows} />
  ) : activeTab ==="about" ? (

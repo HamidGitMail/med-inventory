@@ -1,5 +1,6 @@
 ﻿import { NextResponse } from"next/server";
 import { requireSession } from"@/lib/auth";
+import { buildExcel } from"@/lib/excel";
 import { getReports } from"@/lib/procedures";
 
 function csvEscape(v: unknown) {
@@ -43,6 +44,20 @@ export async function GET(request: Request) {
  ["Expenses","Log entries", r.expenses?.log_count ?? 0],
  ["Expenses","Total expense", Number(r.expenses?.total_amount ?? 0)],
  ];
+ const format = url.searchParams.get("format") === "xlsx" ? "xlsx" : "csv";
+ const [header, ...dataRows] = rows;
+
+ if (format === "xlsx") {
+ const buffer = await buildExcel("Report", header as string[], dataRows);
+ return new NextResponse(new Blob([buffer as BlobPart]), {
+ headers: {
+"content-type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+"content-disposition": `attachment; filename="hissaabbook-report-${range}.xlsx"`,
+"cache-control":"no-store",
+ },
+ });
+ }
+
  const csv = rows.map((row) => row.map(csvEscape).join(",")).join("\n");
  return new NextResponse(csv, { headers: {"content-type":"text/csv; charset=utf-8","content-disposition": `attachment; filename="hissaabbook-report-${range}.csv"` } });
 }

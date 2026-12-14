@@ -3,6 +3,7 @@ import { Package, Search } from"lucide-react";
 
 import { Badge } from"@/components/ui/badge";
 import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
+import { ExportMenu } from"@/components/ui/export-menu";
 import { Flash } from"@/components/ui/flash";
 import { Input } from"@/components/ui/form-controls";
 import { SplitWorkspace } from"@/components/ui/split-workspace";
@@ -48,6 +49,7 @@ export default async function StockPage({
  <Input name="q" defaultValue={q} placeholder="Item or batch…" className="pl-9" />
  </form>
  }
+ actions={<ExportMenu view="stock" />}
  >
  <div className="space-y-6">
  {history ? (

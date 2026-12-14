@@ -81,6 +81,7 @@ model Shop {
   quickCustomerNotes     QuickCustomerNote[]
   quickDistributorNotes  QuickDistributorNote[]
   auditLogs              AuditLog[]
+  importJobs             ImportJob[]
 }
 
 /// Who changed what, per shop. Written by the stored procedures' write helper and the login throttle.
@@ -852,6 +853,26 @@ model QuickDistributorNote {
   updatedAt       DateTime @updatedAt
 
   @@index([shopId])
+}
+
+/// Background import jobs â€” one row per CSV/Excel upload.
+model ImportJob {
+  id            String   @id @default(cuid())
+  shopId        String
+  shop          Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  entity        String
+  status        String   @default("QUEUED")
+  totalRows     Int      @default(0)
+  processedRows Int      @default(0)
+  successRows   Int      @default(0)
+  failedRows    Int      @default(0)
+  errors        String?
+  message       String?
+  fileName      String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([shopId, createdAt])
 }
 
 /// Legacy `Version` â€” global app/build metadata, not tenant scoped.
