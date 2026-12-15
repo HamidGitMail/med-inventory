@@ -7,8 +7,7 @@ import { ConfirmSubmit } from"@/components/ui/confirm-submit";
 import { Flash } from"@/components/ui/flash";
 import { Field, Input } from"@/components/ui/form-controls";
 import { StatefulForm } from"@/components/ui/stateful-form";
-import { requireAccess } from"@/lib/auth";
-import { ACCESS, MODULE } from"@/lib/modules";
+import { requireSuperAdmin } from"@/lib/auth";
 import { getRoleAccess, listModules, listRoles } from"@/lib/procedures";
 
 import { deleteRole, saveAccessGrid, saveRole } from"./actions";
@@ -20,7 +19,7 @@ export default async function RolesPage({
 }: {
  searchParams: Promise<{ id?: string; flash?: string; error?: string }>;
 }) {
- const session = await requireAccess(MODULE.ROLES, ACCESS.READ);
+ const session = await requireSuperAdmin();
  const { id, flash, error } = await searchParams;
 
  const [roles, modules] = await Promise.all([
@@ -85,7 +84,7 @@ export default async function RolesPage({
  <CardHeader>
  <CardTitle>Permissions for {selectedRole.name}</CardTitle>
  <p className="mt-1 text-sm text-[var(--text-muted)]">
- {selectedRole.is_system ? "System roles have fixed permissions that cannot be changed." : "Toggle read, write and delete access for each module."}
+ Toggle read, write and delete access for each module.
  </p>
  </CardHeader>
  <CardBody>
@@ -110,7 +109,7 @@ export default async function RolesPage({
  <input type="hidden" name={`m__${mod.name}`} value="1" />
  {([["r__", 1], ["w__", 2], ["d__", 4]] as const).map(([prefix, bit]) => (
  <td key={bit} className="px-3 py-2 text-center">
- <input type="checkbox" name={`${prefix}${mod.name}`} className="rounded border-[var(--border)]" defaultChecked={(a & bit) === bit} disabled={selectedRole.is_system} />
+ <input type="checkbox" name={`${prefix}${mod.name}`} className="rounded border-[var(--border)]" defaultChecked={(a & bit) === bit} />
  </td>
  ))}
  </tr>
@@ -119,11 +118,9 @@ export default async function RolesPage({
  </tbody>
  </table>
  </div>
- {!selectedRole.is_system ? (
  <div className="mt-4">
  <Button type="submit">Save permissions</Button>
  </div>
- ) : null}
  </form>
  </CardBody>
  </Card>

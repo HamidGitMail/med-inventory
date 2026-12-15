@@ -3,14 +3,13 @@
 import { revalidatePath } from"next/cache";
 import { redirect } from"next/navigation";
 
-import { requireAccess } from"@/lib/auth";
+import { requireSuperAdmin } from"@/lib/auth";
 import type { SimpleFormState } from"@/lib/form-state";
-import { ACCESS, MODULE } from"@/lib/modules";
 import { deleteRole as deleteRoleProc, saveRole as saveRoleProc, saveRoleAccess as saveRoleAccessProc } from"@/lib/procedures";
 import { field } from"@/lib/validation";
 
 export async function saveRole(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
- const session = await requireAccess(MODULE.ROLES, ACCESS.WRITE);
+ const session = await requireSuperAdmin();
  const id = field(formData,"id") || null;
  const name = field(formData,"name");
  const description = field(formData,"description");
@@ -26,7 +25,7 @@ export async function saveRole(_prev: SimpleFormState, formData: FormData): Prom
 }
 
 export async function deleteRole(roleId: string) {
- const session = await requireAccess(MODULE.ROLES, ACCESS.DELETE);
+ const session = await requireSuperAdmin();
  const result = await deleteRoleProc(session.shopId, roleId);
  revalidatePath("/roles");
  if (!result.ok) {
@@ -37,7 +36,7 @@ export async function deleteRole(roleId: string) {
 }
 
 export async function saveAccessGrid(formData: FormData) {
- const session = await requireAccess(MODULE.ROLES, ACCESS.WRITE);
+ const session = await requireSuperAdmin();
  const roleId = field(formData,"roleId");
  if (!roleId) return;
 

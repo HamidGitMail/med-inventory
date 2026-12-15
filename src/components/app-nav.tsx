@@ -88,7 +88,6 @@ const sections: NavSection[] = [
  title:"Setup",
  items: [
  { href:"/data-transfer", label:"Data Transfer", icon: ArrowLeftRight, module:"DATA_TRANSFER" },
- { href:"/roles", label:"Roles", icon: KeyRound, module:"ROLES" },
  { href:"/settings", label:"Settings", icon: Settings, module:"SETTINGS" },
  ],
  },
@@ -105,7 +104,10 @@ function navSectionsFor(access: Record<string, number>, isSuperAdmin: boolean): 
  ...shopSections,
  {
  title:"Platform",
- items: [{ href:"/admin", label:"Shops", icon: Building2 }],
+ items: [
+ { href:"/admin", label:"Shops", icon: Building2 },
+ { href:"/roles", label:"Roles", icon: KeyRound },
+ ],
  },
  ]
  : shopSections;
