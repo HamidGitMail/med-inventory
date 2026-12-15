@@ -1,8 +1,9 @@
-import { requireCapability } from"@/lib/auth";
+import { requireAccess } from"@/lib/auth";
+import { ACCESS, MODULE } from"@/lib/modules";
 import { backupShop } from"@/lib/procedures";
 
 export async function GET() {
- const session = await requireCapability("manage");
+ const session = await requireAccess(MODULE.SETTINGS, ACCESS.WRITE);
  const data = await backupShop(session.shopId);
  if (!data) return new Response("Nothing to back up", { status: 404 });
 

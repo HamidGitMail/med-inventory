@@ -1,7 +1,8 @@
 import { Download, FileSpreadsheet, Upload } from "lucide-react";
 
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
-import { requireCapability } from "@/lib/auth";
+import { requireAccess } from "@/lib/auth";
+import { ACCESS, MODULE } from "@/lib/modules";
 import { prisma } from "@/lib/db";
 
 import { ImportHistory, ImportPanel } from "./import-panel";
@@ -43,7 +44,7 @@ function ExportCard({ view, label, description }: { view: string; label: string;
 }
 
 export default async function DataTransferPage() {
-  const session = await requireCapability("manage");
+  const session = await requireAccess(MODULE.DATA_TRANSFER, ACCESS.WRITE);
 
   const recentJobs = await prisma.importJob.findMany({
     where: { shopId: session.shopId },

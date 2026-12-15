@@ -1,6 +1,6 @@
 ﻿import"server-only";
 
-import { Prisma, type UserRole } from"@prisma/client";
+import { Prisma } from"@prisma/client";
 
 import { prisma } from"@/lib/db";
 import { getSession } from"@/lib/session";
@@ -40,7 +40,9 @@ export type WriteCode =
  |"same_value"
  |"balance_held"
  |"duplicate_barcode"
- |"bad_backup";
+ |"bad_backup"
+ |"system_role"
+ |"has_users";
 
 export type WriteResult = {
  ok: boolean;
@@ -66,11 +68,11 @@ export type WriteResult = {
 
 export type LoginRow = {
  user_id: string;
- shop_id: string;
- role: UserRole;
  login_name: string;
  password_hash: string;
  is_active: boolean;
+ is_super_admin: boolean;
+ shop_count: number;
 };
 
 export type DashboardRow = {
@@ -927,7 +929,7 @@ export type SettingsRow = {
  phone: string | null; email: string | null; pin: string | null; greeting: string | null;
  license_number: string | null; gst_tin_number: string | null; cst_number: string | null; website: string | null;
 };
-export type UserRow = { id: string; login_name: string; display_name: string | null; role: string; is_active: boolean; created_at: Date };
+export type UserRow = { id: string; login_name: string; display_name: string | null; role_id: string; role_name: string; is_active: boolean; is_super_admin: boolean; created_at: Date };
 export type SalesReportRow = { invoice_count: number; paid_count: number; unpaid_count: number; total_amount: unknown; total_vat: unknown; total_discount: unknown; invoice_amount: unknown; balance: unknown };
 export type PurchaseReportRow = { bill_count: number; paid_count: number; unpaid_count: number; total_amount: unknown; total_vat: unknown; total_discount: unknown; bill_amount: unknown; balance: unknown };
 export type PaymentReportRow = { customer_count: number; customer_cash: unknown; customer_retainer_applied: unknown; customer_refunded: unknown; customer_retainer_created: unknown; distributor_count: number; distributor_cash: unknown; distributor_credit_applied: unknown; distributor_refunded: unknown; distributor_credit_created: unknown };
@@ -943,8 +945,8 @@ export async function saveSettings(input: { shopId: string } & Omit<SettingsRow,
 export async function listUsers(shopId: string) {
  return prisma.$queryRaw<UserRow[]>(Prisma.sql`select * from hb_users_list(${shopId}::text)`);
 }
-export async function saveUser(input: { shopId: string; id?: string | null; loginName: string; displayName: string; role: string; passwordHash: string | null; isActive: boolean }) {
- return write(Prisma.sql`select hb_user_save(${input.shopId}::text, ${text(input.id)}::text, ${input.loginName}::text, ${input.displayName}::text, ${input.role}::text, ${text(input.passwordHash)}::text, ${input.isActive}::boolean) as result`);
+export async function saveUser(input: { shopId: string; id?: string | null; loginName: string; displayName: string; roleId: string; passwordHash: string | null }) {
+ return write(Prisma.sql`select hb_user_save(${input.shopId}::text, ${text(input.id)}::text, ${input.loginName}::text, ${input.displayName}::text, ${text(input.passwordHash)}::text, ${input.roleId}::text) as result`);
 }
 export async function deleteUser(shopId: string, id: string) {
  return write(Prisma.sql`select hb_user_delete(${shopId}::text, ${id}::text) as result`);
@@ -965,6 +967,44 @@ export async function listSuperAdmins() {
 export async function createSuperAdmin(input: { shopId: string; loginName: string; displayName: string; passwordHash: string }) {
  return write(Prisma.sql`select hb_super_admin_create(${input.shopId}::text, ${input.loginName}::text, ${input.displayName}::text, ${input.passwordHash}::text) as result`);
 }
+
+// ---------------------------------------------------------------------------
+// User shops (multi-shop support)
+// ---------------------------------------------------------------------------
+
+export type UserShopRow = { shop_id: string; shop_name: string; city: string | null; role_id: string; role_name: string };
+
+export async function listUserShops(userId: string) {
+ return prisma.$queryRaw<UserShopRow[]>(Prisma.sql`select * from hb_user_shops(${userId}::text)`);
+}
+
+// ---------------------------------------------------------------------------
+// Roles & module access
+// ---------------------------------------------------------------------------
+
+export type RoleRow = { id: string; name: string; description: string | null; is_system: boolean; user_count: number; created_at: Date };
+export type ModuleRow = { id: string; name: string; display_name: string; sort_order: number };
+export type RoleAccessRow = { module_name: string; access: number };
+
+export async function listRoles(shopId: string) {
+ return prisma.$queryRaw<RoleRow[]>(Prisma.sql`select * from hb_roles_list(${shopId}::text)`);
+}
+export async function listModules() {
+ return prisma.$queryRaw<ModuleRow[]>(Prisma.sql`select * from hb_modules_list()`);
+}
+export async function getRoleAccess(roleId: string) {
+ return prisma.$queryRaw<RoleAccessRow[]>(Prisma.sql`select * from hb_role_module_access(${roleId}::text)`);
+}
+export async function saveRole(shopId: string, id: string | null, name: string, description: string) {
+ return write(Prisma.sql`select hb_role_save(${shopId}::text, ${text(id)}::text, ${name}::text, ${description}::text) as result`);
+}
+export async function deleteRole(shopId: string, roleId: string) {
+ return write(Prisma.sql`select hb_role_delete(${shopId}::text, ${roleId}::text) as result`);
+}
+export async function saveRoleAccess(roleId: string, access: Record<string, number>) {
+ return write(Prisma.sql`select hb_role_access_save(${roleId}::text, ${JSON.stringify(access)}::jsonb) as result`);
+}
+
 export async function getReports(shopId: string, from: string | null = null, to: string | null = null) {
  const [sales, purchases, payments, expenses] = await Promise.all([
  prisma.$queryRaw<SalesReportRow[]>(Prisma.sql`select * from hb_report_sales(${shopId}::text, ${from}::date, ${to}::date)`),
@@ -1317,10 +1357,12 @@ export async function saveCustomLabel(input: { shopId: string; id?: string | nul
 // ---------------------------------------------------------------------------
 
 export type UserStatusRow = {
- role: UserRole;
+ role_id: string;
+ role_name: string;
  is_active: boolean;
  login_name: string;
  display_name: string | null;
+ is_super_admin: boolean;
 };
 
 export async function getUserStatus(shopId: string, userId: string) {

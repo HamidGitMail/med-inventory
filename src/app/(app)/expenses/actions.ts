@@ -3,7 +3,8 @@
 import { revalidatePath } from"next/cache";
 import { redirect } from"next/navigation";
 
-import { requireCapability, requireSession } from"@/lib/auth";
+import { requireAccess, requireSession } from"@/lib/auth";
+import { ACCESS, MODULE } from"@/lib/modules";
 import {
  deleteExpenseCode as deleteCode,
  deleteExpenseLog as deleteLog,
@@ -37,7 +38,7 @@ export async function saveExpenseCode(_prev: FormState = idle, formData: FormDat
 }
 
 export async function deleteExpenseCode(id: string) {
- const session = await requireCapability("delete");
+ const session = await requireAccess(MODULE.EXPENSES, ACCESS.DELETE);
  const result = await deleteCode(session.shopId, id);
  revalidatePath("/expenses");
  if (!result.ok) redirect(`/expenses?tab=codes&error=${encodeURIComponent(result.code ==="in_use" ?"This expense is used in logs." :"The expense could not be deleted.")}`);
@@ -66,7 +67,7 @@ export async function saveExpenseLog(_prev: FormState = idle, formData: FormData
 }
 
 export async function deleteExpenseLog(id: string) {
- const session = await requireCapability("delete");
+ const session = await requireAccess(MODULE.EXPENSES, ACCESS.DELETE);
  await deleteLog(session.shopId, id);
  revalidatePath("/expenses");
  redirect("/expenses?tab=logs&flash=Log%20deleted");

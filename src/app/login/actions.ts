@@ -9,10 +9,11 @@ import { createSession } from"@/lib/auth";
 import {
  loginLookup,
  loginThrottle,
+ listUserShops,
  recordLoginFailure,
  recordLoginSuccess,
 } from"@/lib/procedures";
-import { REMEMBER_COOKIE } from"@/lib/session-token";
+import { REMEMBER_COOKIE, signSessionToken, SESSION_MAX_AGE } from"@/lib/session-token";
 
 export type LoginState = {
  error?: string;
@@ -62,14 +63,40 @@ export async function login(
  await recordLoginSuccess(user.user_id);
  await rememberLoginName(formData, loginName);
 
+ const shops = await listUserShops(user.user_id);
+
+ if (shops.length === 0) {
+ return { error:"You are not assigned to any shop. Contact your admin." };
+ }
+
+ if (shops.length === 1) {
  await createSession({
  userId: user.user_id,
- shopId: user.shop_id,
- role: user.role,
+ shopId: shops[0].shop_id,
+ roleId: shops[0].role_id,
  loginName: user.login_name,
+ isSuperAdmin: user.is_super_admin,
  });
-
  redirect("/dashboard");
+ }
+
+ // Multiple shops — stash a temporary pre-auth token and redirect to shop picker
+ const preToken = await signSessionToken({
+ userId: user.user_id,
+ shopId: "",
+ roleId: "",
+ loginName: user.login_name,
+ isSuperAdmin: user.is_super_admin,
+ });
+ const store = await cookies();
+ store.set("hb_pre_session", preToken, {
+ httpOnly: true,
+ sameSite:"lax",
+ secure: process.env.NODE_ENV ==="production",
+ path:"/",
+ maxAge: 300,
+ });
+ redirect("/shop-picker");
 }
 
 function lockedMessage(until: Date) {

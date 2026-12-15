@@ -4,7 +4,8 @@ import { revalidatePath } from"next/cache";
 import { redirect } from"next/navigation";
 
 import type { DocumentLine } from"@/components/ui/line-items-dialog";
-import { requireCapability, requireSession } from"@/lib/auth";
+import { requireAccess, requireSession } from"@/lib/auth";
+import { ACCESS, MODULE } from"@/lib/modules";
 import {
  deleteBill as deleteBillProcedure,
  ensureQuickAccount,
@@ -223,7 +224,7 @@ export async function billLineItems(id: string): Promise<DocumentLine[]> {
 }
 
 export async function deleteBill(id: string) {
- const session = await requireCapability("delete");
+ const session = await requireAccess(MODULE.BILLS, ACCESS.DELETE);
  const result = await deleteBillProcedure(session.shopId, id);
 
  if (!result.ok) {

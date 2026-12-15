@@ -3,7 +3,8 @@
 import { revalidatePath } from"next/cache";
 import { redirect } from"next/navigation";
 
-import { requireCapability, requireSession } from"@/lib/auth";
+import { requireAccess, requireSession } from"@/lib/auth";
+import { ACCESS, MODULE } from"@/lib/modules";
 import {
  deleteGroup as deleteGroupProcedure,
  saveGroup as saveGroupProcedure,
@@ -71,7 +72,7 @@ export async function saveGroup(
 }
 
 export async function deleteGroup(id: string) {
- const session = await requireCapability("delete");
+ const session = await requireAccess(MODULE.GROUPS, ACCESS.DELETE);
  await deleteGroupProcedure(session.shopId, id);
  revalidatePath("/groups");
  revalidatePath("/items");

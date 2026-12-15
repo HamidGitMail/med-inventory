@@ -35,6 +35,7 @@ type NavItem = {
  href: string;
  label: string;
  icon: LucideIcon;
+ module?: string;
  soon?: boolean;
 };
 
@@ -46,61 +47,60 @@ const sections: NavSection[] = [
  {
  title:"Core",
  items: [
- { href:"/dashboard", label:"Dashboard", icon: LayoutDashboard },
- { href:"/items", label:"Items", icon: Package },
- { href:"/groups", label:"Groups", icon: FolderTree },
- { href:"/accounts", label:"Accounts", icon: Users },
+ { href:"/dashboard", label:"Dashboard", icon: LayoutDashboard, module:"DASHBOARD" },
+ { href:"/items", label:"Items", icon: Package, module:"ITEMS" },
+ { href:"/groups", label:"Groups", icon: FolderTree, module:"GROUPS" },
+ { href:"/accounts", label:"Accounts", icon: Users, module:"ACCOUNTS" },
  ],
  },
  {
  title:"Sales",
  items: [
- { href:"/invoices", label:"Invoices", icon: FileText },
- { href:"/credit-notes", label:"Credit notes", icon: FileText },
+ { href:"/invoices", label:"Invoices", icon: FileText, module:"INVOICES" },
+ { href:"/credit-notes", label:"Credit notes", icon: FileText, module:"CREDIT_NOTES" },
  ],
  },
  {
  title:"Purchases",
  items: [
- { href:"/bills", label:"Bills", icon: Receipt },
- { href:"/distributor-credit-notes", label:"Dist. credit notes", icon: Receipt },
- { href:"/stock", label:"Stock", icon: Boxes },
+ { href:"/bills", label:"Bills", icon: Receipt, module:"BILLS" },
+ { href:"/distributor-credit-notes", label:"Dist. credit notes", icon: Receipt, module:"DIST_CREDIT_NOTES" },
+ { href:"/stock", label:"Stock", icon: Boxes, module:"STOCK" },
  ],
  },
  {
  title:"Finance",
  items: [
- { href:"/payments", label:"Payments", icon: Wallet },
- { href:"/retainers", label:"Retainers", icon: Wallet },
- { href:"/credits", label:"Credits", icon: Wallet },
- { href:"/expenses", label:"Expenses", icon: Receipt },
+ { href:"/payments", label:"Payments", icon: Wallet, module:"PAYMENTS" },
+ { href:"/retainers", label:"Retainers", icon: Wallet, module:"RETAINERS" },
+ { href:"/credits", label:"Credits", icon: Wallet, module:"CREDITS" },
+ { href:"/expenses", label:"Expenses", icon: Receipt, module:"EXPENSES" },
  ],
  },
  {
  title:"Insights",
  items: [
- { href:"/reports", label:"Reports", icon: PieChart },
- { href:"/labels", label:"Labels", icon: Boxes },
+ { href:"/reports", label:"Reports", icon: PieChart, module:"REPORTS" },
+ { href:"/labels", label:"Labels", icon: Boxes, module:"LABELS" },
  ],
  },
  {
  title:"Setup",
  items: [
- { href:"/data-transfer", label:"Data Transfer", icon: ArrowLeftRight },
- { href:"/settings", label:"Settings", icon: Settings },
+ { href:"/data-transfer", label:"Data Transfer", icon: ArrowLeftRight, module:"DATA_TRANSFER" },
+ { href:"/roles", label:"Roles", icon: KeyRound, module:"ROLES" },
+ { href:"/settings", label:"Settings", icon: Settings, module:"SETTINGS" },
  ],
  },
 ];
 
-function navSectionsFor(role: string): NavSection[] {
- const shopSections =
- role ==="STAFF"
- ? sections
- .map((section) => ({ ...section, items: section.items.filter((item) => item.href !=="/settings") }))
- .filter((section) => section.items.length > 0)
- : sections;
+function navSectionsFor(access: Record<string, number>, isSuperAdmin: boolean): NavSection[] {
+ const canRead = (mod?: string) => !mod || isSuperAdmin || ((access[mod] ?? 0) & 1) === 1;
+ const shopSections = sections
+ .map((section) => ({ ...section, items: section.items.filter((item) => canRead(item.module)) }))
+ .filter((section) => section.items.length > 0);
 
- return role ==="SUPER_ADMIN"
+ return isSuperAdmin
  ? [
  ...shopSections,
  {
@@ -126,15 +126,6 @@ function breadcrumbsFor(pathname: string, navSections: NavSection[]): Crumb[] {
  return crumbs;
 }
 
-function roleLabel(role: string) {
- const labels: Record<string, string> = {
- SUPER_ADMIN:"Super admin",
- OWNER:"Owner",
- ADMIN:"Admin",
- STAFF:"Staff",
- };
- return labels[role] ?? role.replaceAll("_","").toLowerCase();
-}
 
 function NavLink({
  item,
@@ -239,20 +230,24 @@ function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
 function AppNav({
  shopName,
  userName,
- role,
+ roleName,
+ moduleAccess,
+ isSuperAdmin,
  collapsed,
  onToggle,
  alerts = [],
 }: {
  shopName: string;
  userName: string;
- role: string;
+ roleName: string;
+ moduleAccess: Record<string, number>;
+ isSuperAdmin: boolean;
  collapsed: boolean;
  onToggle: () => void;
  alerts?: Alert[];
 }) {
  const pathname = usePathname();
- const navSections = navSectionsFor(role);
+ const navSections = navSectionsFor(moduleAccess, isSuperAdmin);
  const allItems = navSections.flatMap((section) => section.items);
  const initials = userName.slice(0, 2).toUpperCase();
  const toggleLabel = collapsed ?"Expand sidebar" :"Collapse sidebar";
@@ -347,7 +342,7 @@ function AppNav({
  {userName}
  </span>
  <span className="block truncate text-[11.5px] text-[var(--text-muted)]">
- {roleLabel(role)}
+ {roleName}
  </span>
  </span>
  )}
@@ -468,19 +463,23 @@ function TopBar({
 export function AppShell({
  shopName,
  userName,
- role,
+ roleName,
+ moduleAccess,
+ isSuperAdmin,
  alerts = [],
  children,
 }: {
  shopName: string;
  userName: string;
- role: string;
+ roleName: string;
+ moduleAccess: Record<string, number>;
+ isSuperAdmin: boolean;
  alerts?: Alert[];
  children: React.ReactNode;
 }) {
  const pathname = usePathname();
  const [collapsed, setCollapsed] = useState(false);
- const crumbs = breadcrumbsFor(pathname, navSectionsFor(role));
+ const crumbs = breadcrumbsFor(pathname, navSectionsFor(moduleAccess, isSuperAdmin));
 
  return (
  <>
@@ -488,7 +487,9 @@ export function AppShell({
  <AppNav
  shopName={shopName}
  userName={userName}
- role={role}
+ roleName={roleName}
+ moduleAccess={moduleAccess}
+ isSuperAdmin={isSuperAdmin}
  collapsed={collapsed}
  onToggle={() => setCollapsed((value) => !value)}
  alerts={alerts}

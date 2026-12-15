@@ -4,16 +4,9 @@ import { Flash } from"@/components/ui/flash";
 import { Field, Input } from"@/components/ui/form-controls";
 import { StatefulForm } from"@/components/ui/stateful-form";
 import { requireSession } from"@/lib/auth";
+import { getUserStatus } from"@/lib/procedures";
 
 import { changeMyPassword } from"./actions";
-
-export const instant = false;
-
-const roleLabels: Record<string, string> = {
- OWNER:"Owner",
- STAFF:"Staff",
- SUPER_ADMIN:"Super admin",
-};
 
 export default async function AccountPage({
  searchParams,
@@ -22,6 +15,8 @@ export default async function AccountPage({
 }) {
  const session = await requireSession();
  const { flash } = await searchParams;
+ const status = await getUserStatus(session.shopId, session.userId);
+ const roleName = session.isSuperAdmin ?"Super Admin" : (status?.role_name ??"—");
 
  return (
  <div className="mx-auto max-w-2xl space-y-6">
@@ -44,7 +39,7 @@ export default async function AccountPage({
  <div>
  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">Role</p>
  <p className="mt-1 text-sm font-medium text-[var(--text)]">
- {roleLabels[session.role] ?? session.role}
+ {roleName}
  </p>
  </div>
  </CardBody>

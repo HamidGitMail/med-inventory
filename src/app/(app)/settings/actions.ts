@@ -3,7 +3,8 @@ import { hash } from"bcryptjs";
 import { revalidatePath } from"next/cache";
 import { redirect } from"next/navigation";
 
-import { requireCapability } from"@/lib/auth";
+import { requireAccess } from"@/lib/auth";
+import { ACCESS, MODULE } from"@/lib/modules";
 import type { SimpleFormState } from"@/lib/form-state";
 import {
  changeId as changeIdProc,
@@ -17,7 +18,7 @@ import {
 import { field } from"@/lib/validation";
 
 export async function saveSettings(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
- const session = await requireCapability("manage");
+ const session = await requireAccess(MODULE.SETTINGS, ACCESS.WRITE);
  const result = await saveShop({
  shopId: session.shopId,
  name: field(formData,"name"),
@@ -40,7 +41,7 @@ export async function saveSettings(_prev: SimpleFormState, formData: FormData): 
 }
 
 export async function saveUser(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
- const session = await requireCapability("owner");
+ const session = await requireAccess(MODULE.USERS, ACCESS.WRITE);
  const password = field(formData,"password");
  const id = field(formData,"id") || null;
  if (!id && !password) return { status:"error", message:"Password is required for a new user." };
@@ -50,9 +51,8 @@ export async function saveUser(_prev: SimpleFormState, formData: FormData): Prom
  id,
  loginName: field(formData,"loginName"),
  displayName: field(formData,"displayName"),
- role: field(formData,"role") ||"STAFF",
+ roleId: field(formData,"roleId"),
  passwordHash,
- isActive: field(formData,"isActive") ==="on",
  });
  revalidatePath("/settings");
  if (!result.ok) {
@@ -68,7 +68,7 @@ export async function saveUser(_prev: SimpleFormState, formData: FormData): Prom
 }
 
 export async function deleteUser(id: string) {
- const session = await requireCapability("owner");
+ const session = await requireAccess(MODULE.USERS, ACCESS.DELETE);
  const result = await delUser(session.shopId, id);
  revalidatePath("/settings");
  if (!result.ok) redirect(`/settings?tab=users&error=${encodeURIComponent(result.code ==="in_use" ?"You cannot delete the last user" :"User could not be deleted")}`);
@@ -86,7 +86,7 @@ const changeIdMessages: Record<string, string> = {
 };
 
 export async function changeIdRecord(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
- const session = await requireCapability("manage");
+ const session = await requireAccess(MODULE.SETTINGS, ACCESS.WRITE);
  const result = await changeIdProc(
  session.shopId,
  field(formData,"kind"),
@@ -110,7 +110,7 @@ function uploadedText(formData: FormData, key: string) {
 }
 
 export async function uploadShopLogo(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
- const session = await requireCapability("manage");
+ const session = await requireAccess(MODULE.SETTINGS, ACCESS.WRITE);
  const file = formData.get("logo");
  if (!(file instanceof File) || file.size === 0) return { status:"error", message:"Choose a PNG or JPEG image." };
  if (file.size > 1024 * 1024) return { status:"error", message:"The logo must be 1 MB or smaller." };
@@ -128,7 +128,7 @@ export async function uploadShopLogo(_prev: SimpleFormState, formData: FormData)
 }
 
 export async function restoreBackup(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
- const session = await requireCapability("owner");
+ const session = await requireAccess(MODULE.SETTINGS, ACCESS.DELETE);
  if (field(formData,"confirm") !=="RESTORE") {
  return { status:"error", message:"Type RESTORE to confirm. The backup replaces everything in this shop." };
  }
@@ -157,7 +157,7 @@ export async function restoreBackup(_prev: SimpleFormState, formData: FormData):
 }
 
 export async function saveGlobalSettings(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
- const session = await requireCapability("manage");
+ const session = await requireAccess(MODULE.SETTINGS, ACCESS.WRITE);
  const tabName = field(formData,"tabName") ||"General";
  const entries = Array.from(formData.entries())
  .filter(([k, v]) => k.startsWith("gs__") && typeof v ==="string")

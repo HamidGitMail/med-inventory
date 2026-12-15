@@ -4,7 +4,7 @@ import { cache } from"react";
 import { cookies } from"next/headers";
 import { redirect } from"next/navigation";
 
-import { can, type Capability } from"@/lib/permissions";
+import { type AccessBit, canAccess, getModuleAccess, type ModuleName } from"@/lib/modules";
 import { getUserStatus } from"@/lib/procedures";
 import { getSession } from"@/lib/session";
 import {
@@ -31,7 +31,6 @@ export async function createSession(payload: SessionPayload) {
 
 const activeUser = cache((shopId: string, userId: string) => getUserStatus(shopId, userId));
 
-/** Checks the signed cookie and the user's live status, so a disabled user is signed out at once. */
 export async function requireSession(): Promise<SessionPayload> {
  const session = await getSession();
  if (!session) redirect("/login");
@@ -39,22 +38,25 @@ export async function requireSession(): Promise<SessionPayload> {
  const status = await activeUser(session.shopId, session.userId);
  if (!status || !status.is_active) redirect("/login?reason=inactive");
 
- return { ...session, role: status.role, loginName: status.login_name };
+ return { ...session, roleId: status.role_id, loginName: status.login_name, isSuperAdmin: status.is_super_admin };
 }
 
-export async function requireCapability(capability: Capability): Promise<SessionPayload> {
+export async function requireAccess(module: ModuleName, bit: AccessBit): Promise<SessionPayload> {
  const session = await requireSession();
- if (!can(session.role, capability)) {
- redirect(`/dashboard?error=${encodeURIComponent("Your role does not allow that.")}`);
+ if (session.isSuperAdmin) return session;
+ if (!await canAccess(session.roleId, module, bit)) {
+ redirect(`/dashboard?error=${encodeURIComponent("You do not have access to that.")}`);
  }
  return session;
 }
 
 export async function requireSuperAdmin(): Promise<SessionPayload> {
  const session = await requireSession();
- if (session.role !=="SUPER_ADMIN") redirect("/dashboard");
+ if (!session.isSuperAdmin) redirect("/dashboard");
  return session;
 }
+
+export { getModuleAccess } from"@/lib/modules";
 
 export async function destroySession() {
  const store = await cookies();

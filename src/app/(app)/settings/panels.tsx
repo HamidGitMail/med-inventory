@@ -101,7 +101,7 @@ export function AuditPanel({ rows }: { rows: AuditRow[] }) {
  );
 }
 
-export function AboutPanel({ role }: { role: string }) {
+export function AboutPanel({ roleName }: { roleName: string }) {
  return (
  <Card className="max-w-2xl">
  <CardHeader>
@@ -109,10 +109,10 @@ export function AboutPanel({ role }: { role: string }) {
  <p className={muted}>Web edition of the HissaabBook desktop app, on Next.js and PostgreSQL.</p>
  </CardHeader>
  <CardBody className="space-y-3 text-sm text-[var(--text)]">
- <p>Version 0.1.0. Your role on this shop: <strong className="text-[var(--text)]">{role.toLowerCase()}</strong>.</p>
+ <p>Version 0.1.0. Your role on this shop: <strong className="text-[var(--text)]">{roleName}</strong>.</p>
  <p>
- Owners manage users, backups and restores. Owners and admins delete records and manage settings,
- stock reconciliation and imports. Staff record sales, bills, payments and stock receipts.
+ Permissions are managed per role. Each role can be given read, write or delete access to individual modules.
+ Admins configure roles and assign them to users.
  </p>
  <p>Every change is written to the audit log, and a user who is switched off is signed out at once.</p>
  </CardBody>

@@ -1,7 +1,8 @@
 "use server";
 import { revalidatePath } from"next/cache";
 import { redirect } from"next/navigation";
-import { requireCapability } from"@/lib/auth";
+import { requireAccess } from"@/lib/auth";
+import { ACCESS, MODULE } from"@/lib/modules";
 import { reconcileStock as reconcile } from"@/lib/procedures";
 import { field, issuesToErrors, stockReconcileSchema } from"@/lib/validation";
 
@@ -9,7 +10,7 @@ export type FormState = { status:"idle" |"error"; message?: string; errors?: Rec
 const idle: FormState = { status:"idle" };
 
 export async function reconcileStock(_prev: FormState = idle, formData: FormData): Promise<FormState> {
- const session = await requireCapability("manage");
+ const session = await requireAccess(MODULE.STOCK, ACCESS.WRITE);
  const parsed = stockReconcileSchema.safeParse({
  itemId: field(formData,"itemId"),
  batch: field(formData,"batch"),

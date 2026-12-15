@@ -2,7 +2,8 @@
 
 import { revalidatePath } from"next/cache";
 import { redirect } from"next/navigation";
-import { requireCapability, requireSession } from"@/lib/auth";
+import { requireAccess, requireSession } from"@/lib/auth";
+import { ACCESS, MODULE } from"@/lib/modules";
 import { deletePayment, openPaymentDocuments, saveRetainer, type PaymentAllocation, type PaymentDocRow } from"@/lib/procedures";
 import { field, issuesToErrors, paymentAllocationsSchema } from"@/lib/validation";
 import { z } from"zod";
@@ -70,7 +71,7 @@ export async function retainerAccountBalance(accountId: string): Promise<number>
 }
 
 export async function deleteRetainer(id: string) {
- const session = await requireCapability("delete");
+ const session = await requireAccess(MODULE.RETAINERS, ACCESS.DELETE);
  const result = await deletePayment(session.shopId,"customer", id);
  if (!result.ok) {
  redirect(`/retainers?error=${encodeURIComponent(result.code ==="credit_used" ?"This retainer has already been used, so it cannot be deleted." : result.code ==="not_found" ?"That transaction no longer exists." :"The transaction could not be deleted.")}`);

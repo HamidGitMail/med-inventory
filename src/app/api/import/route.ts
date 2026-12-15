@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { requireCapability, requireSession } from "@/lib/auth";
+import { requireAccess, requireSession } from "@/lib/auth";
+import { ACCESS, MODULE } from "@/lib/modules";
 import { recordsFromCsv } from "@/lib/csv";
 import { prisma } from "@/lib/db";
 import { parseExcelRecords } from "@/lib/excel";
@@ -10,7 +11,7 @@ const MAX_BYTES = 25 * 1024 * 1024;
 
 /** POST: start a background import job. Returns the job ID immediately. */
 export async function POST(request: Request) {
-  const session = await requireCapability("manage");
+  const session = await requireAccess(MODULE.DATA_TRANSFER, ACCESS.WRITE);
   const formData = await request.formData();
   const entity = String(formData.get("entity") ?? "");
   const file = formData.get("file");

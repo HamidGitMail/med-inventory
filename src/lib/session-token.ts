@@ -1,12 +1,11 @@
 import { SignJWT, jwtVerify } from"jose";
 
-import type { UserRole } from"@prisma/client";
-
 export type SessionPayload = {
  userId: string;
  shopId: string;
- role: UserRole;
+ roleId: string;
  loginName: string;
+ isSuperAdmin: boolean;
 };
 
 export const SESSION_COOKIE ="hb_session";
@@ -39,15 +38,16 @@ export async function verifySessionToken(
  typeof payload.userId !=="string" ||
  typeof payload.shopId !=="string" ||
  typeof payload.loginName !=="string" ||
- typeof payload.role !=="string"
+ typeof payload.roleId !=="string"
  ) {
  return null;
  }
  return {
  userId: payload.userId,
  shopId: payload.shopId,
- role: payload.role as UserRole,
+ roleId: payload.roleId,
  loginName: payload.loginName,
+ isSuperAdmin: payload.isSuperAdmin === true,
  };
  } catch {
  return null;

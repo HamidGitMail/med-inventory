@@ -3,7 +3,8 @@
 import { revalidatePath } from"next/cache";
 import { redirect } from"next/navigation";
 
-import { requireCapability, requireSession } from"@/lib/auth";
+import { requireAccess, requireSession } from"@/lib/auth";
+import { ACCESS, MODULE } from"@/lib/modules";
 import {
  deletePayment as deletePaymentProcedure,
  openPaymentDocuments,
@@ -160,7 +161,7 @@ export async function paymentOpenDocuments(
 }
 
 export async function deletePayment(kind: PaymentKind, id: string) {
- const session = await requireCapability("delete");
+ const session = await requireAccess(MODULE.PAYMENTS, ACCESS.DELETE);
  const result = await deletePaymentProcedure(session.shopId, kind, id);
 
  if (!result.ok) {

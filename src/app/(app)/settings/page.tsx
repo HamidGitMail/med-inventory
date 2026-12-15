@@ -8,9 +8,10 @@ import { StatefulForm } from"@/components/ui/stateful-form";
 import { ConfirmSubmit } from"@/components/ui/confirm-submit";
 import { Flash } from"@/components/ui/flash";
 import { Field, Input, Select, Textarea } from"@/components/ui/form-controls";
-import { requireCapability } from"@/lib/auth";
-import { can } from"@/lib/permissions";
-import { getSettings, getShopLogo, listAuditLog, listGlobalSettings, listUsers } from"@/lib/procedures";
+import { requireAccess } from"@/lib/auth";
+import { ACCESS, MODULE, hasAccess } from"@/lib/modules";
+import { getModuleAccess } from"@/lib/modules";
+import { getSettings, getShopLogo, listAuditLog, listGlobalSettings, listRoles, listUsers } from"@/lib/procedures";
 
 import { changeIdRecord, deleteUser, saveGlobalSettings, saveSettings, saveUser } from"./actions";
 import { AboutPanel, AuditPanel, BackupPanel, ShopLogoForm } from"./panels";
@@ -32,17 +33,19 @@ export default async function SettingsPage({
 }: {
  searchParams: Promise<{ tab?: string; flash?: string; error?: string }>;
 }) {
- const session = await requireCapability("manage");
+ const session = await requireAccess(MODULE.SETTINGS, ACCESS.READ);
  const { tab ="shop", flash, error } = await searchParams;
- const isOwner = can(session.role,"owner");
- const tabs = ["shop","global","change-id","backup","audit","about", ...(isOwner ? ["users"] : [])];
+ const moduleAccess = session.isSuperAdmin ? new Map<string, number>() : await getModuleAccess(session.roleId);
+ const canManageUsers = session.isSuperAdmin || hasAccess(moduleAccess, MODULE.USERS, ACCESS.WRITE);
+ const tabs = ["shop","global","change-id","backup","audit","about", ...(canManageUsers ? ["users"] : [])];
  const activeTab = tabs.includes(tab) ? tab :"shop";
- const [settings, users, globalRows, logo, auditRows] = await Promise.all([
+ const [settings, users, globalRows, logo, auditRows, roles] = await Promise.all([
  getSettings(session.shopId),
  activeTab ==="users" ? listUsers(session.shopId) : Promise.resolve([]),
  listGlobalSettings(session.shopId),
  activeTab ==="shop" ? getShopLogo(session.shopId) : Promise.resolve(null),
  activeTab ==="audit" ? listAuditLog(session.shopId) : Promise.resolve([]),
+ listRoles(session.shopId),
  ]);
  const hasLogo = Boolean(logo);
  const gs = new Map(globalRows.map((r) => [r.param_name, r.param_value ??""]));
@@ -164,11 +167,11 @@ export default async function SettingsPage({
  </CardBody>
  </Card>
  ) : activeTab ==="backup" ? (
- <BackupPanel canRestore={isOwner} />
+ <BackupPanel canRestore={session.isSuperAdmin || hasAccess(moduleAccess, MODULE.SETTINGS, ACCESS.DELETE)} />
  ) : activeTab ==="audit" ? (
  <AuditPanel rows={auditRows} />
  ) : activeTab ==="about" ? (
- <AboutPanel role={session.role} />
+ <AboutPanel roleName={session.isSuperAdmin ? "Super Admin" : (roles.find((r) => r.id === session.roleId)?.name ?? "—")} />
  ) : (
  <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
  <Card className="overflow-hidden">
@@ -180,7 +183,7 @@ export default async function SettingsPage({
  {users.map((user) => (
  <tr key={user.id}>
  <td className="px-5 py-3"><p className="font-medium text-[var(--text)]">{user.display_name || user.login_name}</p><p className="text-xs text-[var(--text-muted)]">{user.login_name}</p></td>
- <td className="px-3 py-3"><Badge tone="slate">{user.role}</Badge></td>
+ <td className="px-3 py-3"><Badge tone="slate">{user.role_name}</Badge></td>
  <td className="px-3 py-3"><Badge tone={user.is_active ?"emerald" :"slate"}>{user.is_active ?"Active" :"Inactive"}</Badge></td>
  <td className="px-5 py-3"><div className="flex justify-end"><form action={deleteUser.bind(null, user.id)}><ConfirmSubmit message="Delete this user?" className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></ConfirmSubmit></form></div></td>
  </tr>
@@ -196,9 +199,8 @@ export default async function SettingsPage({
  <StatefulForm action={saveUser} className="space-y-4">
  <Field label="Login name" htmlFor="loginName"><Input id="loginName" name="loginName" required /></Field>
  <Field label="Display name" htmlFor="displayName"><Input id="displayName" name="displayName" /></Field>
- <Field label="Role" htmlFor="role"><Select id="role" name="role" defaultValue="STAFF"><option value="OWNER">Owner</option><option value="ADMIN">Admin</option><option value="STAFF">Staff</option></Select></Field>
+ <Field label="Role" htmlFor="roleId"><Select id="roleId" name="roleId">{roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select></Field>
  <Field label="Password" htmlFor="password"><Input id="password" name="password" type="password" required /></Field>
- <label className="flex items-center gap-2 text-sm text-[var(--text)]"><input type="checkbox" name="isActive" defaultChecked className="rounded border-[var(--border)]" /> Active</label>
  <Button type="submit">Add user</Button>
  </StatefulForm>
  </CardBody>

@@ -5,7 +5,8 @@ import { redirect } from"next/navigation";
 
 import { accountStatusValue } from"@/lib/accounts";
 import type { SimpleFormState } from"@/lib/form-state";
-import { requireCapability, requireSession } from"@/lib/auth";
+import { requireAccess, requireSession } from"@/lib/auth";
+import { ACCESS, MODULE } from"@/lib/modules";
 import {
  deleteAccount as deleteAccountProcedure,
  saveAccount as saveAccountProcedure,
@@ -138,7 +139,7 @@ export async function saveAccount(
 
 /** Legacy rule: an account with invoices or bills attached cannot be deleted. */
 export async function deleteAccount(id: string) {
- const session = await requireCapability("delete");
+ const session = await requireAccess(MODULE.ACCOUNTS, ACCESS.DELETE);
  const result = await deleteAccountProcedure(session.shopId, id);
 
  if (!result.ok) {

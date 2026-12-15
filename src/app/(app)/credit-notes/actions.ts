@@ -2,7 +2,8 @@
 
 import { revalidatePath } from"next/cache";
 import { redirect } from"next/navigation";
-import { requireCapability, requireSession } from"@/lib/auth";
+import { requireAccess, requireSession } from"@/lib/auth";
+import { ACCESS, MODULE } from"@/lib/modules";
 import {
  deleteCustomerCreditNote,
  ensureQuickAccount,
@@ -75,7 +76,7 @@ export async function saveCustomerCreditNoteAction(_prev: FormState = idle, form
 }
 
 export async function deleteCustomerCreditNoteAction(id: string) {
- const session = await requireCapability("delete");
+ const session = await requireAccess(MODULE.CREDIT_NOTES, ACCESS.DELETE);
  const result = await deleteCustomerCreditNote(session.shopId, id);
  revalidatePath("/credit-notes"); revalidatePath("/accounts"); revalidatePath("/reports");
  redirect(result.ok ?"/credit-notes?flash=Credit%20note%20deleted" :"/credit-notes?error=Credit%20note%20could%20not%20be%20deleted");

@@ -16,15 +16,6 @@ datasource db {
 // Tenancy & identity
 // ---------------------------------------------------------------------------
 
-enum UserRole {
-  OWNER
-  ADMIN
-  STAFF
-  SUPER_ADMIN
-}
-
-/// Legacy `Users` row carried BOTH login credentials and the shop profile.
-/// Split into Shop (tenant) + User (login).
 model Shop {
   id            String   @id @default(cuid())
   name          String
@@ -44,7 +35,8 @@ model Shop {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  users                  User[]
+  userShops              UserShop[]
+  roles                  Role[]
   settings               ShopSettings?
   groups                 Group[]
   groupDetails           GroupDetail[]
@@ -102,19 +94,66 @@ model AuditLog {
 
 model User {
   id           String   @id @default(cuid())
-  shopId       String
-  shop         Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  loginName    String   @unique // legacy LoginName
+  loginName    String   @unique
   passwordHash String
   displayName  String?
-  role         UserRole @default(STAFF)
+  isSuperAdmin Boolean  @default(false)
   isActive     Boolean  @default(true)
   failedLogins Int      @default(0)
   lockedUntil  DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  shops        UserShop[]
+}
+
+model UserShop {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shopId String
+  shop   Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  roleId String
+  role   Role   @relation(fields: [roleId], references: [id])
+
+  @@unique([userId, shopId])
   @@index([shopId])
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  shopId      String
+  shop        Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  moduleAccess RoleModuleAccess[]
+  userShops    UserShop[]
+
+  @@unique([shopId, name])
+}
+
+model Module {
+  id          String @id @default(cuid())
+  name        String @unique
+  displayName String
+  sortOrder   Int    @default(0)
+
+  moduleAccess RoleModuleAccess[]
+}
+
+model RoleModuleAccess {
+  id       String @id @default(cuid())
+  roleId   String
+  role     Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  moduleId String
+  module   Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  access   Int    @default(0)
+
+  @@unique([roleId, moduleId])
 }
 
 /// Legacy `Settings` â€” one row per shop/database.

@@ -3,7 +3,8 @@
 import { revalidatePath } from"next/cache";
 import { redirect } from"next/navigation";
 
-import { requireCapability, requireSession } from"@/lib/auth";
+import { requireAccess, requireSession } from"@/lib/auth";
+import { ACCESS, MODULE } from"@/lib/modules";
 import {
  deleteItem as deleteItemProcedure,
  deleteItemDefault as deleteItemDefaultProcedure,
@@ -91,7 +92,7 @@ export async function saveItem(
 }
 
 export async function deleteItem(id: string) {
- const session = await requireCapability("delete");
+ const session = await requireAccess(MODULE.ITEMS, ACCESS.DELETE);
  await deleteItemProcedure(session.shopId, id);
  revalidatePath("/items");
  revalidatePath("/dashboard");
@@ -149,7 +150,7 @@ export async function saveItemDefault(_prev: SimpleFormState, formData: FormData
 }
 
 export async function deleteItemDefault(itemId: string, id: string) {
- const session = await requireCapability("delete");
+ const session = await requireAccess(MODULE.ITEMS, ACCESS.DELETE);
  const result = await deleteItemDefaultProcedure(session.shopId, id);
  if (!result.ok) {
  redirect(`/items?defaults=${encodeURIComponent(itemId)}&error=${encodeURIComponent("The defaults could not be deleted.")}`);

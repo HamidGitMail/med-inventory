@@ -1,8 +1,8 @@
 import type { Alert } from"@/components/ui/notification-bell";
 import { AppShell } from"@/components/app-nav";
 import { CurrencyProvider } from"@/components/currency-context";
-import { requireSession } from"@/lib/auth";
-import { getShop, listGlobalSettings, listStockAlerts } from"@/lib/procedures";
+import { requireSession, getModuleAccess } from"@/lib/auth";
+import { getShop, getUserStatus, listGlobalSettings, listStockAlerts } from"@/lib/procedures";
 import { formatDate } from"@/lib/utils";
 
 // Auth and shop data are read per request, so this segment may block.
@@ -15,10 +15,15 @@ export default async function AppLayout({
 }) {
  const session = await requireSession();
 
- const [shop, globalRows] = await Promise.all([
+ const [shop, globalRows, status, accessMap] = await Promise.all([
  getShop(session.shopId),
  listGlobalSettings(session.shopId),
+ getUserStatus(session.shopId, session.userId),
+ session.isSuperAdmin ? Promise.resolve(new Map<string, number>()) : getModuleAccess(session.roleId),
  ]);
+
+ const roleName = session.isSuperAdmin ?"Super Admin" : (status?.role_name ??"—");
+ const moduleAccess = Object.fromEntries(accessMap);
 
  const gs = new Map(globalRows.map((r) => [r.param_name, r.param_value ??""]));
  const expiryDays = Number(gs.get("ExpiryAlertBefore") ?? 30);
@@ -49,7 +54,9 @@ export default async function AppLayout({
  <AppShell
  shopName={shop?.name ??"Your shop"}
  userName={session.loginName}
- role={session.role}
+ roleName={roleName}
+ moduleAccess={moduleAccess}
+ isSuperAdmin={session.isSuperAdmin}
  alerts={alerts}
  >
  {children}
