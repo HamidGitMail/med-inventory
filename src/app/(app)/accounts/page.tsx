@@ -1,4 +1,4 @@
-import Link from"next/link";
+﻿import Link from"next/link";
 import { FileText, ListChecks, Pencil, Plus, Search, Trash2, Users } from"lucide-react";
 
 import { Badge, domainTone } from"@/components/ui/badge";
@@ -11,6 +11,7 @@ import { Flash } from"@/components/ui/flash";
 import { Input } from"@/components/ui/form-controls";
 import { SplitWorkspace } from"@/components/ui/split-workspace";
 import { accountDisplayName } from"@/lib/accounts";
+import { AllowedItemsPicker } from"./allowed-items-picker";
 import { requireSession } from"@/lib/auth";
 import {
  accountCounts,
@@ -82,8 +83,6 @@ export default async function AccountsPage({
  items ? listItems(session.shopId,"") : Promise.resolve([]),
  items ? listAccountItems(session.shopId, items) : Promise.resolve([]),
  ]);
- const allowedSet = new Set(allowedItems.map((row) => row.item_name));
-
  const accounts = accountRows.map((row) => ({
  id: row.id,
  code: row.code,
@@ -168,9 +167,9 @@ export default async function AccountsPage({
  Accounts
  </h1>
  <p className="mt-1 text-sm text-[var(--text-muted)]">
- {customerCount} customer{customerCount === 1 ?"" :"s"} ·{""}
+ {customerCount} customer{customerCount === 1 ?"" :"s"} Â·{""}
  {distributorCount} distributor{distributorCount === 1 ?"" :"s"}
- {q ? ` · matching “${q}”` :""}
+ {q ? ` Â· matching â€œ${q}â€` :""}
  </p>
  </div>
  </div>
@@ -224,7 +223,7 @@ export default async function AccountsPage({
  <Input
  name="q"
  defaultValue={q}
- placeholder="Search code, name, group…"
+ placeholder="Search code, name, groupâ€¦"
  className="pl-9"
  />
  </form>
@@ -310,11 +309,11 @@ export default async function AccountsPage({
  {account.group ? (
  <Badge tone="slate">{account.group.name}</Badge>
  ) : (
- <span className="text-[var(--text-muted)]">—</span>
+ <span className="text-[var(--text-muted)]">â€”</span>
  )}
  </td>
  <td className="px-3 py-3 text-[var(--text)]">
- <div>{account.mobile ?? account.phone ?? account.email ??"—"}</div>
+ <div>{account.mobile ?? account.phone ?? account.email ??"â€”"}</div>
  {account.address ? (
  <div className="mt-0.5 max-w-[18rem] truncate text-xs text-[var(--text-muted)]">
  {account.address}
@@ -361,7 +360,7 @@ export default async function AccountsPage({
  </Link>
  <form action={deleteAccount.bind(null, account.id)}>
  <ConfirmSubmit
- message={`Delete “${accountDisplayName(account)}”? This also removes the address and contact details. It is blocked if the account has invoices, bills, receipts, credit notes, a held retainer/credit, or statement history.`}
+ message={`Delete â€œ${accountDisplayName(account)}â€? This also removes the address and contact details. It is blocked if the account has invoices, bills, receipts, credit notes, a held retainer/credit, or statement history.`}
  className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600"
  >
  <Trash2 size={15} />
@@ -378,58 +377,43 @@ export default async function AccountsPage({
  )}
  </Card>
 
- {itemsAccount ? (
- <Card>
- <CardHeader className="flex items-center justify-between gap-3">
- <CardTitle>
- Allowed items · {accountDisplayName({
- salutation: itemsAccount.salutation,
- firstName: itemsAccount.first_name,
- middleName: itemsAccount.middle_name,
- lastName: itemsAccount.last_name,
- parent: itemsAccount.parent,
- })}
- </CardTitle>
- <div className="flex items-center gap-3">
- {statementAccount ? <a href={`/api/print/statement?id=${statementAccount.id}`} target="_blank" className="text-xs font-medium text-[var(--color-teal)] hover:text-[var(--color-teal)]">Print / PDF</a> : null}
- <Link href="/accounts" className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)]">Close</Link>
- </div>
- </CardHeader>
- <CardBody className="space-y-4">
- <p className="text-xs text-[var(--text-muted)]">
- Tick the items this account is billed with. Leave all unticked to allow every item.
- </p>
- <StatefulForm action={saveAccountItems} className="space-y-4">
- <input type="hidden" name="accountId" value={itemsAccount.id} />
- <div className="max-h-96 divide-y divide-[var(--border)] overflow-y-auto rounded-lg border border-[var(--border)]">
- {allItems.length === 0 ? (
- <p className="p-3 text-sm text-[var(--text-muted)]">No items yet.</p>
- ) : (
- allItems.map((item) => (
- <label key={item.id} className="flex items-center gap-3 px-3 py-2 text-sm text-[var(--text)]">
- <input
- type="checkbox"
- name="items"
- value={item.name}
- defaultChecked={allowedSet.has(item.name)}
- className="size-4 rounded border-[var(--border)] text-[var(--color-teal)] focus:ring-[var(--color-teal)]"
- />
- {item.name}
- </label>
- ))
- )}
- </div>
- <button type="submit" className={buttonClasses("primary")}>Save allowed items</button>
- </StatefulForm>
- </CardBody>
- </Card>
- ) : null}
+       {itemsAccount ? (
+        <Card>
+          <CardHeader className="flex items-center justify-between gap-3">
+            <CardTitle>
+              Allowed items Â· {accountDisplayName({
+                salutation: itemsAccount.salutation,
+                firstName: itemsAccount.first_name,
+                middleName: itemsAccount.middle_name,
+                lastName: itemsAccount.last_name,
+                parent: itemsAccount.parent,
+              })}
+            </CardTitle>
+            <div className="flex items-center gap-3">
+              <Link href="/accounts" className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)]">Close</Link>
+            </div>
+          </CardHeader>
+          <CardBody className="space-y-4">
+            <p className="text-xs text-[var(--text-muted)]">
+              Tick the items this account is billed with. Leave all unticked to allow every item.
+            </p>
+            <StatefulForm action={saveAccountItems} className="space-y-4">
+              <input type="hidden" name="accountId" value={itemsAccount.id} />
+              <AllowedItemsPicker
+                items={allItems.map((item) => ({ id: item.id, name: item.name }))}
+                defaultSelected={allowedItems.map((row) => row.item_name)}
+              />
+              <button type="submit" className={buttonClasses("primary")}>Save allowed items</button>
+            </StatefulForm>
+          </CardBody>
+        </Card>
+      ) : null}
 
- {statementAccount && statementBalances ? (
+{statementAccount && statementBalances ? (
  <Card>
  <CardHeader className="flex items-center justify-between gap-3">
  <CardTitle>
- Statement · {accountDisplayName({
+ Statement Â· {accountDisplayName({
  salutation: statementAccount.salutation,
  firstName: statementAccount.first_name,
  middleName: statementAccount.middle_name,
@@ -495,7 +479,7 @@ export default async function AccountsPage({
  ) : (
  <span className="font-medium text-[var(--text)]">
  {statementBalances.is_customer ?"Receipt" :"Payment"}
- {row.reference ? ` · ${row.reference}` :""}
+ {row.reference ? ` Â· ${row.reference}` :""}
  </span>
  )}
  <div className="text-xs text-[var(--text-muted)]">
@@ -544,6 +528,8 @@ export default async function AccountsPage({
  </div>
  );
 }
+
+
 
 
 
