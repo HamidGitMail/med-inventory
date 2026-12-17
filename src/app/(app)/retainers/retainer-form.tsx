@@ -5,7 +5,7 @@ import { Save } from "lucide-react";
 import * as yup from "yup";
 
 import { Button } from "@/components/ui/button";
-import { Field, Input, Select } from "@/components/ui/form-controls";
+import { Field, Input, RequiredFieldsNote, Select } from "@/components/ui/form-controls";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { formatMoney } from "@/lib/utils";
 import { retainerAccountBalance, retainerOpenDocuments, saveRetainerAction, type FormState } from "./actions";
@@ -75,13 +75,14 @@ export function RetainerForm({ accounts, initialDocs }: { accounts: { id: string
 
   return (
     <AppForm form={form} className="space-y-4">
+      <RequiredFieldsNote />
       <input type="hidden" name="allocations" value={JSON.stringify(kind === "REFUND" ? [] : allocations)} />
-      <Field label="Transaction type" htmlFor="kind" error={fieldError(form, "kind")} hint="Required">
+      <Field label="Transaction type" htmlFor="kind" error={fieldError(form, "kind")} required>
         <Select {...bind(form, "kind")}>
           {Object.entries(KIND_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </Select>
       </Field>
-      <Field label="Customer" htmlFor="accountId" error={fieldError(form, "accountId")} hint="Required">
+      <Field label="Customer" htmlFor="accountId" error={fieldError(form, "accountId")} required>
         <Select {...bind(form, "accountId")} onChange={(e) => { form.handleChange(e); const value = e.currentTarget.value; if (!value) { setDocs([]); setApplied({}); setAvailable(0); } }}>
           <option value="">Choose a customer...</option>
           {accounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.code})</option>)}
@@ -95,7 +96,7 @@ export function RetainerForm({ accounts, initialDocs }: { accounts: { id: string
         <Field label={kind === "APPLY" ? "Amount to apply (from retainer)" : kind === "REFUND" ? "Amount to refund" : "Amount received as retainer"} htmlFor="amount" error={fieldError(form, "amount")} hint={kind === "APPLY" ? "Calculated from allocations below" : "Required, greater than 0"}>
           <Input {...bind(form, "amount")} type="number" step="0.01" min="0.01" readOnly={kind === "APPLY"} />
         </Field>
-        <Field label="Date" htmlFor="date" error={fieldError(form, "date")} hint="Required">
+        <Field label="Date" htmlFor="date" error={fieldError(form, "date")} required>
           <Input {...bind(form, "date")} type="date" />
         </Field>
       </div>

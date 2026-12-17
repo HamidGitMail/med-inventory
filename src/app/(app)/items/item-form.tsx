@@ -6,7 +6,7 @@ import { Save, X } from "lucide-react";
 import * as yup from "yup";
 
 import { Button, buttonClasses } from "@/components/ui/button";
-import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
+import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 
 import { saveItem, type FormState } from "./actions";
@@ -67,9 +67,10 @@ export function ItemForm({
 
   return (
     <AppForm form={form} className="space-y-4">
+      <RequiredFieldsNote />
       {item ? <input type="hidden" name="id" value={item.id} /> : null}
 
-      <Field label="Item name" htmlFor="name" error={fieldError(form, "name")} hint="Required">
+      <Field label="Item name" htmlFor="name" error={fieldError(form, "name")} required>
         <Input {...bind(form, "name")} placeholder="e.g. Paracetamol 500mg" maxLength={120} />
       </Field>
 

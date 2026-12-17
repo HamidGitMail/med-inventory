@@ -5,7 +5,7 @@ import { ArrowRight, LockKeyhole, User } from "lucide-react";
 import * as yup from "yup";
 
 import { Button } from "@/components/ui/button";
-import { Field, Input } from "@/components/ui/form-controls";
+import { Field, Input, RequiredFieldsNote } from "@/components/ui/form-controls";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { login, type LoginState } from "./actions";
 
@@ -34,14 +34,15 @@ export function LoginForm({ defaultLoginName = "" }: { defaultLoginName?: string
 
   return (
     <AppForm form={form} className="space-y-5">
-      <Field label="Login name" htmlFor="loginName" error={fieldError(form, "loginName")} hint="Required">
+      <RequiredFieldsNote />
+      <Field label="Login name" htmlFor="loginName" error={fieldError(form, "loginName")} required>
         <div className="relative">
           <User size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <Input {...bind(form, "loginName")} autoComplete="username" placeholder="admin" className="pl-10" />
         </div>
       </Field>
 
-      <Field label="Password" htmlFor="password" error={fieldError(form, "password")} hint="Required">
+      <Field label="Password" htmlFor="password" error={fieldError(form, "password")} required>
         <div className="relative">
           <LockKeyhole size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <Input {...bind(form, "password")} type="password" autoComplete="current-password" placeholder="Enter your password" className="pl-10" />
@@ -73,3 +74,4 @@ export function LoginForm({ defaultLoginName = "" }: { defaultLoginName?: string
     </AppForm>
   );
 }
+

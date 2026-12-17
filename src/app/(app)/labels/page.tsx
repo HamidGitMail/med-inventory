@@ -5,7 +5,7 @@ import { buttonClasses } from"@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
 import { ConfirmSubmit } from"@/components/ui/confirm-submit";
 import { Flash } from"@/components/ui/flash";
-import { Field, Input } from"@/components/ui/form-controls";
+import { LabelForm } from "./label-form";
 import { SplitWorkspace } from"@/components/ui/split-workspace";
 import { requireSession } from"@/lib/auth";
 import { listCustomLabels } from"@/lib/procedures";
@@ -34,15 +34,11 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
  <Card>
  <CardHeader className="flex-row items-center justify-between gap-3"><div><CardTitle>{editing ?"Edit label" :"New label"}</CardTitle><p className="mt-0.5 text-xs text-[var(--text-muted)]">Key is the internal label name; value is what to display.</p></div>{editing ? <Link href="/labels" className="text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)]"><span className="inline-flex items-center gap-1"><X size={14}/>Cancel</span></Link> : null}</CardHeader>
  <CardBody>
- <form action={saveLabelAction} className="space-y-4">
- {editing ? <input type="hidden" name="id" value={editing.id} /> : null}
- <Field label="Label key" htmlFor="key"><Input id="key" name="key" defaultValue={editing?.label_key ??""} required /></Field>
- <Field label="Label value" htmlFor="value"><Input id="value" name="value" defaultValue={editing?.label_value ??""} /></Field>
- <div className="flex items-center gap-2"><button type="submit" className={buttonClasses("primary")}>Save label</button><Link href="/labels" className={buttonClasses("secondary")}>Cancel</Link></div>
- </form>
+ <LabelForm key={editing?.id ?? "new"} item={editing} />
  </CardBody>
  </Card>
  </SplitWorkspace>
  </div>
  );
 }
+

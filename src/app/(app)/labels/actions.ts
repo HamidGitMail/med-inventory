@@ -7,7 +7,9 @@ import { ACCESS, MODULE } from"@/lib/modules";
 import { deleteCustomLabel, saveCustomLabel } from"@/lib/procedures";
 import { field } from"@/lib/validation";
 
-export async function saveLabelAction(formData: FormData) {
+export type FormState = { status: "idle" | "error"; message?: string; errors?: Record<string, string[]> };
+
+export async function saveLabelAction(_prev: FormState, formData: FormData): Promise<FormState> {
  const session = await requireSession();
  const id = field(formData,"id") || null;
  const key = field(formData,"key");

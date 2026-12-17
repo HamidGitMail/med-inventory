@@ -26,8 +26,10 @@ export function Select({
 
 export function Label({
   className,
+  children,
+  required,
   ...props
-}: React.LabelHTMLAttributes<HTMLLabelElement>) {
+}: React.LabelHTMLAttributes<HTMLLabelElement> & { required?: boolean }) {
   return (
     <label
       className={cn(
@@ -35,7 +37,18 @@ export function Label({
         className
       )}
       {...props}
-    />
+    >
+      {children}
+      {required ? <span className="ml-0.5 text-rose-600" aria-hidden="true">*</span> : null}
+    </label>
+  );
+}
+
+export function RequiredFieldsNote({ className }: { className?: string }) {
+  return (
+    <p className={cn("text-xs text-[var(--text-muted)]", className)}>
+      <span className="font-medium text-rose-600">*</span> are required
+    </p>
   );
 }
 
@@ -50,18 +63,20 @@ export function Field({
   htmlFor,
   error,
   hint,
+  required,
   children,
 }: {
   label: string;
   htmlFor: string;
   error?: string | string[];
   hint?: string;
+  required?: boolean;
   children: React.ReactNode;
 }) {
   const text = Array.isArray(error) ? error[0] : error;
   return (
     <div>
-      <Label htmlFor={htmlFor}>
+      <Label htmlFor={htmlFor} required={required}>
         {label}
       </Label>
       {children}

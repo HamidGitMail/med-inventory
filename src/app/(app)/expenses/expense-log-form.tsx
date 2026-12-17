@@ -4,7 +4,7 @@ import { Save } from "lucide-react";
 import * as yup from "yup";
 
 import { Button } from "@/components/ui/button";
-import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
+import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { saveExpenseLog, type FormState } from "./actions";
 
@@ -55,8 +55,9 @@ export function ExpenseLogForm({
 
   return (
     <AppForm form={form} className="space-y-4">
+      <RequiredFieldsNote />
       {item ? <input type="hidden" name="id" value={item.id} /> : null}
-      <Field label="Expense" htmlFor="code" error={fieldError(form, "code")} hint="Required">
+      <Field label="Expense" htmlFor="code" error={fieldError(form, "code")} required>
         <Select {...bind(form, "code")} onChange={onCodeChange}>
           <option value="">Select an expense...</option>
           {codes.map((c) => (
@@ -67,7 +68,7 @@ export function ExpenseLogForm({
         </Select>
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Date" htmlFor="date" error={fieldError(form, "date")} hint="Required">
+        <Field label="Date" htmlFor="date" error={fieldError(form, "date")} required>
           <Input {...bind(form, "date")} type="date" />
         </Field>
         <Field label="Method" htmlFor="method" error={fieldError(form, "method")}>
@@ -79,7 +80,7 @@ export function ExpenseLogForm({
           </Select>
         </Field>
       </div>
-      <Field label="Amount" htmlFor="amount" error={fieldError(form, "amount")} hint="Required, greater than 0">
+      <Field label="Amount" htmlFor="amount" error={fieldError(form, "amount")} required hint="Must be greater than 0">
         <Input {...bind(form, "amount")} type="number" step="0.01" min="0.01" />
       </Field>
       <Field label="Description" htmlFor="description" error={fieldError(form, "description")}>

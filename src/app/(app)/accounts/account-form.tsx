@@ -6,7 +6,7 @@ import { Save, X } from "lucide-react";
 import * as yup from "yup";
 
 import { Button, buttonClasses } from "@/components/ui/button";
-import { Field, Input, Label, Select, Textarea } from "@/components/ui/form-controls";
+import { Field, Input, Label, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { salutations, statusName, statusOptions } from "@/lib/accounts";
 import type { AccountType } from "@/lib/validation";
@@ -149,6 +149,7 @@ export function AccountForm({
 
   return (
     <AppForm form={form} className="space-y-6">
+      <RequiredFieldsNote />
       {account ? <input type="hidden" name="id" value={account.id} /> : null}
 
       <Section title="Type">
@@ -204,7 +205,7 @@ export function AccountForm({
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="First name" htmlFor="firstName" error={fieldError(form, "firstName")} hint="Required">
+          <Field label="First name" htmlFor="firstName" error={fieldError(form, "firstName")} required>
             <Input {...bind(form, "firstName")} autoComplete="off" maxLength={60} />
           </Field>
           <Field label="Middle name" htmlFor="middleName" error={fieldError(form, "middleName")}>
@@ -213,7 +214,7 @@ export function AccountForm({
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Last name" htmlFor="lastName" error={fieldError(form, "lastName")} hint="Required">
+          <Field label="Last name" htmlFor="lastName" error={fieldError(form, "lastName")} required>
             <Input {...bind(form, "lastName")} maxLength={60} />
           </Field>
           <Field label="Parent / firm" htmlFor="parent" error={fieldError(form, "parent")}>
@@ -230,7 +231,7 @@ export function AccountForm({
               ))}
             </Select>
           </Field>
-          <Field label="Status" htmlFor="status" error={fieldError(form, "status")} hint="Required">
+          <Field label="Status" htmlFor="status" error={fieldError(form, "status")} required>
             <Select {...bind(form, "status")}>
               {statusOptions.map((option) => (
                 <option key={option.value} value={option.value}>{option.label}</option>

@@ -4,7 +4,7 @@ import { Save } from "lucide-react";
 import * as yup from "yup";
 
 import { Button } from "@/components/ui/button";
-import { Field, Input, Textarea } from "@/components/ui/form-controls";
+import { Field, Input, RequiredFieldsNote, Textarea } from "@/components/ui/form-controls";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { saveExpenseCode, type FormState } from "./actions";
 
@@ -34,8 +34,9 @@ export function ExpenseCodeForm({ item }: { item: { id: string; expense: string;
 
   return (
     <AppForm form={form} className="space-y-4">
+      <RequiredFieldsNote />
       {item ? <input type="hidden" name="id" value={item.id} /> : null}
-      <Field label="Expense name" htmlFor="expense" error={fieldError(form, "expense")} hint="Required">
+      <Field label="Expense name" htmlFor="expense" error={fieldError(form, "expense")} required>
         <Input {...bind(form, "expense")} maxLength={120} />
       </Field>
       <Field label="Default rate" htmlFor="rate" error={fieldError(form, "rate")} hint="0 or more">

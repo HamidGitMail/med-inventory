@@ -4,7 +4,7 @@ import { Badge } from"@/components/ui/badge";
 import { Button, buttonClasses } from"@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
 import { Field, Input } from"@/components/ui/form-controls";
-import { StatefulForm } from"@/components/ui/stateful-form";
+import { RestoreBackupForm, ShopLogoFormClient } from "./settings-forms";
 import type { AuditRow } from"@/lib/procedures";
 import { formatDate } from"@/lib/utils";
 
@@ -40,15 +40,7 @@ export function BackupPanel({ canRestore }: { canRestore: boolean }) {
  </p>
  </CardHeader>
  <CardBody>
- <StatefulForm action={restoreBackup} className="space-y-4">
- <Field label="Backup file (.json)" htmlFor="backup">
- <Input id="backup" name="backup" type="file" accept="application/json,.json" required />
- </Field>
- <Field label="Type RESTORE to confirm" htmlFor="confirm">
- <Input id="confirm" name="confirm" autoComplete="off" required />
- </Field>
- <Button type="submit">Restore backup</Button>
- </StatefulForm>
+ <RestoreBackupForm />
  </CardBody>
  </Card>
  ) : null}
@@ -131,12 +123,7 @@ export function ShopLogoForm({ hasLogo }: { hasLogo: boolean }) {
  ) : (
  <p className="text-sm text-[var(--text-muted)]">No logo yet. It appears at the top of printed invoices and bills.</p>
  )}
- <StatefulForm action={uploadShopLogo} className="flex flex-wrap items-end gap-3">
- <Field label="PNG or JPEG, up to 1 MB" htmlFor="logo">
- <Input id="logo" name="logo" type="file" accept="image/png,image/jpeg" required />
- </Field>
- <Button type="submit">Save logo</Button>
- </StatefulForm>
+ <ShopLogoFormClient />
  </div>
  </div>
  );

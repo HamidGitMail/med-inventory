@@ -7,8 +7,8 @@ import type { SimpleFormState } from "@/lib/form-state";
 export type ServerFormState = SimpleFormState & { errors?: Record<string, string[] | undefined> };
 
 /**
- * Bridges Formik (client-side, upfront Yup validation) with a Next.js server action
- * dispatched via useActionState. Validates on change + blur so issues show before submit.
+ * Bridges Formik (client-side, Yup validation) with a Next.js server action
+ * dispatched via useActionState. Validates on change + blur; messages show on touch/submit.
  */
 export function useServerForm<T extends FormikValues>({
   initialValues,
@@ -96,12 +96,12 @@ export function AppForm<T extends FormikValues>({
   );
 }
 
-/** Returns the error to display for a field (shows upfront on mount/submit/touch). */
+/** Returns the error to display for a field (only after touch or submit). */
 export function fieldError<T extends FormikValues>(form: FormikProps<T>, name: keyof T & string): string | undefined {
   const touched = (form.touched as any)[name];
   const error = (form.errors as any)[name];
-  const show = form.validateOnMount || touched || form.submitCount > 0;
-  if (show && typeof error === "string" && error) return error;
+  const submitCount = form.submitCount ?? 0;
+  if ((touched || submitCount > 0) && typeof error === "string" && error) return error;
   return undefined;
 }
 

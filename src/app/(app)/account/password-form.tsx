@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import * as yup from "yup";
 
 import { Button } from "@/components/ui/button";
-import { Field, Input } from "@/components/ui/form-controls";
+import { Field, Input, RequiredFieldsNote } from "@/components/ui/form-controls";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { changeMyPassword } from "./actions";
 import type { SimpleFormState } from "@/lib/form-state";
@@ -32,10 +32,11 @@ export function PasswordForm() {
 
   return (
     <AppForm form={form} className="space-y-4">
-      <Field label="Current password" htmlFor="currentPassword" error={fieldError(form, "currentPassword")} hint="Required">
+      <RequiredFieldsNote />
+      <Field label="Current password" htmlFor="currentPassword" error={fieldError(form, "currentPassword")} required>
         <Input {...bind(form, "currentPassword")} type="password" autoComplete="current-password" />
       </Field>
-      <Field label="New password" htmlFor="newPassword" error={fieldError(form, "newPassword")} hint="Required, at least 8 characters">
+      <Field label="New password" htmlFor="newPassword" error={fieldError(form, "newPassword")} required hint="At least 8 characters">
         <Input {...bind(form, "newPassword")} type="password" autoComplete="new-password" />
       </Field>
       <Field label="Confirm new password" htmlFor="confirmPassword" error={fieldError(form, "confirmPassword")} hint="Must match new password">

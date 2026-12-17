@@ -5,7 +5,7 @@ import { Save } from "lucide-react";
 import * as yup from "yup";
 
 import { Button } from "@/components/ui/button";
-import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
+import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { formatMoney } from "@/lib/utils";
 import { paymentMethodLabel } from "@/lib/validation";
@@ -102,10 +102,11 @@ export function PaymentForm({
 
   return (
     <AppForm form={form} className="space-y-4">
+      <RequiredFieldsNote />
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="allocations" value={JSON.stringify(allocations)} />
 
-      <Field label={kind === "customer" ? "Customer" : "Distributor"} htmlFor="accountId" error={fieldError(form, "accountId")} hint="Required">
+      <Field label={kind === "customer" ? "Customer" : "Distributor"} htmlFor="accountId" error={fieldError(form, "accountId")} required>
         <Select
           {...bind(form, "accountId")}
           onChange={(e) => {
@@ -122,16 +123,16 @@ export function PaymentForm({
       </Field>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Amount" htmlFor="amount" error={fieldError(form, "amount")} hint="Required, greater than 0">
+        <Field label="Amount" htmlFor="amount" error={fieldError(form, "amount")} required hint="Must be greater than 0">
           <Input {...bind(form, "amount")} type="number" step="0.01" min="0.01" />
         </Field>
-        <Field label="Payment date" htmlFor="paymentDate" error={fieldError(form, "paymentDate")} hint="Required">
+        <Field label="Payment date" htmlFor="paymentDate" error={fieldError(form, "paymentDate")} required>
           <Input {...bind(form, "paymentDate")} type="date" />
         </Field>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Method" htmlFor="payMethod" error={fieldError(form, "payMethod")} hint="Required">
+        <Field label="Method" htmlFor="payMethod" error={fieldError(form, "payMethod")} required>
           <Select {...bind(form, "payMethod")}>
             {Object.entries(paymentMethodLabel).map(([value, label]) => (
               <option key={value} value={value}>{label}</option>

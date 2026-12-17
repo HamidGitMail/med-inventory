@@ -6,7 +6,7 @@ import { Save, X } from "lucide-react";
 import * as yup from "yup";
 
 import { Button, buttonClasses } from "@/components/ui/button";
-import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
+import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 
 import { saveGroup, type FormState } from "./actions";
@@ -50,13 +50,14 @@ export function GroupForm({ group }: { group: GroupDefaults }) {
 
   return (
     <AppForm form={form} className="space-y-4">
+      <RequiredFieldsNote />
       {group ? <input type="hidden" name="id" value={group.id} /> : null}
 
-      <Field label="Group name" htmlFor="name" error={fieldError(form, "name")} hint="Required">
+      <Field label="Group name" htmlFor="name" error={fieldError(form, "name")} required>
         <Input {...bind(form, "name")} placeholder="e.g. Antibiotics" maxLength={120} />
       </Field>
 
-      <Field label="Contains" htmlFor="domain" error={fieldError(form, "domain")} hint="Required">
+      <Field label="Contains" htmlFor="domain" error={fieldError(form, "domain")} required>
         <Select {...bind(form, "domain")}>
           <option value="ITEM">Items</option>
           <option value="CUSTOMER">Customers</option>

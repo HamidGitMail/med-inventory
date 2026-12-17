@@ -5,7 +5,7 @@ import { Badge, domainTone } from"@/components/ui/badge";
 import { buttonClasses } from"@/components/ui/button";
 import { ExportMenu } from"@/components/ui/export-menu";
 import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
-import { StatefulForm } from"@/components/ui/stateful-form";
+import { AllowedItemsForm } from "./allowed-items-form";
 import { ConfirmSubmit } from"@/components/ui/confirm-submit";
 import { Flash } from"@/components/ui/flash";
 import { Input } from"@/components/ui/form-controls";
@@ -397,14 +397,7 @@ export default async function AccountsPage({
             <p className="text-xs text-[var(--text-muted)]">
               Tick the items this account is billed with. Leave all unticked to allow every item.
             </p>
-            <StatefulForm action={saveAccountItems} className="space-y-4">
-              <input type="hidden" name="accountId" value={itemsAccount.id} />
-              <AllowedItemsPicker
-                items={allItems.map((item) => ({ id: item.id, name: item.name }))}
-                defaultSelected={allowedItems.map((row) => row.item_name)}
-              />
-              <button type="submit" className={buttonClasses("primary")}>Save allowed items</button>
-            </StatefulForm>
+            <AllowedItemsForm accountId={itemsAccount.id} items={allItems.map((item) => ({ id: item.id, name: item.name }))} defaultSelected={allowedItems.map((row) => row.item_name)} />
           </CardBody>
         </Card>
       ) : null}

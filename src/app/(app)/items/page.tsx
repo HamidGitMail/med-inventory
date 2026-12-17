@@ -5,7 +5,7 @@ import { Badge } from"@/components/ui/badge";
 import { buttonClasses } from"@/components/ui/button";
 import { ExportMenu } from"@/components/ui/export-menu";
 import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
-import { StatefulForm } from"@/components/ui/stateful-form";
+import { ItemDefaultForm } from "./item-default-form";
 import { ConfirmSubmit } from"@/components/ui/confirm-submit";
 import { Flash } from"@/components/ui/flash";
 import { Field, Input } from"@/components/ui/form-controls";
@@ -251,36 +251,7 @@ export default async function ItemsPage({
  </div>
  )}
 
- <StatefulForm action={saveItemDefault} className="grid gap-3 sm:grid-cols-2">
- <input type="hidden" name="itemId" value={defaultsItem.id} />
- <Field label="Batch" htmlFor="batch">
- <Input id="batch" name="batch" placeholder="Blank = all batches" />
- </Field>
- <Field label="Default rate" htmlFor="defaultRate">
- <Input id="defaultRate" name="defaultRate" type="number" step="0.01" min="0" />
- </Field>
- <Field label="Default MRP" htmlFor="defaultMrp">
- <Input id="defaultMrp" name="defaultMrp" type="number" step="0.01" min="0" />
- </Field>
- <Field label="Bill discount %" htmlFor="billDiscount">
- <Input id="billDiscount" name="billDiscount" type="number" step="0.01" min="0" />
- </Field>
- <Field label="Bill GST %" htmlFor="billVat">
- <Input id="billVat" name="billVat" type="number" step="0.01" min="0" />
- </Field>
- <Field label="Invoice discount %" htmlFor="invoiceDiscount">
- <Input id="invoiceDiscount" name="invoiceDiscount" type="number" step="0.01" min="0" />
- </Field>
- <Field label="Invoice markup % (applied as GST)" htmlFor="invoiceMarkup">
- <Input id="invoiceMarkup" name="invoiceMarkup" type="number" step="0.01" min="0" />
- </Field>
- <div className="sm:col-span-2 flex items-center justify-between gap-3">
- <p className="text-xs text-[var(--text-muted)]">
- Saving the same batch again updates it. Empty values fall back to the global settings.
- </p>
- <button type="submit" className={buttonClasses("primary")}>Save defaults</button>
- </div>
- </StatefulForm>
+ <ItemDefaultForm itemId={defaultsItem.id} />
  </CardBody>
  </Card>
  ) : null}

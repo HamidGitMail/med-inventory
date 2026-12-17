@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import * as yup from "yup";
 
 import { Button } from "@/components/ui/button";
-import { Field, Input } from "@/components/ui/form-controls";
+import { Field, Input, RequiredFieldsNote } from "@/components/ui/form-controls";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import type { SimpleFormState } from "@/lib/form-state";
 import { createShop, createSuperAdmin } from "./actions";
@@ -31,7 +31,8 @@ export function CreateShopForm() {
 
   return (
     <AppForm form={form} className="space-y-4">
-      <Field label="Shop name" htmlFor="name" error={fieldError(form, "name")} hint="Required">
+      <RequiredFieldsNote />
+      <Field label="Shop name" htmlFor="name" error={fieldError(form, "name")} required>
         <Input {...bind(form, "name")} maxLength={120} />
       </Field>
       <Field label="City" htmlFor="city" error={fieldError(form, "city")}>
@@ -41,13 +42,13 @@ export function CreateShopForm() {
         <Input {...bind(form, "phone")} maxLength={30} />
       </Field>
       <p className="pt-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Owner login</p>
-      <Field label="Login name" htmlFor="ownerLoginName" error={fieldError(form, "ownerLoginName")} hint="Required">
+      <Field label="Login name" htmlFor="ownerLoginName" error={fieldError(form, "ownerLoginName")} required>
         <Input {...bind(form, "ownerLoginName")} maxLength={60} />
       </Field>
       <Field label="Display name" htmlFor="ownerDisplayName" error={fieldError(form, "ownerDisplayName")}>
         <Input {...bind(form, "ownerDisplayName")} maxLength={120} />
       </Field>
-      <Field label="Password" htmlFor="ownerPassword" error={fieldError(form, "ownerPassword")} hint="Required, at least 6 characters">
+      <Field label="Password" htmlFor="ownerPassword" error={fieldError(form, "ownerPassword")} required hint="At least 6 characters">
         <Input {...bind(form, "ownerPassword")} type="password" />
       </Field>
       {state.status === "error" && state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
@@ -75,13 +76,13 @@ export function CreateSuperAdminForm() {
 
   return (
     <AppForm form={form} className="space-y-4">
-      <Field label="Login name" htmlFor="loginName" error={fieldError(form, "loginName")} hint="Required">
+      <Field label="Login name" htmlFor="loginName" error={fieldError(form, "loginName")} required>
         <Input {...bind(form, "loginName")} maxLength={60} />
       </Field>
       <Field label="Display name" htmlFor="displayName" error={fieldError(form, "displayName")}>
         <Input {...bind(form, "displayName")} maxLength={120} />
       </Field>
-      <Field label="Password" htmlFor="password" error={fieldError(form, "password")} hint="Required, at least 6 characters">
+      <Field label="Password" htmlFor="password" error={fieldError(form, "password")} required hint="At least 6 characters">
         <Input {...bind(form, "password")} type="password" />
       </Field>
       {state.status === "error" && state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}

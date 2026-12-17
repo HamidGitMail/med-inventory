@@ -1,4 +1,4 @@
-import { Trash2, Plus } from"lucide-react";
+﻿import { Trash2, Plus } from"lucide-react";
 
 import { Badge } from"@/components/ui/badge";
 import { Button } from"@/components/ui/button";
@@ -6,7 +6,7 @@ import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
 import { ConfirmSubmit } from"@/components/ui/confirm-submit";
 import { Flash } from"@/components/ui/flash";
 import { Field, Input } from"@/components/ui/form-controls";
-import { StatefulForm } from"@/components/ui/stateful-form";
+import { RoleForm } from "./role-forms";
 import { requireSuperAdmin } from"@/lib/auth";
 import { getRoleAccess, listModules, listRoles } from"@/lib/procedures";
 
@@ -51,7 +51,7 @@ export default async function RolesPage({
  <div key={role.id} className="flex items-center justify-between px-5 py-3">
  <a href={`/roles?id=${role.id}`} className="min-w-0 flex-1 hover:underline">
  <p className="font-medium text-[var(--text)]">{role.name}</p>
- <p className="text-xs text-[var(--text-muted)]">{role.user_count} user{role.user_count === 1 ? "" : "s"}{role.description ? ` · ${role.description}` : ""}</p>
+ <p className="text-xs text-[var(--text-muted)]">{role.user_count} user{role.user_count === 1 ? "" : "s"}{role.description ? ` Â· ${role.description}` : ""}</p>
  </a>
  <div className="flex items-center gap-2">
  {role.is_system ? <Badge tone="slate">System</Badge> : (
@@ -69,11 +69,7 @@ export default async function RolesPage({
  <Card>
  <CardHeader><CardTitle className="flex items-center gap-2"><Plus size={16} /> New role</CardTitle></CardHeader>
  <CardBody>
- <StatefulForm action={saveRole} className="space-y-3">
- <Field label="Name" htmlFor="roleName"><Input id="roleName" name="name" required placeholder="e.g. Cashier" /></Field>
- <Field label="Description" htmlFor="roleDesc"><Input id="roleDesc" name="description" placeholder="Optional" /></Field>
- <Button type="submit">Create role</Button>
- </StatefulForm>
+ <RoleForm />
  </CardBody>
  </Card>
  </div>
@@ -132,4 +128,5 @@ export default async function RolesPage({
  </div>
  );
 }
+
 

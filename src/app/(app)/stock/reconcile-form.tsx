@@ -5,7 +5,7 @@ import { Save } from "lucide-react";
 import * as yup from "yup";
 
 import { Button } from "@/components/ui/button";
-import { Field, Input, Select } from "@/components/ui/form-controls";
+import { Field, Input, RequiredFieldsNote, Select } from "@/components/ui/form-controls";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { reconcileStock, type FormState } from "./actions";
 
@@ -35,7 +35,8 @@ export function ReconcileForm({ items }: { items: { id: string; name: string }[]
 
   return (
     <AppForm form={form} className="space-y-4">
-      <Field label="Item" htmlFor="itemId" error={fieldError(form, "itemId")} hint="Required">
+      <RequiredFieldsNote />
+      <Field label="Item" htmlFor="itemId" error={fieldError(form, "itemId")} required>
         <Select {...bind(form, "itemId")}>
           <option value="">Choose item...</option>
           {items.map((item) => (
@@ -47,7 +48,7 @@ export function ReconcileForm({ items }: { items: { id: string; name: string }[]
         <Input {...bind(form, "batch")} placeholder="Optional batch" className="uppercase" />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="New qty" htmlFor="newQty" error={fieldError(form, "newQty")} hint="Required, 0 or more">
+        <Field label="New qty" htmlFor="newQty" error={fieldError(form, "newQty")} required hint="0 or more">
           <Input {...bind(form, "newQty")} type="number" step="0.001" min="0" />
         </Field>
         <Field label="New units" htmlFor="newUnits" error={fieldError(form, "newUnits")}>
