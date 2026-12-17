@@ -1,163 +1,136 @@
-"use client";
+﻿"use client";
 
-import Link from"next/link";
-import { useActionState } from"react";
-import { submitFormAction } from"@/lib/form-action";
-import { Save, X } from"lucide-react";
+import Link from "next/link";
+import { useActionState } from "react";
+import { Save, X } from "lucide-react";
+import * as yup from "yup";
 
-import { Button, buttonClasses } from"@/components/ui/button";
-import { Field, Input, Select, Textarea } from"@/components/ui/form-controls";
+import { Button, buttonClasses } from "@/components/ui/button";
+import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
+import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 
-import { saveItem, type FormState } from"./actions";
+import { saveItem, type FormState } from "./actions";
 
 type ItemDefaults = {
- id: string;
- name: string;
- pack: string | null;
- location: string | null;
- manufacturer: string | null;
- description: string | null;
- groupId: string | null;
- barcode?: string | null;
- reorderLevel?: number | null;
+  id: string;
+  name: string;
+  pack: string | null;
+  location: string | null;
+  manufacturer: string | null;
+  description: string | null;
+  groupId: string | null;
+  barcode?: string | null;
+  reorderLevel?: number | null;
 } | null;
 
+const schema = yup.object({
+  id: yup.string(),
+  name: yup.string().trim().required("Item name is required").max(120, "Name is too long"),
+  pack: yup.string().max(60, "Pack is too long"),
+  groupId: yup.string(),
+  manufacturer: yup.string().max(120, "Manufacturer is too long"),
+  location: yup.string().max(120, "Location is too long"),
+  barcode: yup.string().max(80, "Barcode is too long"),
+  reorderLevel: yup
+    .string()
+    .test("non-negative", "Reorder level cannot be negative", (v) => !v || Number(v) >= 0),
+  description: yup.string().max(1000, "Description is too long"),
+});
+
+type Values = yup.InferType<typeof schema>;
+
 export function ItemForm({
- item,
- groups,
+  item,
+  groups,
 }: {
- item: ItemDefaults;
- groups: { id: string; name: string }[];
+  item: ItemDefaults;
+  groups: { id: string; name: string }[];
 }) {
- const [state, formAction, pending] = useActionState<FormState, FormData>(
- saveItem,
- { status:"idle" }
- );
+  const [state, formAction] = useActionState<FormState, FormData>(saveItem, { status: "idle" });
 
- return (
- <form onSubmit={submitFormAction(formAction)} className="space-y-4">
- {item ? <input type="hidden" name="id" value={item.id} /> : null}
+  const form = useServerForm<Values>({
+    initialValues: {
+      id: item?.id ?? "",
+      name: item?.name ?? "",
+      pack: item?.pack ?? "",
+      groupId: item?.groupId ?? "",
+      manufacturer: item?.manufacturer ?? "",
+      location: item?.location ?? "",
+      barcode: item?.barcode ?? "",
+      reorderLevel: item?.reorderLevel != null ? String(item.reorderLevel) : "",
+      description: item?.description ?? "",
+    },
+    validationSchema: schema,
+    action: formAction,
+    state,
+  });
 
- <Field label="Item name" htmlFor="name" error={state.errors?.name}>
- <Input
- id="name"
- name="name"
- defaultValue={item?.name ??""}
- placeholder="e.g. Paracetamol 500mg"
- required
- />
- </Field>
+  return (
+    <AppForm form={form} className="space-y-4">
+      {item ? <input type="hidden" name="id" value={item.id} /> : null}
 
- <div className="grid gap-4 sm:grid-cols-2">
- <Field label="Pack" htmlFor="pack" error={state.errors?.pack}>
- <Input
- id="pack"
- name="pack"
- defaultValue={item?.pack ??""}
- placeholder="e.g. 1*10"
- />
- </Field>
+      <Field label="Item name" htmlFor="name" error={fieldError(form, "name")} hint="Required">
+        <Input {...bind(form, "name")} placeholder="e.g. Paracetamol 500mg" maxLength={120} />
+      </Field>
 
- <Field label="Group" htmlFor="groupId" error={state.errors?.groupId}>
- <Select
- id="groupId"
- name="groupId"
- defaultValue={item?.groupId ??""}
- >
- <option value="">Ungrouped</option>
- {groups.map((group) => (
- <option key={group.id} value={group.id}>
- {group.name}
- </option>
- ))}
- </Select>
- </Field>
- </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Pack" htmlFor="pack" error={fieldError(form, "pack")}>
+          <Input {...bind(form, "pack")} placeholder="e.g. 1*10" maxLength={60} />
+        </Field>
 
- <div className="grid gap-4 sm:grid-cols-2">
- <Field
- label="Manufacturer"
- htmlFor="manufacturer"
- error={state.errors?.manufacturer}
- >
- <Input
- id="manufacturer"
- name="manufacturer"
- defaultValue={item?.manufacturer ??""}
- placeholder="e.g. Cipla"
- />
- </Field>
+        <Field label="Group" htmlFor="groupId" error={fieldError(form, "groupId")}>
+          <Select {...bind(form, "groupId")}>
+            <option value="">Ungrouped</option>
+            {groups.map((group) => (
+              <option key={group.id} value={group.id}>
+                {group.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </div>
 
- <Field
- label="Location"
- htmlFor="location"
- error={state.errors?.location}
- >
- <Input
- id="location"
- name="location"
- defaultValue={item?.location ??""}
- placeholder="Rack / shelf"
- />
- </Field>
- </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Manufacturer" htmlFor="manufacturer" error={fieldError(form, "manufacturer")}>
+          <Input {...bind(form, "manufacturer")} placeholder="e.g. Cipla" maxLength={120} />
+        </Field>
 
- <div className="grid gap-4 sm:grid-cols-2">
- <Field label="Barcode" htmlFor="barcode" error={state.errors?.barcode}>
- <Input
- id="barcode"
- name="barcode"
- defaultValue={item?.barcode ??""}
- placeholder="Scan or type"
- />
- </Field>
- <Field label="Reorder level" htmlFor="reorderLevel" error={state.errors?.reorderLevel}>
- <Input
- id="reorderLevel"
- name="reorderLevel"
- type="number"
- min="0"
- step="0.001"
- defaultValue={item?.reorderLevel ??""}
- placeholder="Alert below this stock"
- />
- </Field>
- </div>
+        <Field label="Location" htmlFor="location" error={fieldError(form, "location")}>
+          <Input {...bind(form, "location")} placeholder="Rack / shelf" maxLength={120} />
+        </Field>
+      </div>
 
- <Field
- label="Description"
- htmlFor="description"
- error={state.errors?.description}
- >
- <Textarea
- id="description"
- name="description"
- defaultValue={item?.description ??""}
- placeholder="Optional notes about this item"
- />
- </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Barcode" htmlFor="barcode" error={fieldError(form, "barcode")}>
+          <Input {...bind(form, "barcode")} placeholder="Scan or type" maxLength={80} />
+        </Field>
+        <Field label="Reorder level" htmlFor="reorderLevel" error={fieldError(form, "reorderLevel")} hint="Alert below this stock (0 or more)">
+          <Input {...bind(form, "reorderLevel")} type="number" min="0" step="0.001" placeholder="e.g. 10" />
+        </Field>
+      </div>
 
- {state.message ? (
- <p
- role="alert"
- className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700"
- >
- {state.message}
- </p>
- ) : null}
+      <Field label="Description" htmlFor="description" error={fieldError(form, "description")}>
+        <Textarea {...bind(form, "description")} placeholder="Optional notes about this item" maxLength={1000} />
+      </Field>
 
- <div className="flex items-center gap-2 pt-1">
- <Button type="submit" disabled={pending}>
- <Save size={16} />
- {pending ?"Saving…" : item ?"Save changes" :"Add item"}
- </Button>
- {item ? (
- <Link href="/items" className={buttonClasses("outline")}>
- <X size={16} />
- Cancel
- </Link>
- ) : null}
- </div>
- </form>
- );
+      {state.message ? (
+        <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">
+          {state.message}
+        </p>
+      ) : null}
+
+      <div className="flex items-center gap-2 pt-1">
+        <Button type="submit" disabled={form.isSubmitting || !form.isValid}>
+          <Save size={16} />
+          {form.isSubmitting ? "Saving..." : item ? "Save changes" : "Add item"}
+        </Button>
+        {item ? (
+          <Link href="/items" className={buttonClasses("outline")}>
+            <X size={16} />
+            Cancel
+          </Link>
+        ) : null}
+      </div>
+    </AppForm>
+  );
 }

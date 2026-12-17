@@ -1,106 +1,138 @@
 ﻿"use client";
 
-import { useActionState, useEffect, useMemo, useState, useTransition } from"react";
-import { submitFormAction } from"@/lib/form-action";
-import { Save } from"lucide-react";
-import { Button } from"@/components/ui/button";
-import { Field, Input, Select } from"@/components/ui/form-controls";
-import { formatMoney } from"@/lib/utils";
-import { retainerAccountBalance, retainerOpenDocuments, saveRetainerAction, type FormState } from"./actions";
+import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
+import { Save } from "lucide-react";
+import * as yup from "yup";
+
+import { Button } from "@/components/ui/button";
+import { Field, Input, Select } from "@/components/ui/form-controls";
+import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
+import { formatMoney } from "@/lib/utils";
+import { retainerAccountBalance, retainerOpenDocuments, saveRetainerAction, type FormState } from "./actions";
 
 type Doc = { doc_id: string; doc_number: string; doc_date: string; doc_amount: number; balance: number };
 
-const KIND_LABEL: Record<string, string> = { RECEIVE:"Receive retainer (credit balance)", APPLY:"Apply retainer to invoices (debit balance)", REFUND:"Refund retainer to customer (debit balance)" };
+const KIND_LABEL: Record<string, string> = { RECEIVE: "Receive retainer (credit balance)", APPLY: "Apply retainer to invoices (debit balance)", REFUND: "Refund retainer to customer (debit balance)" };
+
+const schema = yup.object({
+  kind: yup.string().oneOf(["RECEIVE", "APPLY", "REFUND"]).required(),
+  accountId: yup.string().trim().required("Choose a customer"),
+  amount: yup.string().required("Amount is required").test("positive", "Amount must be greater than 0", (v) => Number(v) > 0),
+  date: yup.string().required("Date is required"),
+  receiptNo: yup.string().max(50, "Reference is too long"),
+  memo: yup.string().max(500, "Memo is too long"),
+  allocations: yup.string(),
+});
+
+type Values = yup.InferType<typeof schema>;
 
 export function RetainerForm({ accounts, initialDocs }: { accounts: { id: string; name: string; code: string }[]; initialDocs: Doc[] }) {
- const [state, formAction, pending] = useActionState<FormState, FormData>(saveRetainerAction, { status:"idle" });
- const [kind, setKind] = useState<"RECEIVE" |"APPLY" |"REFUND">("RECEIVE");
- const [accountId, setAccountId] = useState(accounts[0]?.id ??"");
- const [amount, setAmount] = useState("0");
- const [available, setAvailable] = useState<number>(0);
- const [docs, setDocs] = useState<Doc[]>(initialDocs);
- const [applied, setApplied] = useState<Record<string, string>>({});
- const [loadingDocs, startDocs] = useTransition();
+  const [state, formAction] = useActionState<FormState, FormData>(saveRetainerAction, { status: "idle" });
 
- useEffect(() => {
- if (!accountId) return;
- startDocs(async () => {
- const [rows, bal] = await Promise.all([retainerOpenDocuments(accountId), retainerAccountBalance(accountId)]);
- setDocs(rows.map((row) => ({ doc_id: row.doc_id, doc_number: row.doc_number, doc_date: new Date(row.doc_date).toISOString().slice(0, 10), doc_amount: Number(row.doc_amount), balance: Number(row.balance) })));
- setApplied({});
- setAvailable(Number(bal || 0));
- });
- }, [accountId]);
+  const form = useServerForm<Values>({
+    initialValues: {
+      kind: "RECEIVE",
+      accountId: accounts[0]?.id ?? "",
+      amount: "0",
+      date: new Date().toISOString().slice(0, 10),
+      receiptNo: "",
+      memo: "",
+      allocations: "[]",
+    },
+    validationSchema: schema,
+    action: formAction,
+    state,
+  });
 
- const allocations = useMemo(() => docs.map((doc) => ({ docId: doc.doc_id, amount: Number(applied[doc.doc_id] ?? 0) })).filter((l) => l.amount > 0), [docs, applied]);
- const allocated = allocations.reduce((s, l) => s + l.amount, 0);
- const showDocs = kind !=="REFUND";
- const canAllocate = kind ==="APPLY" || kind ==="RECEIVE";
- // APPLY is driven by the sum of allocations, so derive it instead of syncing state in an effect.
- const effectiveAmount = kind ==="APPLY" ? String(allocated || 0) : amount;
+  const [available, setAvailable] = useState<number>(0);
+  const [docs, setDocs] = useState<Doc[]>(initialDocs);
+  const [applied, setApplied] = useState<Record<string, string>>({});
+  const [loadingDocs, startDocs] = useTransition();
 
- return (
- <form onSubmit={submitFormAction(formAction)} className="space-y-4">
- <input type="hidden" name="allocations" value={JSON.stringify(kind ==="REFUND" ? [] : allocations)} />
- <Field label="Transaction type" htmlFor="kind">
- <Select id="kind" name="kind" value={kind} onChange={(e) => setKind(e.currentTarget.value as"RECEIVE" |"APPLY" |"REFUND")}>
- {Object.entries(KIND_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
- </Select>
- </Field>
- <Field label="Customer" htmlFor="accountId" error={state.errors?.accountId}>
- <Select id="accountId" name="accountId" value={accountId} onChange={(e) => { const value = e.currentTarget.value; setAccountId(value); if (!value) { setDocs([]); setApplied({}); setAvailable(0); } }} required>
- <option value="">Choose a customer...</option>
- {accounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.code})</option>)}
- </Select>
- </Field>
- <div className="rounded-[var(--radius-sm)] border border-[var(--color-teal)]/30 bg-[var(--color-teal)]/10 px-4 py-3 text-sm">
- <div className="flex items-center justify-between"><span className="font-medium text-[var(--text)]">Available retainer balance</span><span className="text-lg font-semibold tabular-nums text-[var(--color-teal)]">{formatMoney(available)}</span></div>
- <p className="mt-1 text-xs text-[var(--color-teal)]">Receive credits (+). Apply/Refund debits (-) and cannot exceed available balance.</p>
- </div>
- <div className="grid gap-4 sm:grid-cols-2">
- <Field label={kind ==="APPLY" ?"Amount to apply (from retainer)" : kind ==="REFUND" ?"Amount to refund" :"Amount received as retainer"} htmlFor="amount" error={state.errors?.amount}>
- <Input id="amount" name="amount" type="number" step="0.01" min="0.01" value={effectiveAmount} onChange={(e) => setAmount(e.currentTarget.value)} readOnly={kind ==="APPLY"} required />
- </Field>
- <Field label="Date" htmlFor="date">
- <Input id="date" name="date" type="date" defaultValue={new Date().toISOString().slice(0, 10)} required />
- </Field>
- </div>
- <div className="grid gap-4 sm:grid-cols-2">
- <Field label="Reference / receipt no." htmlFor="receiptNo"><Input id="receiptNo" name="receiptNo" placeholder="Optional" /></Field>
- <Field label="Memo" htmlFor="memo"><Input id="memo" name="memo" placeholder="Optional notes" /></Field>
- </div>
+  const accountId = form.values.accountId;
+  const kind = form.values.kind as "RECEIVE" | "APPLY" | "REFUND";
 
- {showDocs ? (
- <div className="rounded-[var(--radius-sm)] border border-[var(--border)]">
- <div className="border-b border-[var(--border)] px-3 py-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
- {loadingDocs ?"Loading open invoices..." : kind ==="APPLY" ?"Apply retainer to open invoices (required)" :"Optionally apply part of this receipt to open invoices"}
- </div>
- {docs.length === 0 ? <p className="px-3 py-4 text-sm text-[var(--text-muted)]">No open invoices for this customer.</p> : (
- <div className="overflow-x-auto"><table className="w-full text-sm">
- <thead><tr className="border-b border-[var(--border)] text-left text-[11px] uppercase tracking-wider text-[var(--text-muted)]"><th className="px-3 py-2 font-semibold">Invoice</th><th className="px-3 py-2 text-right font-semibold">Balance</th><th className="px-3 py-2 text-right font-semibold">Apply</th></tr></thead>
- <tbody className="divide-y divide-[var(--border)]">{docs.map((doc) => (
- <tr key={doc.doc_id}>
- <td className="px-3 py-2"><div className="font-medium text-[var(--text)]">#{doc.doc_number}</div><div className="text-xs text-[var(--text-muted)]">{doc.doc_date}</div></td>
- <td className="px-3 py-2 text-right text-[var(--text)]">{formatMoney(doc.balance)}</td>
- <td className="px-3 py-2"><Input type="number" step="0.01" min="0" max={doc.balance} value={applied[doc.doc_id] ??""} onChange={(e) => setApplied((c) => ({ ...c, [doc.doc_id]: e.currentTarget.value }))} className="ml-auto w-28" aria-label={`Apply to ${doc.doc_number}`} disabled={!canAllocate} /></td>
- </tr>
- ))}</tbody>
- </table></div>
- )}
- </div>
- ) : <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Refund pays retainer back to the customer and reduces the available retainer balance. It does not apply to invoices.</p>}
+  useEffect(() => {
+    if (!accountId) return;
+    startDocs(async () => {
+      const [rows, bal] = await Promise.all([retainerOpenDocuments(accountId), retainerAccountBalance(accountId)]);
+      setDocs(rows.map((row) => ({ doc_id: row.doc_id, doc_number: row.doc_number, doc_date: new Date(row.doc_date).toISOString().slice(0, 10), doc_amount: Number(row.doc_amount), balance: Number(row.balance) })));
+      setApplied({});
+      setAvailable(Number(bal || 0));
+    });
+  }, [accountId]);
 
- <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm">
- <div className="flex justify-between"><span className="text-[var(--text-muted)]">Amount</span><span className="font-medium">{formatMoney(Number(effectiveAmount || 0))}</span></div>
- {showDocs ? <div className="flex justify-between"><span className="text-[var(--text-muted)]">Applied to invoices</span><span className="font-medium">{formatMoney(allocated)}</span></div> : null}
- <div className="flex justify-between"><span className="text-[var(--text-muted)]">Balance effect</span><span className={kind ==="RECEIVE" ?"font-semibold text-[var(--color-teal)]" :"font-semibold text-rose-700"}>
- {kind ==="RECEIVE" ? `+${formatMoney(Math.max(Number(effectiveAmount || 0) - allocated, 0))} credited` : `-${formatMoney(Number(effectiveAmount || 0))} debited`}
- </span></div>
- </div>
- {state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
- <Button type="submit" disabled={pending}><Save size={16} /> {pending ?"Saving..." :"Save retainer transaction"}</Button>
- </form>
- );
+  const allocations = useMemo(() => docs.map((doc) => ({ docId: doc.doc_id, amount: Number(applied[doc.doc_id] ?? 0) })).filter((l) => l.amount > 0), [docs, applied]);
+  const allocated = allocations.reduce((s, l) => s + l.amount, 0);
+  const showDocs = kind !== "REFUND";
+  const canAllocate = kind === "APPLY" || kind === "RECEIVE";
+  const effectiveAmount = kind === "APPLY" ? String(allocated || 0) : form.values.amount;
+
+  useEffect(() => {
+    if (kind === "APPLY") form.setFieldValue("amount", String(allocated || 0), true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind, allocated]);
+
+  return (
+    <AppForm form={form} className="space-y-4">
+      <input type="hidden" name="allocations" value={JSON.stringify(kind === "REFUND" ? [] : allocations)} />
+      <Field label="Transaction type" htmlFor="kind" error={fieldError(form, "kind")} hint="Required">
+        <Select {...bind(form, "kind")}>
+          {Object.entries(KIND_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </Select>
+      </Field>
+      <Field label="Customer" htmlFor="accountId" error={fieldError(form, "accountId")} hint="Required">
+        <Select {...bind(form, "accountId")} onChange={(e) => { form.handleChange(e); const value = e.currentTarget.value; if (!value) { setDocs([]); setApplied({}); setAvailable(0); } }}>
+          <option value="">Choose a customer...</option>
+          {accounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.code})</option>)}
+        </Select>
+      </Field>
+      <div className="rounded-[var(--radius-sm)] border border-[var(--color-teal)]/30 bg-[var(--color-teal)]/10 px-4 py-3 text-sm">
+        <div className="flex items-center justify-between"><span className="font-medium text-[var(--text)]">Available retainer balance</span><span className="text-lg font-semibold tabular-nums text-[var(--color-teal)]">{formatMoney(available)}</span></div>
+        <p className="mt-1 text-xs text-[var(--color-teal)]">Receive credits (+). Apply/Refund debits (-) and cannot exceed available balance.</p>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={kind === "APPLY" ? "Amount to apply (from retainer)" : kind === "REFUND" ? "Amount to refund" : "Amount received as retainer"} htmlFor="amount" error={fieldError(form, "amount")} hint={kind === "APPLY" ? "Calculated from allocations below" : "Required, greater than 0"}>
+          <Input {...bind(form, "amount")} type="number" step="0.01" min="0.01" readOnly={kind === "APPLY"} />
+        </Field>
+        <Field label="Date" htmlFor="date" error={fieldError(form, "date")} hint="Required">
+          <Input {...bind(form, "date")} type="date" />
+        </Field>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Reference / receipt no." htmlFor="receiptNo" error={fieldError(form, "receiptNo")}><Input {...bind(form, "receiptNo")} placeholder="Optional" maxLength={50} /></Field>
+        <Field label="Memo" htmlFor="memo" error={fieldError(form, "memo")}><Input {...bind(form, "memo")} placeholder="Optional notes" maxLength={500} /></Field>
+      </div>
+
+      {showDocs ? (
+        <div className="rounded-[var(--radius-sm)] border border-[var(--border)]">
+          <div className="border-b border-[var(--border)] px-3 py-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            {loadingDocs ? "Loading open invoices..." : kind === "APPLY" ? "Apply retainer to open invoices (required)" : "Optionally apply part of this receipt to open invoices"}
+          </div>
+          {docs.length === 0 ? <p className="px-3 py-4 text-sm text-[var(--text-muted)]">No open invoices for this customer.</p> : (
+            <div className="overflow-x-auto"><table className="w-full text-sm">
+              <thead><tr className="border-b border-[var(--border)] text-left text-[11px] uppercase tracking-wider text-[var(--text-muted)]"><th className="px-3 py-2 font-semibold">Invoice</th><th className="px-3 py-2 text-right font-semibold">Balance</th><th className="px-3 py-2 text-right font-semibold">Apply</th></tr></thead>
+              <tbody className="divide-y divide-[var(--border)]">{docs.map((doc) => (
+                <tr key={doc.doc_id}>
+                  <td className="px-3 py-2"><div className="font-medium text-[var(--text)]">#{doc.doc_number}</div><div className="text-xs text-[var(--text-muted)]">{doc.doc_date}</div></td>
+                  <td className="px-3 py-2 text-right text-[var(--text)]">{formatMoney(doc.balance)}</td>
+                  <td className="px-3 py-2"><Input type="number" step="0.01" min="0" max={doc.balance} value={applied[doc.doc_id] ?? ""} onChange={(e) => setApplied((c) => ({ ...c, [doc.doc_id]: e.currentTarget.value }))} className="ml-auto w-28" aria-label={`Apply to ${doc.doc_number}`} disabled={!canAllocate} /></td>
+                </tr>
+              ))}</tbody>
+            </table></div>
+          )}
+        </div>
+      ) : <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Refund pays retainer back to the customer and reduces the available retainer balance. It does not apply to invoices.</p>}
+
+      <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm">
+        <div className="flex justify-between"><span className="text-[var(--text-muted)]">Amount</span><span className="font-medium">{formatMoney(Number(effectiveAmount || 0))}</span></div>
+        {showDocs ? <div className="flex justify-between"><span className="text-[var(--text-muted)]">Applied to invoices</span><span className="font-medium">{formatMoney(allocated)}</span></div> : null}
+        <div className="flex justify-between"><span className="text-[var(--text-muted)]">Balance effect</span><span className={kind === "RECEIVE" ? "font-semibold text-[var(--color-teal)]" : "font-semibold text-rose-700"}>
+          {kind === "RECEIVE" ? `+${formatMoney(Math.max(Number(effectiveAmount || 0) - allocated, 0))} credited` : `-${formatMoney(Number(effectiveAmount || 0))} debited`}
+        </span></div>
+      </div>
+      {state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
+      <Button type="submit" disabled={form.isSubmitting || !form.isValid}><Save size={16} /> {form.isSubmitting ? "Saving..." : "Save retainer transaction"}</Button>
+    </AppForm>
+  );
 }
-
-

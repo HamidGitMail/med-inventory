@@ -1,368 +1,358 @@
 "use client";
 
-import Link from"next/link";
-import { useActionState, useState } from"react";
-import { submitFormAction } from"@/lib/form-action";
-import { Save, X } from"lucide-react";
+import Link from "next/link";
+import { useActionState } from "react";
+import { Save, X } from "lucide-react";
+import * as yup from "yup";
 
-import { Button, buttonClasses } from"@/components/ui/button";
-import { Field, Input, Label, Select, Textarea } from"@/components/ui/form-controls";
-import { salutations, statusName, statusOptions } from"@/lib/accounts";
-import type { AccountType } from"@/lib/validation";
+import { Button, buttonClasses } from "@/components/ui/button";
+import { Field, Input, Label, Select, Textarea } from "@/components/ui/form-controls";
+import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
+import { salutations, statusName, statusOptions } from "@/lib/accounts";
+import type { AccountType } from "@/lib/validation";
 
-import { saveAccount, type FormState } from"./actions";
+import { saveAccount, type FormState } from "./actions";
 
 export type AccountDefaults = {
- id: string;
- type: AccountType;
- code: string;
- salutation: string | null;
- firstName: string | null;
- middleName: string | null;
- lastName: string | null;
- parent: string | null;
- home?: string;
- workContact?: string;
- fax?: string;
- skype?: string;
- facebook?: string;
- groupId: string | null;
- status: number;
- website: string | null;
- memo: string | null;
- openingBalance: number;
- openingDate?: string | null;
- creditDays?: number;
- licenseNumber?: string | null;
- gstTinNumber?: string | null;
- cstNumber?: string | null;
- phone: string | null;
- mobile: string | null;
- email: string | null;
- address1: string | null;
- city: string | null;
- state: string | null;
- zip: string | null;
+  id: string;
+  type: AccountType;
+  code: string;
+  salutation: string | null;
+  firstName: string | null;
+  middleName: string | null;
+  lastName: string | null;
+  parent: string | null;
+  home?: string;
+  workContact?: string;
+  fax?: string;
+  skype?: string;
+  facebook?: string;
+  groupId: string | null;
+  status: number;
+  website: string | null;
+  memo: string | null;
+  openingBalance: number;
+  openingDate?: string | null;
+  creditDays?: number;
+  licenseNumber?: string | null;
+  gstTinNumber?: string | null;
+  cstNumber?: string | null;
+  phone: string | null;
+  mobile: string | null;
+  email: string | null;
+  address1: string | null;
+  city: string | null;
+  state: string | null;
+  zip: string | null;
 };
 
 type GroupOption = { id: string; name: string; domain: string };
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
- return (
- <fieldset className="space-y-4">
- <legend className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
- {title}
- </legend>
- {children}
- </fieldset>
- );
+  return (
+    <fieldset className="space-y-4">
+      <legend className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+        {title}
+      </legend>
+      {children}
+    </fieldset>
+  );
 }
 
+const schema = yup.object({
+  id: yup.string(),
+  type: yup.string().oneOf(["CUSTOMER", "DISTRIBUTOR"]).required(),
+  firstName: yup.string().trim().required("First name is required").max(60, "First name is too long"),
+  middleName: yup.string().max(60, "Middle name is too long"),
+  lastName: yup.string().trim().required("Last name is required").max(60, "Last name is too long"),
+  salutation: yup.string(),
+  parent: yup.string().max(120, "Parent / firm name is too long"),
+  groupId: yup.string(),
+  status: yup.string().required("Status is required"),
+  phone: yup.string().max(30, "Phone number is too long"),
+  mobile: yup.string().max(30, "Mobile number is too long"),
+  home: yup.string().max(30, "Home phone is too long"),
+  workContact: yup.string().max(30, "Work phone is too long"),
+  fax: yup.string().max(30, "Fax is too long"),
+  skype: yup.string().max(120, "Skype is too long"),
+  facebook: yup.string().max(200, "Facebook is too long"),
+  email: yup.string().email("Enter a valid email address").max(120, "Email is too long"),
+  website: yup.string().max(200, "Website is too long"),
+  address1: yup.string().max(200, "Address is too long"),
+  city: yup.string().max(80, "City is too long"),
+  state: yup.string().max(80, "State is too long"),
+  zip: yup.string().max(20, "PIN / ZIP is too long"),
+  openingBalance: yup.string().test("non-negative", "Opening balance cannot be negative", (v) => !v || Number(v) >= 0),
+  openingDate: yup.string(),
+  creditDays: yup.string().test("non-negative", "Credit days cannot be negative", (v) => !v || (Number(v) >= 0 && Number.isInteger(Number(v)))),
+  gstTinNumber: yup.string().max(30, "GSTIN is too long"),
+  cstNumber: yup.string().max(30, "CST number is too long"),
+  licenseNumber: yup.string().max(60, "Licence number is too long"),
+  memo: yup.string().max(2000, "Memo is too long"),
+  code: yup.string(),
+});
+
+type Values = yup.InferType<typeof schema>;
+
 export function AccountForm({
- account,
- groups,
- nextCodes,
+  account,
+  groups,
+  nextCodes,
 }: {
- account: AccountDefaults | null;
- groups: GroupOption[];
- nextCodes: { customer: string; distributor: string };
+  account: AccountDefaults | null;
+  groups: GroupOption[];
+  nextCodes: { customer: string; distributor: string };
 }) {
- const [state, formAction, pending] = useActionState<FormState, FormData>(
- saveAccount,
- { status:"idle" }
- );
+  const [state, formAction] = useActionState<FormState, FormData>(saveAccount, { status: "idle" });
 
- const [type, setType] = useState<AccountType>(account?.type ??"CUSTOMER");
- const [groupId, setGroupId] = useState(account?.groupId ??"");
+  const form = useServerForm<Values>({
+    initialValues: {
+      id: account?.id ?? "",
+      type: account?.type ?? "CUSTOMER",
+      code: account?.code ?? "",
+      salutation: account?.salutation ?? "",
+      firstName: account?.firstName ?? "",
+      middleName: account?.middleName ?? "",
+      lastName: account?.lastName ?? "",
+      parent: account?.parent ?? "",
+      groupId: account?.groupId ?? "",
+      status: statusName(account?.status ?? 1),
+      phone: account?.phone ?? "",
+      mobile: account?.mobile ?? "",
+      home: account?.home ?? "",
+      workContact: account?.workContact ?? "",
+      fax: account?.fax ?? "",
+      skype: account?.skype ?? "",
+      facebook: account?.facebook ?? "",
+      email: account?.email ?? "",
+      website: account?.website ?? "",
+      address1: account?.address1 ?? "",
+      city: account?.city ?? "",
+      state: account?.state ?? "",
+      zip: account?.zip ?? "",
+      openingBalance: String(account?.openingBalance ?? 0),
+      openingDate: account?.openingDate ?? "",
+      creditDays: String(account?.creditDays ?? 0),
+      gstTinNumber: account?.gstTinNumber ?? "",
+      cstNumber: account?.cstNumber ?? "",
+      licenseNumber: account?.licenseNumber ?? "",
+      memo: account?.memo ?? "",
+    },
+    validationSchema: schema,
+    action: formAction,
+    state,
+  });
 
- const groupOptions = groups.filter((group) => group.domain === type);
- const defaultGroup = type ==="CUSTOMER" ?"ALL CUSTOMERS" :"ALL DISTRIBUTORS";
+  const type = (form.values.type as AccountType) || "CUSTOMER";
+  const groupOptions = groups.filter((group) => group.domain === type);
+  const defaultGroup = type === "CUSTOMER" ? "ALL CUSTOMERS" : "ALL DISTRIBUTORS";
 
- return (
- <form onSubmit={submitFormAction(formAction)} className="space-y-6">
- {account ? <input type="hidden" name="id" value={account.id} /> : null}
+  return (
+    <AppForm form={form} className="space-y-6">
+      {account ? <input type="hidden" name="id" value={account.id} /> : null}
 
- <Section title="Type">
- <div className="grid grid-cols-2 gap-2">
- {(["CUSTOMER","DISTRIBUTOR"] as const).map((option) => (
- <label
- key={option}
- className={`flex cursor-pointer items-center justify-center rounded-lg border px-3 py-2 text-sm font-medium transition ${
- type === option
- ?"border-[var(--color-teal)] bg-[var(--color-teal)]/10 text-[var(--color-teal)]"
- :"border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--row-hover)]"
- }`}
- >
- <input
- type="radio"
- name="type"
- value={option}
- checked={type === option}
- onChange={() => {
- setType(option);
- setGroupId("");
- }}
- className="sr-only"
- />
- {option ==="CUSTOMER" ?"Customer" :"Distributor"}
- </label>
- ))}
- </div>
- </Section>
+      <Section title="Type">
+        <div className="grid grid-cols-2 gap-2">
+          {(["CUSTOMER", "DISTRIBUTOR"] as const).map((option) => (
+            <label
+              key={option}
+              className={`flex cursor-pointer items-center justify-center rounded-lg border px-3 py-2 text-sm font-medium transition ${
+                type === option
+                  ? "border-[var(--color-teal)] bg-[var(--color-teal)]/10 text-[var(--color-teal)]"
+                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--row-hover)]"
+              }`}
+            >
+              <input
+                type="radio"
+                name="type"
+                value={option}
+                checked={type === option}
+                onChange={() => {
+                  form.setFieldValue("type", option);
+                  form.setFieldValue("groupId", "");
+                }}
+                onBlur={form.handleBlur}
+                className="sr-only"
+              />
+              {option === "CUSTOMER" ? "Customer" : "Distributor"}
+            </label>
+          ))}
+        </div>
+      </Section>
 
- <Section title="Identity">
- <div className="grid gap-4 sm:grid-cols-2">
- <Field label="Code" htmlFor="code" error={state.errors?.code}>
- {account ? (
- <Input
- id="code"
- name="code"
- defaultValue={account.code}
- className="uppercase"
- />
- ) : (
- <p id="code" className="flex h-10 items-center rounded-lg border border-dashed border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-medium text-[var(--text)]">
- {type ==="CUSTOMER" ? nextCodes.customer : nextCodes.distributor}
- <span className="ml-2 text-xs font-normal text-[var(--text-muted)]">Auto-generated</span>
- </p>
- )}
- </Field>
+      <Section title="Identity">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Code" htmlFor="code" error={fieldError(form, "code")} hint={account ? "Required" : "Auto-generated"}>
+            {account ? (
+              <Input {...bind(form, "code")} className="uppercase" />
+            ) : (
+              <p id="code" className="flex h-10 items-center rounded-lg border border-dashed border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-medium text-[var(--text)]">
+                {type === "CUSTOMER" ? nextCodes.customer : nextCodes.distributor}
+                <span className="ml-2 text-xs font-normal text-[var(--text-muted)]">Auto-generated</span>
+              </p>
+            )}
+          </Field>
 
- <Field label="Salutation" htmlFor="salutation" error={state.errors?.salutation}>
- <Select
- id="salutation"
- name="salutation"
- defaultValue={account?.salutation ??""}
- >
- <option value="">—</option>
- {salutations.map((option) => (
- <option key={option} value={option}>
- {option}
- </option>
- ))}
- </Select>
- </Field>
- </div>
+          <Field label="Salutation" htmlFor="salutation" error={fieldError(form, "salutation")}>
+            <Select {...bind(form, "salutation")}>
+              <option value="">—</option>
+              {salutations.map((option) => (
+                <option key={option} value={option}>{option}</option>
+              ))}
+            </Select>
+          </Field>
+        </div>
 
- <div className="grid gap-4 sm:grid-cols-2">
- <Field label="First name" htmlFor="firstName" error={state.errors?.firstName}>
- <Input
- id="firstName"
- name="firstName"
- defaultValue={account?.firstName ??""}
- autoComplete="off"
- required
- />
- </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="First name" htmlFor="firstName" error={fieldError(form, "firstName")} hint="Required">
+            <Input {...bind(form, "firstName")} autoComplete="off" maxLength={60} />
+          </Field>
+          <Field label="Middle name" htmlFor="middleName" error={fieldError(form, "middleName")}>
+            <Input {...bind(form, "middleName")} maxLength={60} />
+          </Field>
+        </div>
 
- <Field label="Middle name" htmlFor="middleName" error={state.errors?.middleName}>
- <Input
- id="middleName"
- name="middleName"
- defaultValue={account?.middleName ??""}
- />
- </Field>
- </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Last name" htmlFor="lastName" error={fieldError(form, "lastName")} hint="Required">
+            <Input {...bind(form, "lastName")} maxLength={60} />
+          </Field>
+          <Field label="Parent / firm" htmlFor="parent" error={fieldError(form, "parent")}>
+            <Input {...bind(form, "parent")} maxLength={120} />
+          </Field>
+        </div>
 
- <div className="grid gap-4 sm:grid-cols-2">
- <Field label="Last name" htmlFor="lastName" error={state.errors?.lastName}>
- <Input
- id="lastName"
- name="lastName"
- defaultValue={account?.lastName ??""}
- required
- />
- </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Group" htmlFor="groupId" error={fieldError(form, "groupId")}>
+            <Select {...bind(form, "groupId")}>
+              <option value="">{defaultGroup}</option>
+              {groupOptions.map((group) => (
+                <option key={group.id} value={group.id}>{group.name}</option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Status" htmlFor="status" error={fieldError(form, "status")} hint="Required">
+            <Select {...bind(form, "status")}>
+              {statusOptions.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+      </Section>
 
- <Field label="Parent / firm" htmlFor="parent" error={state.errors?.parent}>
- <Input id="parent" name="parent" defaultValue={account?.parent ??""} />
- </Field>
- </div>
+      <Section title="Contact">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Phone" htmlFor="phone" error={fieldError(form, "phone")}>
+            <Input {...bind(form, "phone")} maxLength={30} />
+          </Field>
+          <Field label="Mobile" htmlFor="mobile" error={fieldError(form, "mobile")}>
+            <Input {...bind(form, "mobile")} maxLength={30} />
+          </Field>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Home phone" htmlFor="home" error={fieldError(form, "home")}>
+            <Input {...bind(form, "home")} maxLength={30} />
+          </Field>
+          <Field label="Work phone" htmlFor="workContact" error={fieldError(form, "workContact")}>
+            <Input {...bind(form, "workContact")} maxLength={30} />
+          </Field>
+          <Field label="Fax" htmlFor="fax" error={fieldError(form, "fax")}>
+            <Input {...bind(form, "fax")} maxLength={30} />
+          </Field>
+          <Field label="Skype" htmlFor="skype" error={fieldError(form, "skype")}>
+            <Input {...bind(form, "skype")} maxLength={120} />
+          </Field>
+          <Field label="Facebook" htmlFor="facebook" error={fieldError(form, "facebook")}>
+            <Input {...bind(form, "facebook")} maxLength={200} />
+          </Field>
+        </div>
+        <Field label="Email" htmlFor="email" error={fieldError(form, "email")} hint="Must be a valid email if provided">
+          <Input {...bind(form, "email")} type="email" maxLength={120} />
+        </Field>
+        <Field label="Website" htmlFor="website" error={fieldError(form, "website")}>
+          <Input {...bind(form, "website")} maxLength={200} />
+        </Field>
+      </Section>
 
- <div className="grid gap-4 sm:grid-cols-2">
- <Field label="Group" htmlFor="groupId" error={state.errors?.groupId}>
- <Select
- id="groupId"
- name="groupId"
- value={groupId}
- onChange={(event) => setGroupId(event.target.value)}
- >
- <option value="">{defaultGroup}</option>
- {groupOptions.map((group) => (
- <option key={group.id} value={group.id}>
- {group.name}
- </option>
- ))}
- </Select>
- </Field>
+      <Section title="Address">
+        <Field label="Address" htmlFor="address1" error={fieldError(form, "address1")}>
+          <Input {...bind(form, "address1")} maxLength={200} />
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="City" htmlFor="city" error={fieldError(form, "city")}>
+            <Input {...bind(form, "city")} maxLength={80} />
+          </Field>
+          <Field label="State" htmlFor="state" error={fieldError(form, "state")}>
+            <Input {...bind(form, "state")} maxLength={80} />
+          </Field>
+        </div>
+        <Field label="PIN / ZIP" htmlFor="zip" error={fieldError(form, "zip")}>
+          <Input {...bind(form, "zip")} maxLength={20} />
+        </Field>
+      </Section>
 
- <Field label="Status" htmlFor="status" error={state.errors?.status}>
- <Select
- id="status"
- name="status"
- defaultValue={statusName(account?.status ?? 1)}
- >
- {statusOptions.map((option) => (
- <option key={option.value} value={option.value}>
- {option.label}
- </option>
- ))}
- </Select>
- </Field>
- </div>
+      <Section title="Opening balance">
+        <Field label="Opening retainer / credit" htmlFor="openingBalance" error={fieldError(form, "openingBalance")} hint="0 or more">
+          <Input {...bind(form, "openingBalance")} type="number" min="0" step="0.01" />
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
+            {type === "CUSTOMER"
+              ? "Added to this customer's retainer available. It is not counted as an unpaid invoice."
+              : "Added to this distributor's credit available. It is not counted as an unpaid bill."}
+          </p>
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Opening as of" htmlFor="openingDate" error={fieldError(form, "openingDate")}>
+            <Input {...bind(form, "openingDate")} type="date" />
+          </Field>
+          <Field label="Credit period (days)" htmlFor="creditDays" error={fieldError(form, "creditDays")} hint="0 or more">
+            <Input {...bind(form, "creditDays")} type="number" min="0" step="1" />
+          </Field>
+        </div>
+        <p className="-mt-2 text-xs text-[var(--text-muted)]">
+          The credit period sets when open invoices or bills fall due for the ageing report and reminders.
+        </p>
+      </Section>
 
- </Section>
+      <Section title="Tax and licence">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="GSTIN" htmlFor="gstTinNumber" error={fieldError(form, "gstTinNumber")}>
+            <Input {...bind(form, "gstTinNumber")} maxLength={30} />
+          </Field>
+          <Field label="CST number" htmlFor="cstNumber" error={fieldError(form, "cstNumber")}>
+            <Input {...bind(form, "cstNumber")} maxLength={30} />
+          </Field>
+        </div>
+        <Field label="Licence number" htmlFor="licenseNumber" error={fieldError(form, "licenseNumber")}>
+          <Input {...bind(form, "licenseNumber")} maxLength={60} />
+        </Field>
+      </Section>
 
- <Section title="Contact">
- <div className="grid gap-4 sm:grid-cols-2">
- <Field label="Phone" htmlFor="phone" error={state.errors?.phone}>
- <Input id="phone" name="phone" defaultValue={account?.phone ??""} />
- </Field>
+      <Section title="Notes">
+        <div>
+          <Label htmlFor="memo">Memo</Label>
+          <Textarea {...bind(form, "memo")} maxLength={2000} />
+          {fieldError(form, "memo") ? <p className="mt-1 text-xs font-medium text-[var(--color-danger)]">{fieldError(form, "memo")}</p> : null}
+        </div>
+      </Section>
 
- <Field label="Mobile" htmlFor="mobile" error={state.errors?.mobile}>
- <Input id="mobile" name="mobile" defaultValue={account?.mobile ??""} />
- </Field>
- </div>
+      {state.message ? (
+        <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">
+          {state.message}
+        </p>
+      ) : null}
 
- <div className="grid gap-4 sm:grid-cols-2">
- <Field label="Home phone" htmlFor="home">
- <Input id="home" name="home" defaultValue={account?.home ??""} />
- </Field>
- <Field label="Work phone" htmlFor="workContact">
- <Input id="workContact" name="workContact" defaultValue={account?.workContact ??""} />
- </Field>
- <Field label="Fax" htmlFor="fax">
- <Input id="fax" name="fax" defaultValue={account?.fax ??""} />
- </Field>
- <Field label="Skype" htmlFor="skype">
- <Input id="skype" name="skype" defaultValue={account?.skype ??""} />
- </Field>
- <Field label="Facebook" htmlFor="facebook">
- <Input id="facebook" name="facebook" defaultValue={account?.facebook ??""} />
- </Field>
- </div>
-
- <Field label="Email" htmlFor="email" error={state.errors?.email}>
- <Input
- id="email"
- name="email"
- type="email"
- defaultValue={account?.email ??""}
- />
- </Field>
-
- <Field label="Website" htmlFor="website" error={state.errors?.website}>
- <Input id="website" name="website" defaultValue={account?.website ??""} />
- </Field>
- </Section>
-
- <Section title="Address">
- <Field label="Address" htmlFor="address1" error={state.errors?.address1}>
- <Input id="address1" name="address1" defaultValue={account?.address1 ??""} />
- </Field>
-
- <div className="grid gap-4 sm:grid-cols-2">
- <Field label="City" htmlFor="city" error={state.errors?.city}>
- <Input id="city" name="city" defaultValue={account?.city ??""} />
- </Field>
-
- <Field label="State" htmlFor="state" error={state.errors?.state}>
- <Input id="state" name="state" defaultValue={account?.state ??""} />
- </Field>
- </div>
-
- <Field label="PIN / ZIP" htmlFor="zip" error={state.errors?.zip}>
- <Input id="zip" name="zip" defaultValue={account?.zip ??""} />
- </Field>
- </Section>
-
- <Section title="Opening balance">
- <Field
- label="Opening retainer / credit"
- htmlFor="openingBalance"
- error={state.errors?.openingBalance}
- >
- <Input
- id="openingBalance"
- name="openingBalance"
- type="number"
- min="0"
- step="0.01"
- defaultValue={account?.openingBalance ?? 0}
- />
- <p className="mt-1 text-xs text-[var(--text-muted)]">
- {type ==="CUSTOMER"
- ?"Added to this customer's retainer available. It is not counted as an unpaid invoice."
- :"Added to this distributor's credit available. It is not counted as an unpaid bill."}
- </p>
- </Field>
- <div className="grid gap-4 sm:grid-cols-2">
- <Field label="Opening as of" htmlFor="openingDate" error={state.errors?.openingDate}>
- <Input
- id="openingDate"
- name="openingDate"
- type="date"
- defaultValue={account?.openingDate ??""}
- />
- </Field>
- <Field label="Credit period (days)" htmlFor="creditDays" error={state.errors?.creditDays}>
- <Input
- id="creditDays"
- name="creditDays"
- type="number"
- min="0"
- step="1"
- defaultValue={account?.creditDays ?? 0}
- />
- </Field>
- </div>
- <p className="-mt-2 text-xs text-[var(--text-muted)]">
- The credit period sets when open invoices or bills fall due for the ageing report and reminders.
- </p>
- </Section>
-
- <Section title="Tax and licence">
- <div className="grid gap-4 sm:grid-cols-2">
- <Field label="GSTIN" htmlFor="gstTinNumber" error={state.errors?.gstTinNumber}>
- <Input id="gstTinNumber" name="gstTinNumber" defaultValue={account?.gstTinNumber ??""} />
- </Field>
- <Field label="CST number" htmlFor="cstNumber" error={state.errors?.cstNumber}>
- <Input id="cstNumber" name="cstNumber" defaultValue={account?.cstNumber ??""} />
- </Field>
- </div>
- <Field label="Licence number" htmlFor="licenseNumber" error={state.errors?.licenseNumber}>
- <Input id="licenseNumber" name="licenseNumber" defaultValue={account?.licenseNumber ??""} />
- </Field>
- </Section>
-
- <Section title="Notes">
- <div>
- <Label htmlFor="memo">Memo</Label>
- <Textarea id="memo" name="memo" defaultValue={account?.memo ??""} />
- </div>
- </Section>
-
- {state.message ? (
- <p
- role="alert"
- className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700"
- >
- {state.message}
- </p>
- ) : null}
-
- <div className="flex items-center gap-2">
- <Button type="submit" disabled={pending}>
- <Save size={16} />
- {pending ?"Saving…" : account ?"Save changes" :"Add account"}
- </Button>
- {account ? (
- <Link href="/accounts" className={buttonClasses("outline")}>
- <X size={16} />
- Cancel
- </Link>
- ) : null}
- </div>
- </form>
- );
+      <div className="flex items-center gap-2">
+        <Button type="submit" disabled={form.isSubmitting || !form.isValid}>
+          <Save size={16} />
+          {form.isSubmitting ? "Saving..." : account ? "Save changes" : "Add account"}
+        </Button>
+        {account ? (
+          <Link href="/accounts" className={buttonClasses("outline")}>
+            <X size={16} />
+            Cancel
+          </Link>
+        ) : null}
+      </div>
+    </AppForm>
+  );
 }

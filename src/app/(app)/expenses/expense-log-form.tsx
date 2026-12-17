@@ -1,44 +1,94 @@
 ﻿"use client";
-import { useActionState } from"react";
-import { submitFormAction } from"@/lib/form-action";
-import { Save } from"lucide-react";
-import { Button } from"@/components/ui/button";
-import { Field, Input, Select, Textarea } from"@/components/ui/form-controls";
-import { saveExpenseLog, type FormState } from"./actions";
+import { useActionState } from "react";
+import { Save } from "lucide-react";
+import * as yup from "yup";
 
-type ExpenseLogItem = {
- id: string;
- expense: string;
- description: string | null;
- entry_date: string;
- discount: unknown;
- markup: unknown;
- rate: unknown;
- qty: unknown;
- amount: unknown;
-};
+import { Button } from "@/components/ui/button";
+import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
+import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
+import { saveExpenseLog, type FormState } from "./actions";
 
-export function ExpenseLogForm({ item, codes }: { item: ExpenseLogItem | null; codes: { expense: string }[] }) {
- const [state, formAction, pending] = useActionState<FormState, FormData>(saveExpenseLog, { status:"idle" });
- return (
- <form onSubmit={submitFormAction(formAction)} className="space-y-4">
- {item ? <input type="hidden" name="id" value={item.id} /> : null}
- <Field label="Expense" htmlFor="expense" error={state.errors?.expense}>
- <Select id="expense" name="expense" defaultValue={item?.expense ??""} required>
- <option value="">Choose expense...</option>
- {codes.map((c) => <option key={c.expense} value={c.expense}>{c.expense}</option>)}
- </Select>
- </Field>
- <Field label="Date" htmlFor="entryDate"><Input id="entryDate" name="entryDate" type="date" defaultValue={item?.entry_date ?? new Date().toISOString().slice(0,10)} required /></Field>
- <div className="grid gap-4 sm:grid-cols-2">
- <Field label="Qty" htmlFor="qty"><Input id="qty" name="qty" type="number" step="0.001" min="0.001" defaultValue={String(item?.qty ?? 1)} /></Field>
- <Field label="Rate" htmlFor="rate"><Input id="rate" name="rate" type="number" step="0.01" min="0" defaultValue={String(item?.rate ?? 0)} /></Field>
- <Field label="Discount" htmlFor="discount"><Input id="discount" name="discount" type="number" step="0.01" min="0" defaultValue={String(item?.discount ?? 0)} /></Field>
- <Field label="Markup" htmlFor="markup"><Input id="markup" name="markup" type="number" step="0.01" min="0" defaultValue={String(item?.markup ?? 0)} /></Field>
- </div>
- <Field label="Description" htmlFor="description"><Textarea id="description" name="description" defaultValue={item?.description ??""} /></Field>
- {state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
- <Button type="submit" disabled={pending}><Save size={16} />{pending ?"Saving..." : item ?"Save changes" :"Add log"}</Button>
- </form>
- );
+const schema = yup.object({
+  id: yup.string(),
+  code: yup.string().trim().required("Select an expense"),
+  date: yup.string().required("Date is required"),
+  method: yup.string(),
+  amount: yup
+    .string()
+    .required("Amount is required")
+    .test("positive", "Amount must be greater than 0", (v) => Number(v) > 0),
+  description: yup.string().max(500, "Description is too long"),
+});
+
+type Values = yup.InferType<typeof schema>;
+
+export function ExpenseLogForm({
+  codes,
+  item,
+}: {
+  codes: { id: string; expense: string; rate: unknown }[];
+  item: { id: string; expense_code: string | null; date: Date; method: string | null; amount: unknown; description: string | null } | null;
+}) {
+  const [state, formAction] = useActionState<FormState, FormData>(saveExpenseLog, { status: "idle" });
+
+  const form = useServerForm<Values>({
+    initialValues: {
+      id: item?.id ?? "",
+      code: item?.expense_code ?? "",
+      date: item ? new Date(item.date).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
+      method: item?.method ?? "CASH",
+      amount: String(item?.amount ?? ""),
+      description: item?.description ?? "",
+    },
+    validationSchema: schema,
+    action: formAction,
+    state,
+  });
+
+  function onCodeChange(e: React.ChangeEvent<HTMLSelectElement>) {
+    form.handleChange(e);
+    const code = codes.find((c) => c.id === e.target.value);
+    if (code && !form.values.amount) {
+      form.setFieldValue("amount", String(code.rate ?? ""));
+    }
+  }
+
+  return (
+    <AppForm form={form} className="space-y-4">
+      {item ? <input type="hidden" name="id" value={item.id} /> : null}
+      <Field label="Expense" htmlFor="code" error={fieldError(form, "code")} hint="Required">
+        <Select {...bind(form, "code")} onChange={onCodeChange}>
+          <option value="">Select an expense...</option>
+          {codes.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.expense}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Date" htmlFor="date" error={fieldError(form, "date")} hint="Required">
+          <Input {...bind(form, "date")} type="date" />
+        </Field>
+        <Field label="Method" htmlFor="method" error={fieldError(form, "method")}>
+          <Select {...bind(form, "method")}>
+            <option value="CASH">Cash</option>
+            <option value="CHEQUE">Cheque</option>
+            <option value="TRANSFER">Bank transfer</option>
+            <option value="OTHER">Other</option>
+          </Select>
+        </Field>
+      </div>
+      <Field label="Amount" htmlFor="amount" error={fieldError(form, "amount")} hint="Required, greater than 0">
+        <Input {...bind(form, "amount")} type="number" step="0.01" min="0.01" />
+      </Field>
+      <Field label="Description" htmlFor="description" error={fieldError(form, "description")}>
+        <Textarea {...bind(form, "description")} maxLength={500} />
+      </Field>
+      {state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
+      <Button type="submit" disabled={form.isSubmitting || !form.isValid}>
+        <Save size={16} />{form.isSubmitting ? "Saving..." : item ? "Save changes" : "Log expense"}
+      </Button>
+    </AppForm>
+  );
 }

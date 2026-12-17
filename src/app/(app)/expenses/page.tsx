@@ -66,8 +66,9 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
  </div>
  </Card>
 
- <Card className="h-fit"><CardHeader><CardTitle>{activeTab ==="codes" ? (editingCode ?"Edit expense" :"New expense") : (editingLog ?"Edit log" :"New log")}</CardTitle></CardHeader><CardBody>{activeTab ==="codes" ? <ExpenseCodeForm key={editingCode?.id ??"new-code"} item={editingCode} /> : <ExpenseLogForm key={editingLog?.id ??"new-log"} item={editingLog ? { ...editingLog, entry_date: new Date(editingLog.entry_date).toISOString().slice(0,10) } : null} codes={codes.map(c=>({expense:c.expense}))} />}</CardBody></Card>
+ <Card className="h-fit"><CardHeader><CardTitle>{activeTab ==="codes" ? (editingCode ?"Edit expense" :"New expense") : (editingLog ?"Edit log" :"New log")}</CardTitle></CardHeader><CardBody>{activeTab ==="codes" ? <ExpenseCodeForm key={editingCode?.id ??"new-code"} item={editingCode} /> : <ExpenseLogForm key={editingLog?.id ??"new-log"} item={editingLog ? { id: editingLog.id, expense_code: (editingLog as any).expense_code ?? codes.find(c => c.expense === editingLog.expense)?.id ?? "", date: new Date(editingLog.entry_date), method: (editingLog as any).method ?? "CASH", amount: editingLog.amount, description: editingLog.description } : null} codes={codes.map(c=>({ id: c.id, expense: c.expense, rate: c.rate }))} />}</CardBody></Card>
  </SplitWorkspace>
  </div>
  );
 }
+
