@@ -21,10 +21,12 @@ const HEADERS = ["Read", "Write", "Delete"] as const;
 
 export function AccessGridForm({
   roleId,
+  shopId,
   modules,
   access,
 }: {
   roleId: string;
+  shopId: string;
   modules: AccessModule[];
   access: AccessRow[];
 }) {
@@ -48,6 +50,7 @@ export function AccessGridForm({
     toFormData: (values) => {
       const fd = new FormData();
       fd.append("roleId", String(values.roleId));
+      fd.append("shopId", shopId);
       for (const mod of modules) {
         fd.append(`m__${mod.name}`, "1");
         for (const [prefix] of PERMISSIONS) {
@@ -60,7 +63,6 @@ export function AccessGridForm({
 
   return (
     <AppForm form={form} className="space-y-4">
-      <input type="hidden" name="roleId" value={roleId} />
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>

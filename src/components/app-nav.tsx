@@ -20,6 +20,7 @@ import {
  Repeat2,
  Search,
  Settings,
+ UserRound,
  Users,
  Wallet,
  type LucideIcon,
@@ -89,6 +90,7 @@ const sections: NavSection[] = [
  title:"Setup",
  items: [
  { href:"/data-transfer", label:"Data Transfer", icon: ArrowLeftRight, module:"DATA_TRANSFER" },
+ { href:"/users", label:"Users", icon: UserRound, module:"USERS" },
  { href:"/settings", label:"Settings", icon: Settings, module:"SETTINGS" },
  ],
  },

@@ -34,9 +34,9 @@ async function main() {
   const staffRoleId = `role_staff_${shop.id}`;
 
   for (const role of [
-    { id: ownerRoleId, name: "Owner", description: "Full access" },
-    { id: managerRoleId, name: "Manager", description: "All except user management" },
-    { id: staffRoleId, name: "Staff", description: "Basic access" },
+    { id: ownerRoleId, name: "Owner", description: "Full access to all modules" },
+    { id: managerRoleId, name: "Manager", description: "Full access except user management" },
+    { id: staffRoleId, name: "Staff", description: "Sales person: invoices, credit notes and payments" },
   ]) {
     await prisma.role.upsert({
       where: { shopId_name: { shopId: shop.id, name: role.name } },
@@ -45,13 +45,14 @@ async function main() {
     });
   }
 
-  // Seed module access for system roles
+  // Seed module access for system roles: Owner is full access, Staff is sales-focused.
   const modules = await prisma.module.findMany();
-  const coreModules = ["DASHBOARD", "ITEMS", "GROUPS", "ACCOUNTS", "INVOICES", "CREDIT_NOTES", "BILLS", "DIST_CREDIT_NOTES", "STOCK", "PAYMENTS", "RETAINERS", "CREDITS", "EXPENSES", "REPORTS", "LABELS"];
+  const staffWrite = ["INVOICES", "CREDIT_NOTES", "PAYMENTS"];
+  const staffRead = ["DASHBOARD", "ITEMS", "ACCOUNTS", "STOCK", "REPORTS", "LABELS"];
   for (const mod of modules) {
     const ownerAccess = 7; // READ+WRITE+DELETE
     const managerAccess = mod.name === "USERS" ? 0 : 7;
-    const staffAccess = coreModules.includes(mod.name) ? 3 : 0; // READ+WRITE for core, nothing else
+    const staffAccess = staffWrite.includes(mod.name) ? 3 : staffRead.includes(mod.name) ? 1 : 0;
 
     for (const [roleId, access] of [[ownerRoleId, ownerAccess], [managerRoleId, managerAccess], [staffRoleId, staffAccess]] as const) {
       await prisma.roleModuleAccess.upsert({

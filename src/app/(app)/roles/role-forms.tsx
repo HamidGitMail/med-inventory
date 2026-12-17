@@ -15,15 +15,22 @@ const schema = yup.object({
   description: yup.string().max(200, "Description is too long"),
 });
 
-type Values = yup.InferType<typeof schema>;
+type Values = { name: string; description: string; shopId: string };
 
-export function RoleForm() {
+export function RoleForm({ shopId }: { shopId: string }) {
   const [state, formAction] = useActionState<SimpleFormState, FormData>(saveRole, { status: "idle" });
   const form = useServerForm<Values>({
-    initialValues: { name: "", description: "" },
+    initialValues: { name: "", description: "", shopId },
     validationSchema: schema,
     action: formAction,
     state,
+    toFormData: (values) => {
+      const fd = new FormData();
+      fd.append("name", values.name);
+      fd.append("description", values.description);
+      fd.append("shopId", values.shopId);
+      return fd;
+    },
   });
   return (
     <AppForm form={form} className="space-y-3">

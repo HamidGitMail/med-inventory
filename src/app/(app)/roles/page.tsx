@@ -1,13 +1,15 @@
-﻿import { Trash2, Plus } from"lucide-react";
+﻿import Link from"next/link";
+import { Trash2, Plus } from"lucide-react";
 
 import { Badge } from"@/components/ui/badge";
+import { buttonClasses } from"@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
 import { ConfirmSubmit } from"@/components/ui/confirm-submit";
 import { Flash } from"@/components/ui/flash";
 import { AccessGridForm } from "./access-grid-form";
 import { RoleForm } from "./role-forms";
 import { requireSuperAdmin } from"@/lib/auth";
-import { getRoleAccess, listModules, listRoles } from"@/lib/procedures";
+import { getRoleAccess, listModules, listRoles, listShops } from"@/lib/procedures";
 
 import { deleteRole } from"./actions";
 
@@ -16,15 +18,22 @@ export const instant = false;
 export default async function RolesPage({
  searchParams,
 }: {
- searchParams: Promise<{ id?: string; flash?: string; error?: string }>;
+ searchParams: Promise<{ id?: string; shopId?: string; flash?: string; error?: string }>;
 }) {
  const session = await requireSuperAdmin();
- const { id, flash, error } = await searchParams;
+ const { id, flash, error, shopId: shopParam } = await searchParams;
 
- const [roles, modules] = await Promise.all([
- listRoles(session.shopId),
+ const [shops, modules] = await Promise.all([
+ listShops(),
  listModules(),
  ]);
+ const shopId = shops.find((shop) => shop.id === shopParam)?.id
+ ?? shops.find((shop) => shop.id === session.shopId)?.id
+ ?? shops[0]?.id
+ ?? session.shopId;
+ const shopName = shops.find((shop) => shop.id === shopId)?.name ??"Shop";
+
+ const roles = await listRoles(shopId);
 
  const selectedRole = id ? roles.find((r) => r.id === id) : null;
  const roleAccess = selectedRole ? await getRoleAccess(selectedRole.id) : [];
@@ -33,21 +42,37 @@ export default async function RolesPage({
  <div className="space-y-6">
  <div>
  <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">Roles</h1>
- <p className="mt-1 text-sm text-[var(--text-muted)]">Manage roles and their module permissions for this shop.</p>
+ <p className="mt-1 text-sm text-[var(--text-muted)]">Manage roles and their module permissions for any shop.</p>
  </div>
 
  <Flash message={flash} />
  {error ? <p role="alert" className="rounded-[var(--radius-sm)] border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{decodeURIComponent(error)}</p> : null}
 
- <div className="grid gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
+ <Card>
+<CardHeader><CardTitle>Select shop</CardTitle></CardHeader>
+<CardBody className="flex flex-wrap gap-2">
+{shops.map((shop) => (
+<Link
+key={shop.id}
+href={`/roles?shopId=${shop.id}`}
+className={buttonClasses(shop.id === shopId ? "primary" : "outline", "px-3 py-2 text-xs")}
+>
+{shop.name}
+</Link>
+))}
+{shops.length === 0 ? <p className="text-sm text-[var(--text-muted)]">No shops yet.</p> : null}
+</CardBody>
+</Card>
+
+<div className="grid gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
  {/* Role list + add form */}
  <div className="space-y-4">
  <Card>
- <CardHeader><CardTitle>Shop roles</CardTitle></CardHeader>
+ <CardHeader><CardTitle>{shopName} roles</CardTitle></CardHeader>
  <div className="divide-y divide-[var(--border)]">
  {roles.map((role) => (
  <div key={role.id} className="flex items-center justify-between px-5 py-3">
- <a href={`/roles?id=${role.id}`} className="min-w-0 flex-1 hover:underline">
+ <a href={`/roles?shopId=${shopId}&id=${role.id}`} className="min-w-0 flex-1 hover:underline">
  <p className="font-medium text-[var(--text)]">{role.name}</p>
  <p className="text-xs text-[var(--text-muted)]">{role.user_count} user{role.user_count === 1 ? "" : "s"}{role.description ? ` Â· ${role.description}` : ""}</p>
  </a>
@@ -67,7 +92,7 @@ export default async function RolesPage({
  <Card>
  <CardHeader><CardTitle className="flex items-center gap-2"><Plus size={16} /> New role</CardTitle></CardHeader>
  <CardBody>
- <RoleForm />
+ <RoleForm shopId={shopId} />
  </CardBody>
  </Card>
  </div>
@@ -85,6 +110,7 @@ export default async function RolesPage({
  <AccessGridForm
  key={selectedRole.id}
  roleId={selectedRole.id}
+shopId={shopId}
  modules={modules}
  access={roleAccess}
  />

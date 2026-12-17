@@ -42,7 +42,8 @@ export type WriteCode =
  |"duplicate_barcode"
  |"bad_backup"
  |"system_role"
- |"has_users";
+ |"has_users"
+ |"bad_assignment";
 
 export type WriteResult = {
  ok: boolean;
@@ -954,6 +955,18 @@ export async function deleteUser(shopId: string, id: string) {
 }
 export async function toggleUserActive(userId: string, active: boolean) {
  return write(Prisma.sql`select hb_user_toggle_active(${userId}::text, ${active}::boolean) as result`);
+}
+
+export type AllUserRow = { id: string; login_name: string; display_name: string | null; is_active: boolean; is_super_admin: boolean; created_at: Date };
+
+export async function listAllUsers() {
+ return prisma.$queryRaw<AllUserRow[]>(Prisma.sql`select * from hb_users_all_list()`);
+}
+export async function createUserWithShops(input: { loginName: string; displayName: string; passwordHash: string; assignments: { shopId: string; roleId: string }[] }) {
+ return write(Prisma.sql`select hb_user_create(${input.loginName}::text, ${text(input.displayName)}::text, ${input.passwordHash}::text, ${JSON.stringify(input.assignments)}::jsonb) as result`);
+}
+export async function updateUserWithShops(input: { userId: string; loginName: string; displayName: string; passwordHash: string | null; isActive: boolean; assignments: { shopId: string; roleId: string }[] }) {
+ return write(Prisma.sql`select hb_user_update(${input.userId}::text, ${input.loginName}::text, ${text(input.displayName)}::text, ${text(input.passwordHash)}::text, ${input.isActive}::boolean, ${JSON.stringify(input.assignments)}::jsonb) as result`);
 }
 
 export type ShopListRow = { id: string; name: string; city: string | null; phone: string | null; created_at: Date; user_count: number };

@@ -5,8 +5,15 @@ import { redirect } from"next/navigation";
 
 import { requireSuperAdmin } from"@/lib/auth";
 import type { SimpleFormState } from"@/lib/form-state";
-import { deleteRole as deleteRoleProc, saveRole as saveRoleProc, saveRoleAccess as saveRoleAccessProc } from"@/lib/procedures";
+import { deleteRole as deleteRoleProc, listShops, saveRole as saveRoleProc, saveRoleAccess as saveRoleAccessProc } from"@/lib/procedures";
 import { field } from"@/lib/validation";
+
+/** Super admins can configure any shop, so honour the selected shop on the form. */
+async function targetShop(formData: FormData, fallback: string) {
+ const requested = field(formData,"shopId") || fallback;
+ const shops = await listShops();
+ return shops.some((shop) => shop.id === requested) ? requested : fallback;
+}
 
 export async function saveRole(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
   const session = await requireSuperAdmin();
@@ -15,33 +22,36 @@ export async function saveRole(_prev: SimpleFormState, formData: FormData): Prom
  const description = field(formData,"description");
  if (!name) return { status:"error", message:"Role name is required." };
 
- const result = await saveRoleProc(session.shopId, id, name, description);
+ const shopId = await targetShop(formData, session.shopId);
+ const result = await saveRoleProc(shopId, id, name, description);
  revalidatePath("/roles");
  if (!result.ok) {
  const msg = result.code === "duplicate_name" ? "A role with that name already exists." : "Role could not be saved.";
  return { status:"error", message: msg };
  }
- redirect(`/roles?flash=${encodeURIComponent(id ? "Role updated" : "Role created")}`);
+ redirect(`/roles?shopId=${shopId}&flash=${encodeURIComponent(id ? "Role updated" : "Role created")}`);
 }
 
-export async function deleteRole(roleId: string) {
+export async function deleteRole(roleId: string, formData: FormData) {
  const session = await requireSuperAdmin();
- const result = await deleteRoleProc(session.shopId, roleId);
+ const shopId = await targetShop(formData, session.shopId);
+ const result = await deleteRoleProc(shopId, roleId);
  revalidatePath("/roles");
  if (!result.ok) {
  const msg = result.code === "system_role" ? "System roles cannot be deleted." : result.code === "has_users" ? "Remove all users from this role first." : "Role could not be deleted.";
- redirect(`/roles?error=${encodeURIComponent(msg)}`);
+ redirect(`/roles?shopId=${shopId}&error=${encodeURIComponent(msg)}`);
  }
- redirect("/roles?flash=Role%20deleted");
+ redirect(`/roles?shopId=${shopId}&flash=${encodeURIComponent("Role deleted")}`);
 }
 
 export async function saveAccessGridAction(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
-  await saveAccessGrid(formData);
-  return { status: "idle" };
+ await saveAccessGrid(formData);
+ return { status: "idle" };
 }
 
 export async function saveAccessGrid(formData: FormData) {
-  const _session = await requireSuperAdmin();
+ const session = await requireSuperAdmin();
+ const shopId = await targetShop(formData, session.shopId);
  const roleId = field(formData,"roleId");
  if (!roleId) return;
 
@@ -62,5 +72,5 @@ export async function saveAccessGrid(formData: FormData) {
 
  await saveRoleAccessProc(roleId, access);
  revalidatePath("/roles");
- redirect(`/roles?id=${roleId}&flash=${encodeURIComponent("Permissions saved")}`);
+ redirect(`/roles?shopId=${shopId}&id=${roleId}&flash=${encodeURIComponent("Permissions saved")}`);
 }
