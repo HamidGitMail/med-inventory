@@ -17,6 +17,7 @@ import {
  Package,
  PieChart,
  Receipt,
+ Repeat2,
  Search,
  Settings,
  Users,
@@ -235,6 +236,7 @@ function AppNav({
  roleName,
  moduleAccess,
  isSuperAdmin,
+ multiShop,
  collapsed,
  onToggle,
  alerts = [],
@@ -244,6 +246,7 @@ function AppNav({
  roleName: string;
  moduleAccess: Record<string, number>;
  isSuperAdmin: boolean;
+ multiShop: boolean;
  collapsed: boolean;
  onToggle: () => void;
  alerts?: Alert[];
@@ -348,6 +351,16 @@ function AppNav({
  </span>
  </span>
  )}
+ {multiShop ? (
+ <Link
+ href="/shop-picker"
+ aria-label="Switch shop"
+ title="Switch shop"
+ className="grid h-8 w-8 place-items-center rounded-[10px] text-[var(--text-muted)] transition-colors hover:bg-[var(--row-hover)] hover:text-[var(--text)]"
+ >
+ <Repeat2 size={16} />
+ </Link>
+ ) : null}
  <form action={logout}>
  <button
  type="submit"
@@ -468,6 +481,7 @@ export function AppShell({
  roleName,
  moduleAccess,
  isSuperAdmin,
+ multiShop = false,
  alerts = [],
  children,
 }: {
@@ -476,6 +490,7 @@ export function AppShell({
  roleName: string;
  moduleAccess: Record<string, number>;
  isSuperAdmin: boolean;
+ multiShop?: boolean;
  alerts?: Alert[];
  children: React.ReactNode;
 }) {
@@ -492,6 +507,7 @@ export function AppShell({
  roleName={roleName}
  moduleAccess={moduleAccess}
  isSuperAdmin={isSuperAdmin}
+ multiShop={multiShop}
  collapsed={collapsed}
  onToggle={() => setCollapsed((value) => !value)}
  alerts={alerts}

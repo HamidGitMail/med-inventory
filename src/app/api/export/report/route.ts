@@ -1,5 +1,6 @@
 ﻿import { NextResponse } from"next/server";
-import { requireSession } from"@/lib/auth";
+import { requireAccess } from"@/lib/auth";
+import { ACCESS, MODULE } from"@/lib/modules";
 import { buildExcel } from"@/lib/excel";
 import { getReports } from"@/lib/procedures";
 
@@ -9,7 +10,7 @@ function csvEscape(v: unknown) {
 }
 
 export async function GET(request: Request) {
- const session = await requireSession();
+ const session = await requireAccess(MODULE.REPORTS, ACCESS.READ);
  const url = new URL(request.url);
  const from = url.searchParams.get("from");
  const to = url.searchParams.get("to");

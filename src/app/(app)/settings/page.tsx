@@ -13,7 +13,7 @@ import { ACCESS, MODULE, hasAccess } from"@/lib/modules";
 import { getModuleAccess } from"@/lib/modules";
 import { getSettings, getShopLogo, listAuditLog, listGlobalSettings, listRoles, listUsers } from"@/lib/procedures";
 
-import { changeIdRecord, deleteUser, saveGlobalSettings, saveSettings, saveUser } from"./actions";
+import { changeIdRecord, deleteUser, saveGlobalSettings, saveSettings, saveUser, toggleUserActive } from"./actions";
 import { AboutPanel, AuditPanel, BackupPanel, ShopLogoForm } from"./panels";
 
 const tabLabels: Record<string, string> = {
@@ -184,7 +184,11 @@ export default async function SettingsPage({
  <tr key={user.id}>
  <td className="px-5 py-3"><p className="font-medium text-[var(--text)]">{user.display_name || user.login_name}</p><p className="text-xs text-[var(--text-muted)]">{user.login_name}</p></td>
  <td className="px-3 py-3"><Badge tone="slate">{user.role_name}</Badge></td>
- <td className="px-3 py-3"><Badge tone={user.is_active ?"emerald" :"slate"}>{user.is_active ?"Active" :"Inactive"}</Badge></td>
+ <td className="px-3 py-3">
+ <form action={toggleUserActive.bind(null, user.id, !user.is_active)}>
+ <button type="submit" title={user.is_active ?"Deactivate" :"Activate"}><Badge tone={user.is_active ?"emerald" :"slate"} className="cursor-pointer">{user.is_active ?"Active" :"Inactive"}</Badge></button>
+ </form>
+ </td>
  <td className="px-5 py-3"><div className="flex justify-end"><form action={deleteUser.bind(null, user.id)}><ConfirmSubmit message="Delete this user?" className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></ConfirmSubmit></form></div></td>
  </tr>
  ))}

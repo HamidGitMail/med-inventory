@@ -48,6 +48,7 @@ export type WriteResult = {
  ok: boolean;
  code?: WriteCode;
  id?: string;
+ linked?: boolean;
  account_code?: string;
  invoices?: number;
  bills?: number;
@@ -950,6 +951,9 @@ export async function saveUser(input: { shopId: string; id?: string | null; logi
 }
 export async function deleteUser(shopId: string, id: string) {
  return write(Prisma.sql`select hb_user_delete(${shopId}::text, ${id}::text) as result`);
+}
+export async function toggleUserActive(userId: string, active: boolean) {
+ return write(Prisma.sql`select hb_user_toggle_active(${userId}::text, ${active}::boolean) as result`);
 }
 
 export type ShopListRow = { id: string; name: string; city: string | null; phone: string | null; created_at: Date; user_count: number };

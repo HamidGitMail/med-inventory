@@ -1,7 +1,8 @@
 ﻿import { NextResponse } from"next/server";
 
 import { accountDisplayName } from"@/lib/accounts";
-import { requireSession } from"@/lib/auth";
+import { requireAccess } from"@/lib/auth";
+import { ACCESS, MODULE } from"@/lib/modules";
 import { dateStr, escapeHtml, money, partyRows, printPage, shopHeader } from"@/lib/print";
 import { getAccount, getInvoice, getInvoiceDetails, getQuickInvoice, getSettings, getShop, hasShopLogo } from"@/lib/procedures";
 import { whatsappLink } from"@/lib/share";
@@ -10,7 +11,7 @@ import { invoiceTypeLabel } from"@/lib/validation";
 const dashMoney = (value: unknown) => (value === null || value === undefined || value ==="" ?"—" : money(value));
 
 export async function GET(request: Request) {
- const session = await requireSession();
+ const session = await requireAccess(MODULE.INVOICES, ACCESS.READ);
  const url = new URL(request.url);
  const id = url.searchParams.get("id");
  if (!id) return new NextResponse("Missing id", { status: 400 });

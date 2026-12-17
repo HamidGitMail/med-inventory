@@ -14,6 +14,7 @@ import {
  saveSettings as saveShop,
  saveShopLogo,
  saveUser as saveUserProc,
+ toggleUserActive as toggleProc,
 } from"@/lib/procedures";
 import { field } from"@/lib/validation";
 
@@ -58,13 +59,21 @@ export async function saveUser(_prev: SimpleFormState, formData: FormData): Prom
  if (!result.ok) {
  const message =
  result.code ==="duplicate_name"
- ?"That login name is already used."
+ ?"That user is already in this shop."
  : result.code ==="password_required"
  ?"Password is required for a new user."
  :"User could not be saved.";
  return { status:"error", message };
  }
- redirect(`/settings?tab=users&flash=${encodeURIComponent(id ?"User updated" :"User added")}`);
+ const flash = id ?"User updated" : result.linked ?"Existing user linked to this shop" :"User added";
+ redirect(`/settings?tab=users&flash=${encodeURIComponent(flash)}`);
+}
+
+export async function toggleUserActive(userId: string, active: boolean) {
+ await requireAccess(MODULE.USERS, ACCESS.WRITE);
+ await toggleProc(userId, active);
+ revalidatePath("/settings");
+ redirect(`/settings?tab=users&flash=${encodeURIComponent(active ?"User activated" :"User deactivated")}`);
 }
 
 export async function deleteUser(id: string) {

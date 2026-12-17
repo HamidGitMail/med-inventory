@@ -1,7 +1,8 @@
 ﻿import { NextResponse } from"next/server";
 
 import { accountDisplayName } from"@/lib/accounts";
-import { requireSession } from"@/lib/auth";
+import { requireAccess } from"@/lib/auth";
+import { ACCESS, MODULE } from"@/lib/modules";
 import { dateStr, escapeHtml, money, partyRows, printPage, shopHeader } from"@/lib/print";
 import {
  getAccount,
@@ -15,7 +16,7 @@ import { mailtoLink, whatsappLink } from"@/lib/share";
 import { paymentMethodLabel } from"@/lib/validation";
 
 export async function GET(request: Request) {
- const session = await requireSession();
+ const session = await requireAccess(MODULE.ACCOUNTS, ACCESS.READ);
  const id = new URL(request.url).searchParams.get("id");
  if (!id) return new NextResponse("Missing id", { status: 400 });
 

@@ -2,6 +2,7 @@ import { cookies } from"next/headers";
 import { redirect } from"next/navigation";
 
 import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
+import { getSession } from"@/lib/session";
 import { listUserShops } from"@/lib/procedures";
 import { verifySessionToken } from"@/lib/session-token";
 
@@ -10,14 +11,22 @@ import { selectShop } from"./actions";
 export const instant = false;
 
 export default async function ShopPickerPage() {
+ // Try active session first (switch shop), then pre-auth token (login flow)
+ const activeSession = await getSession();
  const store = await cookies();
  const preToken = store.get("hb_pre_session")?.value;
- if (!preToken) redirect("/login");
 
+ let userId: string | null = null;
+ if (activeSession) {
+ userId = activeSession.userId;
+ } else if (preToken) {
  const payload = await verifySessionToken(preToken);
- if (!payload) redirect("/login");
+ userId = payload?.userId ?? null;
+ }
 
- const shops = await listUserShops(payload.userId);
+ if (!userId) redirect("/login");
+
+ const shops = await listUserShops(userId);
  if (shops.length === 0) redirect("/login");
 
  return (

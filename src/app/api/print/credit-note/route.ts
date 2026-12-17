@@ -1,11 +1,12 @@
 ﻿import { NextResponse } from"next/server";
-import { requireSession } from"@/lib/auth";
+import { requireAccess } from"@/lib/auth";
+import { ACCESS, MODULE } from"@/lib/modules";
 import { getCustomerCreditNote, getCustomerCreditNoteDetails, getShop, getAccount, getSettings, hasShopLogo } from"@/lib/procedures";
 import { accountDisplayName } from"@/lib/accounts";
 import { dateStr, escapeHtml, money, partyRows, printPage, shopHeader } from"@/lib/print";
 
 export async function GET(request: Request) {
- const session = await requireSession();
+ const session = await requireAccess(MODULE.CREDIT_NOTES, ACCESS.READ);
  const id = new URL(request.url).searchParams.get("id");
  if (!id) return new NextResponse("Missing id", { status: 400 });
  const [shop, settings, logo, note] = await Promise.all([getShop(session.shopId), getSettings(session.shopId), hasShopLogo(session.shopId), getCustomerCreditNote(session.shopId, id)]);

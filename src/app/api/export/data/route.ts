@@ -1,6 +1,7 @@
 import { NextResponse } from"next/server";
 
-import { requireSession } from"@/lib/auth";
+import { requireAccess } from"@/lib/auth";
+import { ACCESS, MODULE, type ModuleName } from"@/lib/modules";
 import { toCsv } from"@/lib/csv";
 import { buildExcel } from"@/lib/excel";
 import {
@@ -25,11 +26,29 @@ const day = (value: Date | string | null | undefined) => (value ? new Date(value
 const amount = (value: unknown) => Number(value ?? 0).toFixed(2);
 
 /** One CSV per list or report view, for spreadsheets and accountants. */
+const viewModule: Record<string, ModuleName> = {
+ items: MODULE.ITEMS,
+ accounts: MODULE.ACCOUNTS,
+ stock: MODULE.STOCK,
+ sales: MODULE.INVOICES,
+ purchases: MODULE.BILLS,
+ "ageing-customers": MODULE.REPORTS,
+ "ageing-distributors": MODULE.REPORTS,
+ "item-sales": MODULE.REPORTS,
+ hsn: MODULE.REPORTS,
+ valuation: MODULE.STOCK,
+ "day-book": MODULE.REPORTS,
+ "profit-loss": MODULE.REPORTS,
+ statement: MODULE.ACCOUNTS,
+};
+
 export async function GET(request: Request) {
- const session = await requireSession();
- const shopId = session.shopId;
  const url = new URL(request.url);
  const view = url.searchParams.get("view") ??"";
+ const mod = viewModule[view];
+ if (!mod) return new NextResponse("Unknown export", { status: 404 });
+ const session = await requireAccess(mod, ACCESS.READ);
+ const shopId = session.shopId;
  const from = dateParam(url.searchParams.get("from"));
  const to = dateParam(url.searchParams.get("to"));
  const today = new Date().toISOString().slice(0, 10);

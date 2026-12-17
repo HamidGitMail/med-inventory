@@ -105,8 +105,7 @@ export default async function RolesPage({
  const a = accessMap.get(mod.name) ?? 0;
  return (
  <tr key={mod.id}>
- <td className="px-3 py-2 font-medium text-[var(--text)]">{mod.display_name}</td>
- <input type="hidden" name={`m__${mod.name}`} value="1" />
+ <td className="px-3 py-2 font-medium text-[var(--text)]"><input type="hidden" name={`m__${mod.name}`} value="1" />{mod.display_name}</td>
  {([["r__", 1], ["w__", 2], ["d__", 4]] as const).map(([prefix, bit]) => (
  <td key={bit} className="px-3 py-2 text-center">
  <input type="checkbox" name={`${prefix}${mod.name}`} className="rounded border-[var(--border)]" defaultChecked={(a & bit) === bit} />

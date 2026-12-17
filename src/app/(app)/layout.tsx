@@ -2,7 +2,7 @@ import type { Alert } from"@/components/ui/notification-bell";
 import { AppShell } from"@/components/app-nav";
 import { CurrencyProvider } from"@/components/currency-context";
 import { requireSession, getModuleAccess } from"@/lib/auth";
-import { getShop, getUserStatus, listGlobalSettings, listStockAlerts } from"@/lib/procedures";
+import { getShop, getUserStatus, listGlobalSettings, listStockAlerts, listUserShops } from"@/lib/procedures";
 import { formatDate } from"@/lib/utils";
 
 // Auth and shop data are read per request, so this segment may block.
@@ -15,11 +15,12 @@ export default async function AppLayout({
 }) {
  const session = await requireSession();
 
- const [shop, globalRows, status, accessMap] = await Promise.all([
+ const [shop, globalRows, status, accessMap, userShops] = await Promise.all([
  getShop(session.shopId),
  listGlobalSettings(session.shopId),
  getUserStatus(session.shopId, session.userId),
  session.isSuperAdmin ? Promise.resolve(new Map<string, number>()) : getModuleAccess(session.roleId),
+ listUserShops(session.userId),
  ]);
 
  const roleName = session.isSuperAdmin ?"Super Admin" : (status?.role_name ??"—");
@@ -57,6 +58,7 @@ export default async function AppLayout({
  roleName={roleName}
  moduleAccess={moduleAccess}
  isSuperAdmin={session.isSuperAdmin}
+ multiShop={userShops.length > 1}
  alerts={alerts}
  >
  {children}
