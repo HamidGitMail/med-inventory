@@ -9,7 +9,7 @@ import { deleteRole as deleteRoleProc, saveRole as saveRoleProc, saveRoleAccess 
 import { field } from"@/lib/validation";
 
 export async function saveRole(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
- const session = await requireSuperAdmin();
+  const session = await requireSuperAdmin();
  const id = field(formData,"id") || null;
  const name = field(formData,"name");
  const description = field(formData,"description");
@@ -35,8 +35,13 @@ export async function deleteRole(roleId: string) {
  redirect("/roles?flash=Role%20deleted");
 }
 
+export async function saveAccessGridAction(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
+  await saveAccessGrid(formData);
+  return { status: "idle" };
+}
+
 export async function saveAccessGrid(formData: FormData) {
- const session = await requireSuperAdmin();
+  const _session = await requireSuperAdmin();
  const roleId = field(formData,"roleId");
  if (!roleId) return;
 

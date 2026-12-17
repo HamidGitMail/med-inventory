@@ -1,16 +1,15 @@
 ﻿import { Trash2, Plus } from"lucide-react";
 
 import { Badge } from"@/components/ui/badge";
-import { Button } from"@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
 import { ConfirmSubmit } from"@/components/ui/confirm-submit";
 import { Flash } from"@/components/ui/flash";
-import { Field, Input } from"@/components/ui/form-controls";
+import { AccessGridForm } from "./access-grid-form";
 import { RoleForm } from "./role-forms";
 import { requireSuperAdmin } from"@/lib/auth";
 import { getRoleAccess, listModules, listRoles } from"@/lib/procedures";
 
-import { deleteRole, saveAccessGrid, saveRole } from"./actions";
+import { deleteRole } from"./actions";
 
 export const instant = false;
 
@@ -29,7 +28,6 @@ export default async function RolesPage({
 
  const selectedRole = id ? roles.find((r) => r.id === id) : null;
  const roleAccess = selectedRole ? await getRoleAccess(selectedRole.id) : [];
- const accessMap = new Map(roleAccess.map((r) => [r.module_name, r.access]));
 
  return (
  <div className="space-y-6">
@@ -84,39 +82,12 @@ export default async function RolesPage({
  </p>
  </CardHeader>
  <CardBody>
- <form action={saveAccessGrid}>
- <input type="hidden" name="roleId" value={selectedRole.id} />
- <div className="overflow-x-auto">
- <table className="w-full text-sm">
- <thead>
- <tr className="border-b border-[var(--border)] text-left text-xs font-semibold text-[var(--text-muted)]">
- <th className="px-3 py-2">Module</th>
- <th className="px-3 py-2 text-center">Read</th>
- <th className="px-3 py-2 text-center">Write</th>
- <th className="px-3 py-2 text-center">Delete</th>
- </tr>
- </thead>
- <tbody className="divide-y divide-[var(--border)]">
- {modules.map((mod) => {
- const a = accessMap.get(mod.name) ?? 0;
- return (
- <tr key={mod.id}>
- <td className="px-3 py-2 font-medium text-[var(--text)]"><input type="hidden" name={`m__${mod.name}`} value="1" />{mod.display_name}</td>
- {([["r__", 1], ["w__", 2], ["d__", 4]] as const).map(([prefix, bit]) => (
- <td key={bit} className="px-3 py-2 text-center">
- <input type="checkbox" name={`${prefix}${mod.name}`} className="rounded border-[var(--border)]" defaultChecked={(a & bit) === bit} />
- </td>
- ))}
- </tr>
- );
- })}
- </tbody>
- </table>
- </div>
- <div className="mt-4">
- <Button type="submit">Save permissions</Button>
- </div>
- </form>
+ <AccessGridForm
+ key={selectedRole.id}
+ roleId={selectedRole.id}
+ modules={modules}
+ access={roleAccess}
+ />
  </CardBody>
  </Card>
  ) : (

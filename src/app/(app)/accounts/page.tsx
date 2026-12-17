@@ -69,9 +69,10 @@ export default async function AccountsPage({
 
  const activeTab = tabs.some((tab) => tab.key === kind) ? kind :"all";
 
- const [accountRows, counts, groups, nextCodes, editingAccount, statementAccount, statementBalances, statementRows, itemsAccount, allItems, allowedItems] =
+ const [accountRows, allAccountRows, counts, groups, nextCodes, editingAccount, statementAccount, statementBalances, statementRows, itemsAccount, allItems, allowedItems] =
  await Promise.all([
  listAccounts(session.shopId, activeTab, q),
+ listAccounts(session.shopId, "all", ""),
  accountCounts(session.shopId),
  listGroups(session.shopId),
  nextAccountCodes(session.shopId),
@@ -514,7 +515,19 @@ export default async function AccountsPage({
  <CardTitle>{editing ?"Edit account" :"New account"}</CardTitle>
  </CardHeader>
  <CardBody>
- <AccountForm key={editing?.id ??"new"} account={editing} groups={accountGroups} nextCodes={nextCodes} />
+ <AccountForm
+ key={editing?.id ??"new"}
+ account={editing}
+ groups={accountGroups}
+ nextCodes={nextCodes}
+ existingAccounts={allAccountRows.map((row) => ({
+ id: row.id,
+ code: row.code,
+ phone: row.phone,
+ mobile: row.mobile,
+ email: row.email,
+ }))}
+ />
  </CardBody>
  </Card>
  </SplitWorkspace>

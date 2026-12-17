@@ -36,6 +36,7 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
   const [state, formAction] = useActionState<FormState, FormData>(saveCustomerCreditNoteAction, { status: "idle" });
   const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines : [{ ...empty }]);
   const [quick, setQuick] = useState(Boolean(note?.quick));
+  const [linesTouched, setLinesTouched] = useState(false);
 
   const form = useServerForm<Values>({
     initialValues: {
@@ -101,8 +102,8 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
           <div key={index} className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] p-3">
             <div className="mb-2 flex items-center justify-between"><p className="text-xs font-semibold text-[var(--text-muted)]">Line {index + 1}</p><button type="button" onClick={() => removeRow(index)} className="rounded p-1 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600" aria-label="Remove line"><Trash2 size={14} /></button></div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="sm:col-span-2"><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Item <span className="text-rose-600">*</span></label><Input value={row.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} list="cn-item-options" placeholder="Item name" /></div>
-              <div><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Qty <span className="text-rose-600">*</span></label><Input type="number" min="0" step="0.001" value={row.qty} onChange={(e) => updateRow(index, { qty: e.currentTarget.value })} /></div>
+              <div className="sm:col-span-2"><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Item <span className="text-rose-600">*</span></label><Input value={row.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} list="cn-item-options" placeholder="Item name" /></div>
+              <div><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Qty <span className="text-rose-600">*</span></label><Input type="number" min="0" step="0.001" value={row.qty} onChange={(e) => updateRow(index, { qty: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} /></div>
               <div><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Rate / MRP</label><Input type="number" min="0" step="0.01" value={row.rate} onChange={(e) => updateRow(index, { rate: e.currentTarget.value, mrp: e.currentTarget.value })} /></div>
               <div><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Discount %</label><Input type="number" min="0" step="0.0001" value={row.discount} onChange={(e) => updateRow(index, { discount: e.currentTarget.value })} /></div>
               <div><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">GST %</label><Input type="number" min="0" step="0.0001" value={row.vat} onChange={(e) => updateRow(index, { vat: e.currentTarget.value })} /></div>
@@ -111,7 +112,7 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
           </div>
         ))}
         <datalist id="cn-item-options">{visibleItems.map((item) => <option key={item.name} value={item.name} />)}</datalist>
-        {lineIssue ? <p className="text-xs font-medium text-rose-700">{lineIssue}</p> : null}
+        {linesTouched && lineIssue ? <p className="text-xs font-medium text-rose-700">{lineIssue}</p> : null}
       </div>
       <Field label="Memo" htmlFor="memo" error={fieldError(form, "memo")}><Textarea {...bind(form, "memo")} rows={2} /></Field>
       <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm"><div className="flex justify-between"><span className="text-[var(--text-muted)]">Subtotal</span><span>{formatMoney(totals.total)}</span></div><div className="flex justify-between"><span className="text-[var(--text-muted)]">GST</span><span>{formatMoney(totals.vat)}</span></div><div className="flex justify-between"><span className="text-[var(--text-muted)]">Discount</span><span>-{formatMoney(totals.discount)}</span></div><div className="mt-2 flex justify-between border-t border-[var(--border)] pt-2 font-semibold text-[var(--text)]"><span>Credit note amount</span><span>{formatMoney(totals.amount)}</span></div></div>

@@ -115,17 +115,43 @@ export function AddUserForm({ roles }: { roles: { id: string; name: string }[] }
 
 const restoreSchema = yup.object({
   confirm: yup.string().trim().required("Type RESTORE to confirm").oneOf(["RESTORE"], "Type RESTORE (all caps) to confirm"),
+  backup: yup
+    .mixed<File>()
+    .nullable()
+    .test("required", "Select a .json backup file", (value) => Boolean(value))
+    .test("json", "Choose a .json backup file", (value) => !value || value.name.toLowerCase().endsWith(".json")),
 });
-type RestoreValues = yup.InferType<typeof restoreSchema>;
+type RestoreValues = { confirm: string; backup: File | null };
 
 export function RestoreBackupForm() {
   const [state, formAction] = useActionState<SimpleFormState, FormData>(restoreBackup, { status: "idle" });
-  const form = useServerForm<RestoreValues>({ initialValues: { confirm: "" }, validationSchema: restoreSchema, action: formAction, state });
+  const form = useServerForm<RestoreValues>({
+    initialValues: { confirm: "", backup: null as File | null },
+    validationSchema: restoreSchema,
+    action: formAction,
+    state,
+    toFormData: (values) => {
+      const fd = new FormData();
+      fd.append("confirm", values.confirm);
+      if (values.backup) fd.append("backup", values.backup);
+      return fd;
+    },
+  });
   return (
     <AppForm form={form} className="space-y-4">
       <RequiredFieldsNote />
-      <Field label="Backup file (.json)" htmlFor="backup" required hint="Select a .json backup file">
-        <Input id="backup" name="backup" type="file" accept="application/json,.json" required />
+      <Field label="Backup file (.json)" htmlFor="backup" error={fieldError(form, "backup")} required hint="Select a .json backup file">
+        <Input
+          id="backup"
+          name="backup"
+          type="file"
+          accept="application/json,.json"
+          onChange={(event) => {
+            form.setFieldValue("backup", event.currentTarget.files?.[0] ?? null);
+            form.setFieldTouched("backup", true);
+          }}
+          onBlur={() => form.setFieldTouched("backup", true)}
+        />
       </Field>
       <Field label="Type RESTORE to confirm" htmlFor="confirm" error={fieldError(form, "confirm")} required hint="Type RESTORE in all caps">
         <Input {...bind(form, "confirm")} autoComplete="off" placeholder="RESTORE" />
@@ -136,15 +162,47 @@ export function RestoreBackupForm() {
   );
 }
 
+const logoSchema = yup.object({
+  logo: yup
+    .mixed<File>()
+    .nullable()
+    .test("required", "Select a logo image", (value) => Boolean(value))
+    .test("type", "Choose a PNG or JPEG image", (value) => !value || ["image/png", "image/jpeg"].includes(value.type))
+    .test("size", "Logo must be 1 MB or smaller", (value) => !value || value.size <= 1024 * 1024),
+});
+type LogoValues = { logo: File | null };
+
 export function ShopLogoFormClient() {
   const [state, formAction] = useActionState<SimpleFormState, FormData>(uploadShopLogo, { status: "idle" });
+  const form = useServerForm<LogoValues>({
+    initialValues: { logo: null as File | null },
+    validationSchema: logoSchema,
+    action: formAction,
+    state,
+    toFormData: (values) => {
+      const fd = new FormData();
+      if (values.logo) fd.append("logo", values.logo);
+      return fd;
+    },
+  });
   return (
-    <form action={formAction} className="flex flex-wrap items-end gap-3">
-      <Field label="Logo (PNG or JPEG, up to 1 MB)" htmlFor="logo" required>
-        <Input id="logo" name="logo" type="file" accept="image/png,image/jpeg" required />
+    <AppForm form={form} className="flex flex-wrap items-end gap-3">
+      <div className="w-full"><RequiredFieldsNote /></div>
+      <Field label="Logo (PNG or JPEG, up to 1 MB)" htmlFor="logo" error={fieldError(form, "logo")} required>
+        <Input
+          id="logo"
+          name="logo"
+          type="file"
+          accept="image/png,image/jpeg"
+          onChange={(event) => {
+            form.setFieldValue("logo", event.currentTarget.files?.[0] ?? null);
+            form.setFieldTouched("logo", true);
+          }}
+          onBlur={() => form.setFieldTouched("logo", true)}
+        />
       </Field>
-      <Button type="submit">Save logo</Button>
+      <Button type="submit" disabled={form.isSubmitting || !form.isValid}>{form.isSubmitting ? "Saving..." : "Save logo"}</Button>
       {state.status === "error" && state.message ? <p role="alert" className="w-full rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
-    </form>
+    </AppForm>
   );
 }

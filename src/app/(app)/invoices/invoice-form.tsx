@@ -2,16 +2,12 @@
 
 import Link from"next/link";
 import { useActionState, useMemo, useState } from"react";
-import { submitFormAction } from"@/lib/form-action";
 import { Plus, Save, Trash2, X } from"lucide-react";
+import * as yup from "yup";
 
 import { Button, buttonClasses } from"@/components/ui/button";
-import {
- Field,
- Input,
- Select,
- Textarea,
-} from"@/components/ui/form-controls";
+import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
+import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { formatMoney } from"@/lib/utils";
 
 import { lookupItemDefaults } from"../items/actions";
@@ -110,6 +106,25 @@ const num = (value: string) => {
  const parsed = Number(value);
  return Number.isFinite(parsed) ? parsed : 0;
 };
+const PACK_RE = /^\d+\*\d+$/;
+
+const schema = yup.object({
+  id: yup.string(),
+  accountId: yup.string().when("invoiceType", { is: (v: string) => v !== "2", then: (s) => s.trim().required("Choose a customer"), otherwise: (s) => s }),
+  client: yup.string().when("invoiceType", { is: "2", then: (s) => s.trim().required("Quick customer name is required"), otherwise: (s) => s.max(120) }),
+  clientPhone: yup.string().max(30),
+  clientAddress: yup.string().max(300),
+  clientEmail: yup.string().email("Enter a valid email"),
+  invoiceNumber: yup.string(),
+  invoiceType: yup.string().required(),
+  invoiceDate: yup.string().required("Date is required"),
+  amount: yup.string().when("invoiceType", { is: "3", then: (s) => s.required("Amount is required").test("gt", "Amount must be greater than 0", (v) => Number(v) > 0), otherwise: (s) => s }),
+  markup: yup.string().test("num", "Markup cannot be negative", (v) => !v || Number(v) >= 0),
+  discountPct: yup.string().test("num", "Discount must be 0-100", (v) => !v || (Number(v) >= 0 && Number(v) <= 100)),
+  amountPaid: yup.string().test("num", "Amount paid cannot be negative", (v) => !v || Number(v) >= 0),
+  memo: yup.string().max(500, "Memo is too long"),
+  lines: yup.string(),
+});
 
 function lineAmounts(line: LineDraft) {
  const amount = round2(num(line.qty) * num(line.rate));
@@ -123,51 +138,60 @@ export function InvoiceForm({
  lines,
  accounts,
  items,
+ batches,
  restrictions,
  quickPhone,
  quickAddress,
  quickEmail,
- batches,
- allowExpiredSale,
+ allowExpiredSale = true,
 }: {
  invoice: InvoiceDefaults;
  lines: LineDraft[];
- accounts: { id: string; name: string; code: string; isCustomer: boolean }[];
+ accounts: { id: string; name: string; code: string }[];
  items: { name: string; pack: string | null }[];
+ batches: Record<string, StockBatch[]>;
  restrictions: Record<string, string[]>;
  quickPhone: string;
  quickAddress: string;
  quickEmail: string;
- batches: Record<string, StockBatch[]>;
- allowExpiredSale: boolean;
+ allowExpiredSale?: boolean;
 }) {
- const [state, formAction, pending] = useActionState<FormState, FormData>(
- saveInvoice,
- { status:"idle" }
- );
+ const [state, formAction] = useActionState<FormState, FormData>(saveInvoice, { status: "idle" });
+ const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines : [{ ...emptyLine }]);
+ const [linesTouched, setLinesTouched] = useState(false);
 
- const [rows, setRows] = useState<LineDraft[]>(
- lines.length > 0 ? lines : [{ ...emptyLine }]
- );
- const [amountPaid, setAmountPaid] = useState("0");
- const [type, setType] = useState(String(invoice?.invoiceType ?? 1));
- const [accountId, setAccountId] = useState(invoice?.accountId ??"");
- const [manualAmount, setManualAmount] = useState(
- invoice?.amount ? String(invoice.amount) :""
- );
- const [manualMarkup, setManualMarkup] = useState(
- invoice?.markup ? String(Math.round(invoice.markup * 100) / 100) :"0"
- );
- const [manualDiscount, setManualDiscount] = useState(
- invoice?.discountPct ? String(Math.round(invoice.discountPct * 100) / 100) :"0"
- );
- const isQuick = type ==="2";
- const isManual = type ==="3";
+ const form = useServerForm<Record<string, string>>({
+   initialValues: {
+     id: invoice?.id ?? "",
+     accountId: invoice?.accountId ?? "",
+     client: invoice?.client ?? "",
+     clientPhone: quickPhone ?? "",
+     clientAddress: quickAddress ?? "",
+     clientEmail: quickEmail ?? "",
+     invoiceType: String(invoice?.invoiceType ?? 1),
+     invoiceDate: invoice?.invoiceDate ?? new Date().toISOString().slice(0, 10),
+     amount: invoice?.amount ? String(invoice.amount) : "",
+     markup: invoice?.markup ? String(Math.round(invoice.markup * 100) / 100) : "0",
+     discountPct: invoice?.discountPct ? String(Math.round(invoice.discountPct * 100) / 100) : "0",
+     amountPaid: "0",
+     memo: invoice?.memo ?? "",
+     lines: "[]",
+   },
+   validationSchema: schema,
+   action: formAction,
+   state,
+ });
+
+ const amountPaid = String(form.values.amountPaid ?? "0");
+ const type = String(form.values.invoiceType ?? "1");
+ const accountId = String(form.values.accountId ?? "");
+ const manualAmount = String(form.values.amount ?? "");
+ const manualMarkup = String(form.values.markup ?? "0");
+ const manualDiscount = String(form.values.discountPct ?? "0");
+ const isQuick = type === "2";
+ const isManual = type === "3";
  const allowedItems = accountId ? restrictions[accountId] : undefined;
- const visibleItems =
- allowedItems && allowedItems.length > 0
- ? items.filter((item) => allowedItems.includes(item.name))
- : items;
+ const visibleItems = allowedItems && allowedItems.length > 0 ? items.filter((item) => allowedItems.includes(item.name)) : items;
 
  const totals = useMemo(() => {
  if (isManual) {
@@ -271,6 +295,16 @@ export function InvoiceForm({
  : [{ value:"", label: line.itemName ?"No stock" :"Choose an item", disabled: true }];
  }
 
+ const lineIssues = rows.map((line) => {
+   const issues: string[] = [];
+   if (!line.itemName.trim()) issues.push("Item is required.");
+   if (num(line.qty) <= 0) issues.push("Qty must be greater than 0.");
+   if (line.pack && !PACK_RE.test(line.pack.trim())) issues.push("Pack must be like 10*10 (numbers and * only).");
+   if (num(line.rate) < 0) issues.push("Rate cannot be negative.");
+   return issues;
+ });
+ const hasLineErrors = !isManual && lineIssues.some((issues) => issues.length > 0);
+
  const payload = JSON.stringify(
  isManual
  ? []
@@ -291,9 +325,10 @@ export function InvoiceForm({
  );
 
  return (
- <form onSubmit={submitFormAction(formAction)} className="space-y-5">
+ <AppForm form={form} className="space-y-5">
  {invoice ? <input type="hidden" name="id" value={invoice.id} /> : null}
  <input type="hidden" name="lines" value={payload} />
+ <RequiredFieldsNote />
 
  <div className="grid gap-4 sm:grid-cols-2">
  {isQuick ? (
@@ -302,14 +337,8 @@ export function InvoiceForm({
  so no customer needs to be created. Fill in the customer details below.
  </div>
  ) : (
- <Field label="Billed to" htmlFor="accountId" error={state.errors?.accountId}>
- <Select
- id="accountId"
- name="accountId"
- value={accountId}
- onChange={(event) => setAccountId(event.currentTarget.value)}
- required
- >
+ <Field label="Billed to" htmlFor="accountId" error={fieldError(form, "accountId")} required>
+ <Select {...bind(form, "accountId")}>
  <option value="">Choose an account…</option>
  {accounts.map((account) => (
  <option key={account.id} value={account.id}>
@@ -320,13 +349,8 @@ export function InvoiceForm({
  </Field>
  )}
 
- <Field label="Type" htmlFor="invoiceType" error={state.errors?.invoiceType}>
- <Select
- id="invoiceType"
- name="invoiceType"
- value={type}
- onChange={(event) => setType(event.target.value)}
- >
+ <Field label="Type" htmlFor="invoiceType" error={fieldError(form, "invoiceType")} required>
+ <Select {...bind(form, "invoiceType")}>
  <option value="1">Invoice</option>
  <option value="2">Quick</option>
  <option value="3">Manual</option>
@@ -336,82 +360,27 @@ export function InvoiceForm({
  </div>
 
  <div className="grid gap-4 sm:grid-cols-2">
- <Field
- label="Invoice date"
- htmlFor="invoiceDate"
- error={state.errors?.invoiceDate}
- >
- <Input
- id="invoiceDate"
- name="invoiceDate"
- type="date"
- defaultValue={invoice?.invoiceDate ?? new Date().toISOString().slice(0, 10)}
- required
- />
+ <Field label="Invoice date" htmlFor="invoiceDate" error={fieldError(form, "invoiceDate")} required>
+ <Input {...bind(form, "invoiceDate")} type="date" />
  </Field>
 
- <Field label="Client / patient" htmlFor="client" error={state.errors?.client}>
- <Input
- id="client"
- name="client"
- defaultValue={invoice?.client ??""}
- placeholder={
- type ==="2" ?"Quick invoice customer name" :"Optional name"
- }
- />
+ <Field label="Client / patient" htmlFor="client" error={fieldError(form, "client")} required={type === "2"}>
+ <Input {...bind(form, "client")} placeholder={type === "2" ? "Quick invoice customer name" : "Optional name"} />
  </Field>
  {type ==="2" ? (
  <>
- <Field label="Quick customer phone" htmlFor="clientPhone" error={state.errors?.clientPhone}>
- <Input id="clientPhone" name="clientPhone" defaultValue={quickPhone} placeholder="Phone number" />
- </Field>
- <Field label="Quick customer address" htmlFor="clientAddress" error={state.errors?.clientAddress}>
- <Input id="clientAddress" name="clientAddress" defaultValue={quickAddress} placeholder="Optional" />
- </Field>
- <Field label="Quick customer email" htmlFor="clientEmail" error={state.errors?.clientEmail}>
- <Input id="clientEmail" name="clientEmail" type="email" defaultValue={quickEmail} placeholder="Optional" />
- </Field>
+ <Field label="Quick customer phone" htmlFor="clientPhone" error={fieldError(form, "clientPhone")} required={type === "2"}><Input {...bind(form, "clientPhone")} placeholder="Phone number" /></Field>
+ <Field label="Quick customer address" htmlFor="clientAddress" error={fieldError(form, "clientAddress")}><Input {...bind(form, "clientAddress")} placeholder="Optional" /></Field>
+ <Field label="Quick customer email" htmlFor="clientEmail" error={fieldError(form, "clientEmail")} hint="Must be a valid email if provided"><Input {...bind(form, "clientEmail")} type="email" placeholder="Optional" /></Field>
  </>
  ) : null}
  </div>
 
  {isManual ? (
  <div className="grid gap-4 sm:grid-cols-3">
- <Field label="Amount" htmlFor="amount" error={state.errors?.amount}>
- <Input
- id="amount"
- name="amount"
- type="number"
- step="0.01"
- min="0"
- value={manualAmount}
- onChange={(event) => setManualAmount(event.currentTarget.value)}
- placeholder="0.00"
- />
- </Field>
- <Field label="Markup %" htmlFor="markup" error={state.errors?.markup}>
- <Input
- id="markup"
- name="markup"
- type="number"
- step="0.01"
- min="0"
- value={manualMarkup}
- onChange={(event) => setManualMarkup(event.currentTarget.value)}
- />
- </Field>
- <Field label="Discount %" htmlFor="discountPct" error={state.errors?.discountPct}>
- <Input
- id="discountPct"
- name="discountPct"
- type="number"
- step="0.01"
- min="0"
- max="100"
- value={manualDiscount}
- onChange={(event) => setManualDiscount(event.currentTarget.value)}
- />
- </Field>
+ <Field label="Amount" htmlFor="amount" error={fieldError(form, "amount")} required hint="Must be greater than 0"><Input {...bind(form, "amount")} type="number" step="0.01" min="0" placeholder="0.00" /></Field>
+ <Field label="Markup %" htmlFor="markup" error={fieldError(form, "markup")}><Input {...bind(form, "markup")} type="number" step="0.01" min="0" /></Field>
+ <Field label="Discount %" htmlFor="discountPct" error={fieldError(form, "discountPct")}><Input {...bind(form, "discountPct")} type="number" step="0.01" min="0" max="100" /></Field>
  <p className="text-xs text-[var(--text-muted)] sm:col-span-3">
  Manual invoices carry an amount, a markup percentage and a discount percentage
  instead of item lines.
@@ -439,6 +408,7 @@ export function InvoiceForm({
  <tbody className="divide-y divide-[var(--border)]">
  {rows.map((line, index) => {
  const amounts = lineAmounts(line);
+ const issues = linesTouched ? lineIssues[index] ?? [] : [];
  return (
  <tr key={index} className="align-top">
  <td className="px-2 py-2">
@@ -448,10 +418,12 @@ export function InvoiceForm({
  onChange={(event) =>
  pickItem(index, event.currentTarget.value)
  }
+ onBlur={() => setLinesTouched(true)}
  placeholder="Item name"
  className="min-w-40"
  aria-label={`Item name, line ${index + 1}`}
  />
+ {issues.includes("Item is required.") ? <p className="mt-1 text-xs font-medium text-rose-700">Item is required.</p> : null}
  </td>
  <td className="px-2 py-2">
  <Input
@@ -459,10 +431,12 @@ export function InvoiceForm({
  onChange={(event) =>
  updateRow(index, { pack: event.currentTarget.value })
  }
- placeholder="1*10"
+ onBlur={() => setLinesTouched(true)}
+ placeholder="e.g. 10*10"
  className="w-24"
  aria-label={`Pack, line ${index + 1}`}
  />
+ {issues.includes("Pack must be like 10*10 (numbers and * only).") ? <p className="mt-1 text-xs font-medium text-rose-700">Pack must be like 10*10 (numbers and * only).</p> : null}
  </td>
  <td className="px-2 py-2">
  <Select
@@ -490,9 +464,11 @@ export function InvoiceForm({
  onChange={(event) =>
  updateRow(index, { qty: event.currentTarget.value })
  }
+ onBlur={() => setLinesTouched(true)}
  className="w-24"
  aria-label={`Quantity, line ${index + 1}`}
  />
+ {issues.includes("Qty must be greater than 0.") ? <p className="mt-1 text-xs font-medium text-rose-700">Qty must be greater than 0.</p> : null}
  </td>
  <td className="px-2 py-2">
  <Input
@@ -503,9 +479,11 @@ export function InvoiceForm({
  onChange={(event) =>
  updateRow(index, { rate: event.currentTarget.value })
  }
+ onBlur={() => setLinesTouched(true)}
  className="w-28"
  aria-label={`Rate, line ${index + 1}`}
  />
+ {issues.includes("Rate cannot be negative.") ? <p className="mt-1 text-xs font-medium text-rose-700">Rate cannot be negative.</p> : null}
  </td>
  <td className="px-2 py-2">
  <Input
@@ -561,6 +539,8 @@ export function InvoiceForm({
  ))}
  </datalist>
 
+ {linesTouched && hasLineErrors ? <p className="text-xs font-medium text-rose-700">Fix the line errors above to save.</p> : null}
+
  <button
  type="button"
  onClick={addRow}
@@ -574,28 +554,9 @@ export function InvoiceForm({
 
  <div className="grid gap-4 sm:grid-cols-2">
  <div className="space-y-4">
- <Field label="Amount received now" htmlFor="amountPaid">
- <Input
- id="amountPaid"
- name="amountPaid"
- type="number"
- step="0.01"
- min="0"
- value={amountPaid}
- onChange={(event) => setAmountPaid(event.currentTarget.value)}
- />
- </Field>
- <Field label="Receipt no." htmlFor="receiptNo">
- <Input id="receiptNo" name="receiptNo" placeholder="If money received" />
- </Field>
- <Field label="Memo" htmlFor="memo" error={state.errors?.memo}>
- <Textarea
- id="memo"
- name="memo"
- defaultValue={invoice?.memo ??""}
- placeholder="Optional notes for this invoice"
- />
- </Field>
+ <Field label="Amount received now" htmlFor="amountPaid" error={fieldError(form, "amountPaid")} hint="0 or more"><Input {...bind(form, "amountPaid")} type="number" step="0.01" min="0" /></Field>
+ <Field label="Receipt no." htmlFor="receiptNo"><Input id="receiptNo" name="receiptNo" placeholder="If money received" /></Field>
+ <Field label="Memo" htmlFor="memo" error={fieldError(form, "memo")}><Textarea {...bind(form, "memo")} placeholder="Optional notes for this invoice" /></Field>
  </div>
 
  <div className="h-fit rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm">
@@ -662,9 +623,9 @@ export function InvoiceForm({
  ) : null}
 
  <div className="flex items-center gap-2">
- <Button type="submit" disabled={pending}>
+ <Button type="submit" disabled={form.isSubmitting || !form.isValid || hasLineErrors}>
  <Save size={16} />
- {pending ?"Saving…" : invoice ?"Save changes" :"Save invoice"}
+ {form.isSubmitting ? "Saving..." : invoice ? "Save changes" : "Save invoice"}
  </Button>
  {invoice ? (
  <Link href="/invoices" className={buttonClasses("outline")}>
@@ -678,7 +639,7 @@ export function InvoiceForm({
  Batch defaults to the earliest expiry that is still sellable. MRP, expiry
  and free quantity are stored but not shown in this compact grid.
  </p>
- </form>
+ </AppForm>
  );
 }
 

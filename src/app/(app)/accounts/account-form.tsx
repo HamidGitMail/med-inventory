@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useMemo } from "react";
 import { Save, X } from "lucide-react";
 import * as yup from "yup";
 
@@ -9,7 +9,7 @@ import { Button, buttonClasses } from "@/components/ui/button";
 import { Field, Input, Label, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { salutations, statusName, statusOptions } from "@/lib/accounts";
-import type { AccountType } from "@/lib/validation";
+import { normalizeEmail, normalizePhone, type AccountType } from "@/lib/validation";
 
 import { saveAccount, type FormState } from "./actions";
 
@@ -59,51 +59,105 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-const schema = yup.object({
-  id: yup.string(),
-  type: yup.string().oneOf(["CUSTOMER", "DISTRIBUTOR"]).required(),
-  firstName: yup.string().trim().required("First name is required").max(60, "First name is too long"),
-  middleName: yup.string().max(60, "Middle name is too long"),
-  lastName: yup.string().trim().required("Last name is required").max(60, "Last name is too long"),
-  salutation: yup.string(),
-  parent: yup.string().max(120, "Parent / firm name is too long"),
-  groupId: yup.string(),
-  status: yup.string().required("Status is required"),
-  phone: yup.string().max(30, "Phone number is too long"),
-  mobile: yup.string().max(30, "Mobile number is too long"),
-  home: yup.string().max(30, "Home phone is too long"),
-  workContact: yup.string().max(30, "Work phone is too long"),
-  fax: yup.string().max(30, "Fax is too long"),
-  skype: yup.string().max(120, "Skype is too long"),
-  facebook: yup.string().max(200, "Facebook is too long"),
-  email: yup.string().email("Enter a valid email address").max(120, "Email is too long"),
-  website: yup.string().max(200, "Website is too long"),
-  address1: yup.string().max(200, "Address is too long"),
-  city: yup.string().max(80, "City is too long"),
-  state: yup.string().max(80, "State is too long"),
-  zip: yup.string().max(20, "PIN / ZIP is too long"),
-  openingBalance: yup.string().test("non-negative", "Opening balance cannot be negative", (v) => !v || Number(v) >= 0),
-  openingDate: yup.string(),
-  creditDays: yup.string().test("non-negative", "Credit days cannot be negative", (v) => !v || (Number(v) >= 0 && Number.isInteger(Number(v)))),
-  gstTinNumber: yup.string().max(30, "GSTIN is too long"),
-  cstNumber: yup.string().max(30, "CST number is too long"),
-  licenseNumber: yup.string().max(60, "Licence number is too long"),
-  memo: yup.string().max(2000, "Memo is too long"),
-  code: yup.string(),
-});
+type ExistingAccount = {
+  id: string;
+  code: string;
+  phone: string | null;
+  mobile: string | null;
+  email: string | null;
+};
 
-type Values = yup.InferType<typeof schema>;
+function makeSchema(existingAccounts: ExistingAccount[], currentId: string) {
+  const others = existingAccounts.filter((row) => row.id !== currentId);
+  const usedCodes = new Set(
+    others.map((row) => row.code.trim().toLocaleLowerCase()).filter(Boolean)
+  );
+  const usedPhones = new Set(
+    others.flatMap((row) =>
+      [row.phone, row.mobile]
+        .map((value) => normalizePhone(value ?? ""))
+        .filter(Boolean)
+    )
+  );
+  const usedEmails = new Set(
+    others.map((row) => normalizeEmail(row.email ?? "")).filter(Boolean)
+  );
+  const uniquePhone = (value: string | undefined) => {
+    const phone = normalizePhone(value ?? "");
+    return !phone || !usedPhones.has(phone);
+  };
+  const uniqueEmail = (value: string | undefined) => {
+    const email = normalizeEmail(value ?? "");
+    return !email || !usedEmails.has(email);
+  };
+
+  return yup.object({
+    id: yup.string(),
+    type: yup.string().oneOf(["CUSTOMER", "DISTRIBUTOR"]).required(),
+    firstName: yup.string().trim().required("First name is required").max(60, "First name is too long"),
+    middleName: yup.string().max(60, "Middle name is too long"),
+    lastName: yup.string().trim().required("Last name is required").max(60, "Last name is too long"),
+    salutation: yup.string(),
+    parent: yup.string().max(120, "Parent / firm name is too long"),
+    groupId: yup.string(),
+    status: yup.string().required("Status is required"),
+    phone: yup
+      .string()
+      .max(30, "Phone number is too long")
+      .test("unique-phone", "Another account already uses this phone number", uniquePhone),
+    mobile: yup
+      .string()
+      .max(30, "Mobile number is too long")
+      .test("unique-mobile", "Another account already uses this phone number", uniquePhone),
+    home: yup.string().max(30, "Home phone is too long"),
+    workContact: yup.string().max(30, "Work phone is too long"),
+    fax: yup.string().max(30, "Fax is too long"),
+    skype: yup.string().max(120, "Skype is too long"),
+    facebook: yup.string().max(200, "Facebook is too long"),
+    email: yup
+      .string()
+      .email("Enter a valid email address")
+      .max(120, "Email is too long")
+      .test("unique-email", "Another account already uses this email address", uniqueEmail),
+    website: yup.string().max(200, "Website is too long"),
+    address1: yup.string().max(200, "Address is too long"),
+    city: yup.string().max(80, "City is too long"),
+    state: yup.string().max(80, "State is too long"),
+    zip: yup.string().max(20, "PIN / ZIP is too long"),
+    openingBalance: yup.string().test("non-negative", "Opening balance cannot be negative", (v) => !v || Number(v) >= 0),
+    openingDate: yup.string(),
+    creditDays: yup.string().test("non-negative", "Credit days cannot be negative", (v) => !v || (Number(v) >= 0 && Number.isInteger(Number(v)))),
+    gstTinNumber: yup.string().max(30, "GSTIN is too long"),
+    cstNumber: yup.string().max(30, "CST number is too long"),
+    licenseNumber: yup.string().max(60, "Licence number is too long"),
+    memo: yup.string().max(2000, "Memo is too long"),
+    code: yup
+      .string()
+      .test("unique-code", "That account code is already in use", (value) => {
+        const code = (value ?? "").trim().toLocaleLowerCase();
+        return !code || !usedCodes.has(code);
+      }),
+  });
+}
+
+type Values = yup.InferType<ReturnType<typeof makeSchema>>;
 
 export function AccountForm({
   account,
   groups,
   nextCodes,
+  existingAccounts,
 }: {
   account: AccountDefaults | null;
   groups: GroupOption[];
   nextCodes: { customer: string; distributor: string };
+  existingAccounts: ExistingAccount[];
 }) {
   const [state, formAction] = useActionState<FormState, FormData>(saveAccount, { status: "idle" });
+  const schema = useMemo(
+    () => makeSchema(existingAccounts, account?.id ?? ""),
+    [existingAccounts, account?.id]
+  );
 
   const form = useServerForm<Values>({
     initialValues: {

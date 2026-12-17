@@ -12,8 +12,8 @@ export type FormState = { status: "idle" | "error"; message?: string; errors?: R
 export async function saveLabelAction(_prev: FormState, formData: FormData): Promise<FormState> {
  const session = await requireSession();
  const id = field(formData,"id") || null;
- const key = field(formData,"key");
- const value = field(formData,"value");
+ const key = field(formData,"labelKey");
+ const value = field(formData,"labelValue");
  const result = await saveCustomLabel({ shopId: session.shopId, id, key, value });
  revalidatePath("/labels");
  redirect(result.ok ? `/labels?flash=${encodeURIComponent(id ?"Label updated" :"Label saved")}` : `/labels?error=${encodeURIComponent(result.code ==="duplicate_name" ?"Label key already exists." :"Label could not be saved.")}`);

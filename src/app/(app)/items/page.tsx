@@ -27,8 +27,9 @@ export default async function ItemsPage({
  const session = await requireSession();
  const { q ="", edit, defaults, flash, error } = await searchParams;
 
- const [items, groups, editingItem, defaultsItem, defaultRows] = await Promise.all([
+ const [items, catalogItems, groups, editingItem, defaultsItem, defaultRows] = await Promise.all([
  listItems(session.shopId, q),
+ listItems(session.shopId, ""),
  listGroups(session.shopId),
  edit ? getItem(session.shopId, edit) : Promise.resolve(null),
  defaults ? getItem(session.shopId, defaults) : Promise.resolve(null),
@@ -265,6 +266,7 @@ export default async function ItemsPage({
  key={editing?.id ??"new"}
  item={editing}
  groups={itemGroups}
+ existingItems={catalogItems.map((row) => ({ id: row.id, name: row.name, barcode: row.barcode }))}
  />
  </CardBody>
  </Card>

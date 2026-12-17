@@ -73,6 +73,15 @@ export type AccountStatus = (typeof accountStatuses)[number];
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** Shared duplicate checks: emails and phone numbers are compared ignoring case/format. */
+export function normalizeEmail(value: string) {
+  return value.trim().toLocaleLowerCase();
+}
+
+export function normalizePhone(value: string) {
+  return value.replace(/\D/g, "");
+}
+
 /**
  * Ported from the legacy account form: code, first name and last name are
  * mandatory; everything else is optional. The group defaults to

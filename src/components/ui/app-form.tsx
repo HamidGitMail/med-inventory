@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { FormikProvider, useFormik, type FormikConfig, type FormikProps, type FormikValues } from "formik";
+import { FormikProvider, useFormik, type FormikConfig, type FormikErrors, type FormikProps, type FormikTouched, type FormikValues } from "formik";
 import { startTransition, useEffect, type ReactNode } from "react";
 import type { SimpleFormState } from "@/lib/form-state";
 
@@ -8,7 +8,7 @@ export type ServerFormState = SimpleFormState & { errors?: Record<string, string
 
 /**
  * Bridges Formik (client-side, Yup validation) with a Next.js server action
- * dispatched via useActionState. Validates on change + blur; messages show on touch/submit.
+ * dispatched via useActionState. Validates on change + blur; messages show only on touch.
  */
 export function useServerForm<T extends FormikValues>({
   initialValues,
@@ -49,10 +49,10 @@ export function useServerForm<T extends FormikValues>({
         if (messages && messages.length > 0) fieldErrors[key] = messages[0];
       }
       if (Object.keys(fieldErrors).length > 0) {
-        form.setErrors({ ...form.errors, ...fieldErrors } as any);
+        form.setErrors({ ...form.errors, ...fieldErrors } as FormikErrors<T>);
         const touched: Record<string, boolean> = {};
         for (const key of Object.keys(fieldErrors)) touched[key] = true;
-        form.setTouched({ ...form.touched, ...touched } as any, false);
+        form.setTouched({ ...form.touched, ...touched } as FormikTouched<T>, false);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -96,12 +96,11 @@ export function AppForm<T extends FormikValues>({
   );
 }
 
-/** Returns the error to display for a field (only after touch or submit). */
+/** Returns the error to display for a field (only after touch). */
 export function fieldError<T extends FormikValues>(form: FormikProps<T>, name: keyof T & string): string | undefined {
-  const touched = (form.touched as any)[name];
-  const error = (form.errors as any)[name];
-  const submitCount = form.submitCount ?? 0;
-  if ((touched || submitCount > 0) && typeof error === "string" && error) return error;
+  const touched = (form.touched as Record<string, unknown>)[name];
+  const error = (form.errors as Record<string, unknown>)[name];
+  if (touched && typeof error === "string" && error) return error;
   return undefined;
 }
 
@@ -110,7 +109,7 @@ export function bind<T extends FormikValues>(form: FormikProps<T>, name: keyof T
   return {
     name,
     id: name,
-    value: (form.values as any)[name] ?? "",
+    value: String((form.values as Record<string, unknown>)[name] ?? ""),
     onChange: form.handleChange,
     onBlur: form.handleBlur,
   } as const;
@@ -120,7 +119,7 @@ export function bindCheck<T extends FormikValues>(form: FormikProps<T>, name: ke
   return {
     name,
     id: name,
-    checked: Boolean((form.values as any)[name]),
+    checked: Boolean((form.values as Record<string, unknown>)[name]),
     onChange: form.handleChange,
     onBlur: form.handleBlur,
   } as const;

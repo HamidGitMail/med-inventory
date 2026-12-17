@@ -9,11 +9,12 @@ import { requireAccess, requireSession } from"@/lib/auth";
 import { ACCESS, MODULE } from"@/lib/modules";
 import {
  deleteAccount as deleteAccountProcedure,
+ listAccounts,
  saveAccount as saveAccountProcedure,
  saveAccountContacts as saveAccountContactsProcedure,
  saveAccountItems as saveAccountItemsProcedure,
 } from"@/lib/procedures";
-import { accountSchema, field, issuesToErrors } from"@/lib/validation";
+import { accountSchema, field, issuesToErrors, normalizeEmail, normalizePhone } from"@/lib/validation";
 
 export type FormState = {
  status:"idle" |"error";
@@ -66,6 +67,35 @@ export async function saveAccount(
  }
 
  const input = parsed.data;
+
+ const existingAccounts = await listAccounts(session.shopId,"all","");
+ const phone = normalizePhone(input.phone);
+ const mobile = normalizePhone(input.mobile);
+ const email = normalizeEmail(input.email);
+ const others = existingAccounts.filter((row) => row.id !== input.id);
+ const usedPhones = new Set(
+ others.flatMap((row) =>
+ [normalizePhone(row.phone ?? ""), normalizePhone(row.mobile ?? "")].filter(Boolean)
+ )
+ );
+ const usedEmails = new Set(
+ others.map((row) => normalizeEmail(row.email ??"")).filter(Boolean)
+ );
+ const duplicatePhone = Boolean((phone && usedPhones.has(phone)) || (mobile && usedPhones.has(mobile)));
+ const duplicateEmail = Boolean(email && usedEmails.has(email));
+
+ if (duplicatePhone || duplicateEmail) {
+ const errors: Record<string,string[]> = {};
+ if (phone && usedPhones.has(phone)) errors.phone = ["Another account already uses this phone number."];
+ if (mobile && usedPhones.has(mobile)) errors.mobile = ["Another account already uses this phone number."];
+ if (duplicateEmail) errors.email = ["Another account already uses this email address."];
+ return {
+ status:"error",
+ message:"Another account already uses those contact details.",
+ errors,
+ };
+ }
+
  const result = await saveAccountProcedure({
  shopId: session.shopId,
  id: input.id,
