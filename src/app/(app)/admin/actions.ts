@@ -41,10 +41,9 @@ export async function createShop(_prev: SimpleFormState, formData: FormData): Pr
 }
 
 export async function createSuperAdmin(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
- const session = await requireSuperAdmin();
+ await requireSuperAdmin();
  const password = field(formData,"password");
  const result = await createSuperAdminProc({
- shopId: session.shopId,
  loginName: field(formData,"loginName"),
  displayName: field(formData,"displayName"),
  passwordHash: password ? await hash(password, 12) :"",
@@ -54,4 +53,11 @@ export async function createSuperAdmin(_prev: SimpleFormState, formData: FormDat
  return { status:"error", message: errorMessages[result.code ??""] ??"Super admin could not be added" };
  }
  redirect(`/admin?flash=${encodeURIComponent("Super admin added")}`);
+}
+
+/** Return from an opened shop to the global all-shops view. */
+export async function closeShop() {
+ const session = await requireSuperAdmin();
+ await createSession({ ...session, shopId: "", roleId: "" });
+ redirect("/admin");
 }

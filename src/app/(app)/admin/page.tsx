@@ -10,7 +10,7 @@ import { requireSuperAdmin } from"@/lib/auth";
 import { listShops, listSuperAdmins } from"@/lib/procedures";
 import { formatDate } from"@/lib/utils";
 
-import { createShop, createSuperAdmin, openShop } from"./actions";
+import { closeShop, createShop, createSuperAdmin, openShop } from"./actions";
 
 export const instant = false;
 
@@ -28,8 +28,13 @@ export default async function AdminPage({
  <div>
  <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">Shops</h1>
  <p className="mt-1 text-sm text-[var(--text-muted)]">
- Super admin area. Open any shop to view or configure it; shop users only ever see their own shop.
+ Global view of every shop. Open a shop when you need to work inside it; shop users only ever see their own shop.
  </p>
+ {session.shopId ? (
+ <form action={closeShop} className="mt-3">
+ <Button type="submit" variant="outline">View all shops</Button>
+ </form>
+ ) : null}
  </div>
 
  <Flash message={flash} />

@@ -63,6 +63,18 @@ export async function login(
  await recordLoginSuccess(user.user_id);
  await rememberLoginName(formData, loginName);
 
+ // Super admins are global users: no shop assignment is needed or used.
+ if (user.is_super_admin) {
+ await createSession({
+ userId: user.user_id,
+ shopId: "",
+ roleId: "",
+ loginName: user.login_name,
+ isSuperAdmin: true,
+ });
+ redirect("/admin");
+ }
+
  const shops = await listUserShops(user.user_id);
 
  if (shops.length === 0) {

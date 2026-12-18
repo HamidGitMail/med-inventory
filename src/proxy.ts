@@ -13,7 +13,7 @@ export async function proxy(request: NextRequest) {
  const session = token ? await verifySessionToken(token) : null;
 
  if (session && pathname ==="/login" && !request.nextUrl.searchParams.has("reason")) {
- return NextResponse.redirect(new URL("/dashboard", request.url));
+ return NextResponse.redirect(new URL(session.isSuperAdmin ?"/admin" :"/dashboard", request.url));
  }
 
  if (!session && pathname !=="/login") {

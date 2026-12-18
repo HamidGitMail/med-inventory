@@ -18,9 +18,9 @@ export default async function AppLayout({
  const [shop, globalRows, status, accessMap, userShops] = await Promise.all([
  getShop(session.shopId),
  listGlobalSettings(session.shopId),
- getUserStatus(session.shopId, session.userId),
+ session.isSuperAdmin ? Promise.resolve(null) : getUserStatus(session.shopId, session.userId),
  session.isSuperAdmin ? Promise.resolve(new Map<string, number>()) : getModuleAccess(session.roleId),
- listUserShops(session.userId),
+ session.isSuperAdmin ? Promise.resolve([]) : listUserShops(session.userId),
  ]);
 
  const roleName = session.isSuperAdmin ?"Super Admin" : (status?.role_name ??"—");
@@ -53,7 +53,7 @@ export default async function AppLayout({
  <CurrencyProvider symbol={currencySymbol}>
  <div className="min-h-screen bg-[var(--background)]">
  <AppShell
- shopName={shop?.name ??"Your shop"}
+ shopName={session.isSuperAdmin && !session.shopId ?"All shops" : (shop?.name ??"Your shop")}
  userName={session.loginName}
  roleName={roleName}
  moduleAccess={moduleAccess}

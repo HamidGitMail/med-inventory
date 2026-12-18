@@ -981,8 +981,8 @@ export async function createShop(input: { name: string; city: string; phone: str
 export async function listSuperAdmins() {
  return prisma.$queryRaw<SuperAdminRow[]>(Prisma.sql`select * from hb_super_admins_list()`);
 }
-export async function createSuperAdmin(input: { shopId: string; loginName: string; displayName: string; passwordHash: string }) {
- return write(Prisma.sql`select hb_super_admin_create(${input.shopId}::text, ${input.loginName}::text, ${input.displayName}::text, ${input.passwordHash}::text) as result`);
+export async function createSuperAdmin(input: { loginName: string; displayName: string; passwordHash: string }) {
+ return write(Prisma.sql`select hb_super_admin_create(${input.loginName}::text, ${input.displayName}::text, ${input.passwordHash}::text) as result`);
 }
 
 // ---------------------------------------------------------------------------
@@ -1385,6 +1385,21 @@ export type UserStatusRow = {
 export async function getUserStatus(shopId: string, userId: string) {
  const rows = await prisma.$queryRaw<UserStatusRow[]>(
  Prisma.sql`select * from hb_user_status(${shopId}::text, ${userId}::text)`
+ );
+ return rows[0] ?? null;
+}
+
+export type GlobalUserStatusRow = {
+ is_active: boolean;
+ login_name: string;
+ display_name: string | null;
+ is_super_admin: boolean;
+};
+
+/** Super admins have no shop link, so their status comes from the user row itself. */
+export async function getUserGlobalStatus(userId: string) {
+ const rows = await prisma.$queryRaw<GlobalUserStatusRow[]>(
+ Prisma.sql`select u."isActive" as is_active, u."loginName" as login_name, u."displayName" as display_name, u."isSuperAdmin" as is_super_admin from "User" u where u.id = ${userId}::text limit 1`
  );
  return rows[0] ?? null;
 }

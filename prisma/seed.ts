@@ -82,7 +82,7 @@ async function main() {
 
   // Super admin
   const superHash = await bcrypt.hash(SUPER_PASSWORD, 10);
-  const superUser = await prisma.user.upsert({
+  await prisma.user.upsert({
     where: { loginName: SUPER_LOGIN },
     update: { passwordHash: superHash, isSuperAdmin: true },
     create: {
@@ -91,12 +91,6 @@ async function main() {
       displayName: "Super Admin",
       isSuperAdmin: true,
     },
-  });
-
-  await prisma.userShop.upsert({
-    where: { userId_shopId: { userId: superUser.id, shopId: shop.id } },
-    update: { roleId: ownerRoleId },
-    create: { userId: superUser.id, shopId: shop.id, roleId: ownerRoleId },
   });
 
   await prisma.shopSettings.upsert({

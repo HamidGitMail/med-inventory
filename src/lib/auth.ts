@@ -5,7 +5,7 @@ import { cookies } from"next/headers";
 import { redirect } from"next/navigation";
 
 import { type AccessBit, canAccess, getModuleAccess, type ModuleName } from"@/lib/modules";
-import { getUserStatus } from"@/lib/procedures";
+import { getUserGlobalStatus, getUserStatus } from"@/lib/procedures";
 import { getSession } from"@/lib/session";
 import {
  SESSION_COOKIE,
@@ -30,15 +30,23 @@ export async function createSession(payload: SessionPayload) {
 }
 
 const activeUser = cache((shopId: string, userId: string) => getUserStatus(shopId, userId));
+const activeGlobalUser = cache((userId: string) => getUserGlobalStatus(userId));
 
 export async function requireSession(): Promise<SessionPayload> {
  const session = await getSession();
  if (!session) redirect("/login");
 
- const status = await activeUser(session.shopId, session.userId);
+ const status = session.isSuperAdmin
+ ? await activeGlobalUser(session.userId)
+ : await activeUser(session.shopId, session.userId);
  if (!status || !status.is_active) redirect("/login?reason=inactive");
 
- return { ...session, roleId: status.role_id, loginName: status.login_name, isSuperAdmin: status.is_super_admin };
+ return {
+ ...session,
+ roleId: "role_id" in status ? String(status.role_id) :"",
+ loginName: status.login_name,
+ isSuperAdmin: status.is_super_admin,
+ };
 }
 
 export async function requireAccess(module: ModuleName, bit: AccessBit): Promise<SessionPayload> {
