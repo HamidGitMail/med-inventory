@@ -1,4 +1,4 @@
-﻿import Link from"next/link";
+import Link from"next/link";
 import { Package, Search } from"lucide-react";
 
 import { Badge } from"@/components/ui/badge";
@@ -46,7 +46,7 @@ export default async function StockPage({
  toolbar={
  <form method="get" className="relative w-full sm:w-56">
  <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
- <Input name="q" defaultValue={q} placeholder="Item or batch…" className="pl-9" />
+ <Input name="q" defaultValue={q} placeholder="Item or batch..." className="pl-9" />
  </form>
  }
  actions={<ExportMenu view="stock" />}
@@ -80,7 +80,7 @@ export default async function StockPage({
  <p className="font-medium text-[var(--text)]">{m.move_type} #{m.reference}</p>
  <p className="text-xs text-[var(--text-muted)]">{m.party}</p>
  </td>
- <td className="px-3 py-3 text-[var(--text)]">{m.batch ??"—"}</td>
+ <td className="px-3 py-3 text-[var(--text)]">{m.batch ??""}</td>
  <td className={`px-3 py-3 text-right font-medium ${Number(m.qty) < 0 ?"text-rose-600" :"text-[var(--color-teal)]"}`}>
  {Number(m.qty) > 0 ?"+" :""}{Number(m.qty)}
  </td>
@@ -103,8 +103,8 @@ export default async function StockPage({
  const tone = daysLeft === null ?"text-[var(--text)]" : daysLeft < 0 ?"text-rose-600 font-medium" : daysLeft <= 30 ?"text-amber-600 font-medium" :"text-[var(--text)]";
  return (
  <tr key={row.id}>
- <td className="px-5 py-3"><Link href={`/stock?history=${encodeURIComponent(row.item_name)}`} className="font-medium text-[var(--text)] hover:text-[var(--color-teal)]">{row.item_name}</Link><p className="text-xs text-[var(--text-muted)]">{row.pack ??"—"}</p></td>
- <td className="px-3 py-3 text-[var(--text)]">{row.batch ??"—"}</td>
+ <td className="px-5 py-3"><Link href={`/stock?history=${encodeURIComponent(row.item_name)}`} className="font-medium text-[var(--text)] hover:text-[var(--color-teal)]">{row.item_name}</Link><p className="text-xs text-[var(--text-muted)]">{row.pack ??""}</p></td>
+ <td className="px-3 py-3 text-[var(--text)]">{row.batch ??""}</td>
  <td className="px-3 py-3 text-right font-medium text-[var(--text)]">{Number(row.qty)}</td>
  <td className="px-3 py-3 text-right text-[var(--text)]">{row.units}</td>
  <td className={`whitespace-nowrap px-3 py-3 ${tone}`}>{formatDate(row.exp_date)}{daysLeft !== null ? <p className="text-xs">{daysLeft < 0 ? `Expired ${Math.abs(daysLeft)}d ago` : `${daysLeft}d left`}</p> : null}</td>
@@ -125,7 +125,7 @@ export default async function StockPage({
  </Card>
  </div>
 
- <Card className="h-fit"><CardHeader><CardTitle>Reconcile stock</CardTitle></CardHeader><CardBody><ReconcileForm items={items.map((i) => ({ id: i.id, name: i.name }))} /></CardBody></Card>
+ <Card className="h-fit"><CardHeader><CardTitle>Reconcile stock</CardTitle></CardHeader><CardBody><ReconcileForm items={items.map((i) => ({ id: i.id, name: i.name, pack: i.pack }))} /></CardBody></Card>
  </SplitWorkspace>
  </div>
  );

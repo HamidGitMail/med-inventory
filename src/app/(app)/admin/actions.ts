@@ -5,7 +5,7 @@ import { redirect } from"next/navigation";
 
 import { createSession, requireSuperAdmin } from"@/lib/auth";
 import type { SimpleFormState } from"@/lib/form-state";
-import { createShop as createShopProc, createSuperAdmin as createSuperAdminProc, getShop } from"@/lib/procedures";
+import { createShop as createShopProc, createSuperAdmin as createSuperAdminProc, getShop, saveSettings } from"@/lib/procedures";
 import { field } from"@/lib/validation";
 
 const errorMessages: Record<string, string> = {
@@ -38,6 +38,32 @@ export async function createShop(_prev: SimpleFormState, formData: FormData): Pr
  return { status:"error", message: errorMessages[result.code ??""] ??"Shop could not be created" };
  }
  redirect(`/admin?flash=${encodeURIComponent("Shop created")}`);
+}
+
+export async function updateShop(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
+ await requireSuperAdmin();
+ const shopId = field(formData, "shopId");
+ if (!shopId) return { status: "error", message: "Shop not found." };
+
+ const result = await saveSettings({
+  shopId,
+  name: field(formData, "name"),
+  address: field(formData, "address"),
+  city: field(formData, "city"),
+  state: field(formData, "state"),
+  phone: field(formData, "phone"),
+  email: field(formData, "email"),
+  pin: field(formData, "pin"),
+  greeting: field(formData, "greeting"),
+  license_number: field(formData, "licenseNumber"),
+  gst_tin_number: field(formData, "gstTinNumber"),
+  cst_number: field(formData, "cstNumber"),
+  website: field(formData, "website"),
+ });
+ revalidatePath("/admin");
+ revalidatePath("/settings");
+ if (!result.ok) return { status: "error", message: "Shop could not be updated." };
+ redirect(`/admin?flash=${encodeURIComponent("Shop updated")}`);
 }
 
 export async function createSuperAdmin(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {

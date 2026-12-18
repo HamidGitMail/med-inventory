@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { Save } from "lucide-react";
 import * as yup from "yup";
 
@@ -8,6 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select } from "@/components/ui/form-controls";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { reconcileStock, type FormState } from "./actions";
+
+function packFactor(pack: string | null | undefined) {
+  const match = /^\s*(\d+(?:\.\d+)?)\s*[*xX]\s*(\d+(?:\.\d+)?)\s*$/.exec(pack ?? "");
+  return match ? Number(match[1]) * Number(match[2]) : null;
+}
 
 const schema = yup.object({
   itemId: yup.string().trim().required("Select an item"),
@@ -23,7 +28,7 @@ const schema = yup.object({
 
 type Values = yup.InferType<typeof schema>;
 
-export function ReconcileForm({ items }: { items: { id: string; name: string }[] }) {
+export function ReconcileForm({ items }: { items: { id: string; name: string; pack?: string | null }[] }) {
   const [state, formAction] = useActionState<FormState, FormData>(reconcileStock, { status: "idle" });
 
   const form = useServerForm<Values>({
@@ -32,6 +37,19 @@ export function ReconcileForm({ items }: { items: { id: string; name: string }[]
     action: formAction,
     state,
   });
+
+  const selectedItem = items.find((item) => item.id === form.values.itemId);
+  const factor = packFactor(selectedItem?.pack);
+
+  useEffect(() => {
+    if (!factor) return;
+    const qty = Number(form.values.newQty);
+    if (!Number.isFinite(qty) || qty < 0) return;
+    const nextUnits = String(Math.trunc(qty * factor));
+    if (form.values.newUnits !== nextUnits) {
+      void form.setFieldValue("newUnits", nextUnits, true);
+    }
+  }, [factor, form, form.values.newQty, form.values.newUnits]);
 
   return (
     <AppForm form={form} className="space-y-4">
@@ -48,10 +66,10 @@ export function ReconcileForm({ items }: { items: { id: string; name: string }[]
         <Input {...bind(form, "batch")} placeholder="Optional batch" className="uppercase" />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="New qty" htmlFor="newQty" error={fieldError(form, "newQty")} required hint="0 or more">
+        <Field label="New qty" htmlFor="newQty" error={fieldError(form, "newQty")} required hint="0 or more (decimal allowed)">
           <Input {...bind(form, "newQty")} type="number" step="0.001" min="0" />
         </Field>
-        <Field label="New units" htmlFor="newUnits" error={fieldError(form, "newUnits")}>
+        <Field label="New units" htmlFor="newUnits" error={fieldError(form, "newUnits")} hint={factor ? `Auto-calculated from pack (${selectedItem?.pack})` : "Whole units"}>
           <Input {...bind(form, "newUnits")} type="number" step="1" min="0" />
         </Field>
       </div>

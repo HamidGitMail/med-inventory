@@ -1,13 +1,15 @@
-﻿import { Building2, ShieldCheck, UserPlus } from"lucide-react";
+import Link from"next/link";
+import { Building2, Pencil, ShieldCheck, UserPlus } from"lucide-react";
 
 import { Badge } from"@/components/ui/badge";
 import { Button } from"@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
 import { CreateShopForm, CreateSuperAdminForm } from "./admin-forms";
+import { EditShopForm } from "./shop-edit-form";
 import { Flash } from"@/components/ui/flash";
 import { Field, Input } from"@/components/ui/form-controls";
 import { requireSuperAdmin } from"@/lib/auth";
-import { listShops, listSuperAdmins } from"@/lib/procedures";
+import { getShop, listShops, listSuperAdmins } from"@/lib/procedures";
 import { formatDate } from"@/lib/utils";
 
 import { closeShop, createShop, createSuperAdmin, openShop } from"./actions";
@@ -17,11 +19,12 @@ export const instant = false;
 export default async function AdminPage({
  searchParams,
 }: {
- searchParams: Promise<{ flash?: string; error?: string }>;
+ searchParams: Promise<{ flash?: string; error?: string; edit?: string }>;
 }) {
  const session = await requireSuperAdmin();
- const { flash, error } = await searchParams;
+ const { flash, error, edit } = await searchParams;
  const [shops, superAdmins] = await Promise.all([listShops(), listSuperAdmins()]);
+ const editing = edit ? await getShop(edit) : null;
 
  return (
  <div className=" space-y-6">
@@ -50,12 +53,15 @@ export default async function AdminPage({
  <tbody className="divide-y divide-[var(--border)]">
  {shops.map((shop) => (
  <tr key={shop.id}>
- <td className="px-5 py-3"><p className="font-medium text-[var(--text)]">{shop.name}</p><p className="text-xs text-[var(--text-muted)]">{shop.phone ??"â€”"}</p></td>
- <td className="px-3 py-3 text-[var(--text)]">{shop.city ??"â€”"}</td>
+ <td className="px-5 py-3"><p className="font-medium text-[var(--text)]">{shop.name}</p><p className="text-xs text-[var(--text-muted)]">{shop.phone ??"Ã¢â‚¬â€"}</p></td>
+ <td className="px-3 py-3 text-[var(--text)]">{shop.city ??"Ã¢â‚¬â€"}</td>
  <td className="px-3 py-3 text-[var(--text)]">{shop.user_count}</td>
  <td className="px-3 py-3 text-[var(--text)]">{formatDate(shop.created_at)}</td>
  <td className="px-5 py-3">
- <div className="flex justify-end">
+ <div className="flex items-center justify-end gap-1">
+ <Link href={`/admin?edit=${shop.id}`} className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] px-2 py-1.5 text-xs font-semibold text-[var(--color-teal)] hover:bg-[var(--row-hover)]">
+ <Pencil size={13} /> Edit
+ </Link>
  {shop.id === session.shopId ? (
  <Badge tone="emerald">Open</Badge>
  ) : (
@@ -90,6 +96,18 @@ export default async function AdminPage({
  </div>
 
  <div className="space-y-6">
+ {editing ? (
+ <Card className="h-fit">
+ <CardHeader>
+ <CardTitle className="flex items-center gap-2"><Pencil size={16} /> Edit {editing.name}</CardTitle>
+ <Link href="/admin" className="text-xs font-semibold text-[var(--color-teal)] hover:underline">Cancel edit</Link>
+ </CardHeader>
+ <CardBody>
+ <EditShopForm key={editing.id} shop={{ id: editing.id, name: editing.name ?? "", greeting: editing.greeting ?? "", address: editing.address ?? "", city: editing.city ?? "", state: editing.state ?? "", phone: editing.phone ?? "", email: editing.email ?? "", pin: editing.pin ?? "", website: editing.website ?? "", licenseNumber: editing.license_number ?? "", gstTinNumber: editing.gst_tin_number ?? "", cstNumber: editing.cst_number ?? "" }} />
+ </CardBody>
+ </Card>
+ ) : null}
+
  <Card className="h-fit">
  <CardHeader><CardTitle className="flex items-center gap-2"><Building2 size={16} /> New shop</CardTitle></CardHeader>
  <CardBody>

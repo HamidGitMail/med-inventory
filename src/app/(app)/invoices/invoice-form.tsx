@@ -132,6 +132,7 @@ function lineAmounts(line: LineDraft) {
  const discount = round2(((amount + vat) * num(line.discount)) / 100);
  return { amount, vat, discount };
 }
+function packFactor(pack: string) { const match = /^\s*(\d+(?:\.\d+)?)\s*[*xX]\s*(\d+(?:\.\d+)?)\s*$/.exec(pack); return match ? Number(match[1]) * Number(match[2]) : null; }
 
 export function InvoiceForm({
  invoice,
@@ -159,6 +160,7 @@ export function InvoiceForm({
  const [state, formAction] = useActionState<FormState, FormData>(saveInvoice, { status: "idle" });
  const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines : [{ ...emptyLine }]);
  const [linesTouched, setLinesTouched] = useState(false);
+ const [submitAttempted, setSubmitAttempted] = useState(false);
 
  const form = useServerForm<Record<string, string>>({
    initialValues: {
@@ -223,15 +225,20 @@ export function InvoiceForm({
 
  function updateRow(index: number, patch: Partial<LineDraft>) {
  setRows((current) =>
- current.map((row, rowIndex) =>
- rowIndex === index
- ? {
+ current.map((row, rowIndex) => {
+ if (rowIndex !== index) return row;
+ const next = {
  ...row,
  ...patch,
  autoFilled: (row.autoFilled ?? []).filter((field) => !(field in patch)),
+ };
+ const factor = packFactor(next.pack);
+ if (!factor) return next;
+ if ("qty" in patch || "pack" in patch) {
+ return { ...next, totalUnits: String(Math.trunc(num(next.qty) * factor)) };
  }
- : row
- )
+ return next;
+ })
  );
  }
 
@@ -240,14 +247,17 @@ export function InvoiceForm({
  .then((defaults) => {
  if (!defaults) return;
  setRows((current) =>
- current.map((row, rowIndex) =>
- rowIndex === index && row.itemName === name
- ? applyDefaultFields(row, {
+ current.map((row, rowIndex) => {
+ if (rowIndex !== index || row.itemName !== name) return row;
+ const mrp = defaults.defaultMrp > 0 ? defaults.defaultMrp : 0;
+ const rate = mrp > 0 ? mrp : (defaults.defaultRate > 0 ? defaults.defaultRate : 0);
+ return applyDefaultFields(row, {
+ mrp,
+ rate,
  discount: defaults.invoiceDiscount,
  vat: defaults.invoiceMarkup,
+ });
  })
- : row
- )
  );
  })
  .catch(() => undefined);
@@ -268,10 +278,14 @@ export function InvoiceForm({
  function pickItem(index: number, name: string) {
  const item = items.find((candidate) => candidate.name === name);
  const batch = defaultBatch(batches[name] ?? []);
+ const pack = item?.pack && !rows[index]?.pack ? item.pack : (rows[index]?.pack ?? "");
+ const factor = packFactor(pack);
+ const qty = rows[index]?.qty ?? "1";
  updateRow(index, {
  itemName: name,
  batch,
  ...(item?.pack && !rows[index]?.pack ? { pack: item.pack } : {}),
+ ...(factor ? { totalUnits: String(Math.trunc(num(qty) * factor)) } : {}),
  });
  if (item) applyDefaults(index, name, batch);
  }
@@ -325,6 +339,7 @@ export function InvoiceForm({
  );
 
  return (
+ <div onSubmitCapture={() => { setLinesTouched(true); setSubmitAttempted(true); }}>
  <AppForm form={form} className="space-y-5">
  {invoice ? <input type="hidden" name="id" value={invoice.id} /> : null}
  <input type="hidden" name="lines" value={payload} />
@@ -398,6 +413,8 @@ export function InvoiceForm({
  <th className="px-2 py-2 font-semibold">Pack</th>
  <th className="px-2 py-2 font-semibold">Batch</th>
  <th className="px-2 py-2 font-semibold">Qty</th>
+ <th className="px-2 py-2 font-semibold">Units</th>
+ <th className="px-2 py-2 font-semibold">MRP</th>
  <th className="px-2 py-2 font-semibold">Rate</th>
  <th className="px-2 py-2 font-semibold">Disc %</th>
  <th className="px-2 py-2 font-semibold">GST %</th>
@@ -408,7 +425,7 @@ export function InvoiceForm({
  <tbody className="divide-y divide-[var(--border)]">
  {rows.map((line, index) => {
  const amounts = lineAmounts(line);
- const issues = linesTouched ? lineIssues[index] ?? [] : [];
+ const issues = showLineErrors ? lineIssues[index] ?? [] : [];
  return (
  <tr key={index} className="align-top">
  <td className="px-2 py-2">
@@ -469,6 +486,31 @@ export function InvoiceForm({
  aria-label={`Quantity, line ${index + 1}`}
  />
  {issues.includes("Qty must be greater than 0.") ? <p className="mt-1 text-xs font-medium text-rose-700">Qty must be greater than 0.</p> : null}
+ </td>
+ <td className="px-2 py-2">
+ <Input
+ type="number"
+ min="0"
+ step="1"
+ value={line.totalUnits}
+ readOnly
+ placeholder={packFactor(line.pack) ? String(Math.trunc(num(line.qty) * (packFactor(line.pack) ?? 0))) : "Auto"}
+ className="w-24 bg-[var(--surface)]"
+ aria-label={`Units, line ${index + 1}`}
+ />
+ </td>
+ <td className="px-2 py-2">
+ <Input
+ type="number"
+ step="0.01"
+ min="0"
+ value={line.mrp}
+ onChange={(event) =>
+ updateRow(index, { mrp: event.currentTarget.value })
+ }
+ className="w-24"
+ aria-label={`MRP, line ${index + 1}`}
+ />
  </td>
  <td className="px-2 py-2">
  <Input
@@ -539,7 +581,14 @@ export function InvoiceForm({
  ))}
  </datalist>
 
- {linesTouched && hasLineErrors ? <p className="text-xs font-medium text-rose-700">Fix the line errors above to save.</p> : null}
+ {showLineErrors && hasLineErrors ? (
+ <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+ <p className="font-medium">Fix the line item errors before saving.</p>
+ <ul className="mt-1 list-disc space-y-0.5 pl-5">
+ {lineIssues.flatMap((issues, index) => issues.map((issue) => <li key={`${index}-${issue}`}>{`Line ${index + 1}: ${issue}`}</li>))}
+ </ul>
+ </div>
+ ) : null}
 
  <button
  type="button"
@@ -623,7 +672,7 @@ export function InvoiceForm({
  ) : null}
 
  <div className="flex items-center gap-2">
- <Button type="submit" disabled={form.isSubmitting || !form.isValid || hasLineErrors}>
+ <Button type="submit" disabled={form.isSubmitting || !form.isValid}>
  <Save size={16} />
  {form.isSubmitting ? "Saving..." : invoice ? "Save changes" : "Save invoice"}
  </Button>
@@ -640,6 +689,7 @@ export function InvoiceForm({
  and free quantity are stored but not shown in this compact grid.
  </p>
  </AppForm>
+ </div>
  );
 }
 

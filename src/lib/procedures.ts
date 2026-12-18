@@ -232,10 +232,14 @@ export async function loginLookup(loginName: string) {
 // Shell
 // ---------------------------------------------------------------------------
 
+export type ShopRow = {
+ id: string; name: string; greeting: string | null; address: string | null; city: string | null;
+ state: string | null; phone: string | null; email: string | null; pin: string | null;
+ website: string | null; license_number: string | null; gst_tin_number: string | null; cst_number: string | null;
+};
+
 export async function getShop(shopId: string) {
- const rows = await prisma.$queryRaw<
- { id: string; name: string; greeting: string | null }[]
- >(Prisma.sql`select * from hb_shop_get(${shopId}::text)`);
+ const rows = await prisma.$queryRaw<ShopRow[]>(Prisma.sql`select * from hb_shop_get(${shopId}::text)`);
  return rows[0] ?? null;
 }
 

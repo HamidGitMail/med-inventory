@@ -27,6 +27,7 @@ import {
 } from"lucide-react";
 
 import { logout } from"@/app/(app)/actions";
+import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { Badge } from"@/components/ui/badge";
 import { KeyboardShortcuts, ShortcutHint } from"@/components/ui/keyboard-shortcuts";
 import { MobileDrawer } from"@/components/ui/mobile-drawer";
@@ -364,14 +365,17 @@ function AppNav({
  </Link>
  ) : null}
  <form action={logout}>
- <button
- type="submit"
- aria-label="Sign out"
- title="Sign out"
+ <ConfirmSubmit
+ message="Are you sure you want to log out?"
+ title="Confirm logout"
+ confirmLabel="Log out"
+ cancelLabel="Stay signed in"
+ tone="primary"
  className="grid h-8 w-8 place-items-center rounded-[10px] text-[var(--text-muted)] transition-colors hover:bg-[#FCECEC] hover:text-[var(--color-coral)]"
  >
- <LogOut size={16} />
- </button>
+ <span className="sr-only">Sign out</span>
+ <LogOut size={16} aria-hidden />
+ </ConfirmSubmit>
  </form>
  </div>
  </div>
@@ -419,9 +423,16 @@ function AppNav({
  <KeyRound size={17} className="text-[var(--text-muted)]" /> My account
  </Link>
  <form action={logout}>
- <button type="submit" className="flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-[13px] font-medium text-[var(--color-coral)] hover:bg-[#FCECEC]">
+ <ConfirmSubmit
+ message="Are you sure you want to log out?"
+ title="Confirm logout"
+ confirmLabel="Log out"
+ cancelLabel="Stay signed in"
+ tone="primary"
+ className="flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-[13px] font-medium text-[var(--color-coral)] hover:bg-[#FCECEC]"
+ >
  <LogOut size={17} /> Sign out
- </button>
+ </ConfirmSubmit>
  </form>
  </div>
  </MobileDrawer>
