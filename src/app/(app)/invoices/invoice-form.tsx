@@ -457,14 +457,14 @@ export function InvoiceForm({
  <th className="px-2 py-2 font-semibold">#</th>
  <th className="px-2 py-2 font-semibold min-w-[160px]">Item *</th>
  <th className="px-2 py-2 font-semibold min-w-[120px]">Batch</th>
- <th className="px-2 py-2 font-semibold text-right w-[70px]">Qty *</th>
- <th className="px-2 py-2 font-semibold text-right w-[60px]">Pack</th>
- <th className="px-2 py-2 font-semibold text-right w-[60px]">Units</th>
- <th className="px-2 py-2 font-semibold text-right w-[70px]">MRP</th>
- <th className="px-2 py-2 font-semibold text-right w-[70px]">Rate</th>
- <th className="px-2 py-2 font-semibold text-right w-[55px]">Disc%</th>
- <th className="px-2 py-2 font-semibold text-right w-[55px]">GST%</th>
- <th className="px-2 py-2 font-semibold text-right w-[80px]">Amount</th>
+ <th className="px-2 py-2 font-semibold text-right w-[80px]">Qty *</th>
+ <th className="px-2 py-2 font-semibold text-right w-[65px]">Pack</th>
+ <th className="px-2 py-2 font-semibold text-right w-[65px]">Units</th>
+ <th className="px-2 py-2 font-semibold text-right w-[85px]">MRP</th>
+ <th className="px-2 py-2 font-semibold text-right w-[95px]">Rate</th>
+ <th className="px-2 py-2 font-semibold text-right w-[70px]">Disc%</th>
+ <th className="px-2 py-2 font-semibold text-right w-[70px]">GST%</th>
+ <th className="px-2 py-2 font-semibold text-right w-[95px]">Amount</th>
  <th className="px-2 py-2 w-[32px]"></th>
  </tr>
  </thead>
@@ -479,20 +479,20 @@ export function InvoiceForm({
  <tr className={issues.length > 0 ? "bg-rose-50/50" : ""}>
  <td className="px-2 py-1.5 text-center text-[var(--text-muted)] font-medium">{index + 1}</td>
  <td className="px-1 py-1">
- <Input list="invoice-items" value={line.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder="Item" className="text-xs h-8" />
+ <Input list="invoice-items" value={line.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder="Item" className="h-8 px-2 text-xs" />
  </td>
  <td className="px-1 py-1">
- <Select value={line.batch} onChange={(e) => pickBatch(index, line.itemName, e.currentTarget.value)} disabled={!line.itemName} className="text-xs h-8">
+ <Select value={line.batch} onChange={(e) => pickBatch(index, line.itemName, e.currentTarget.value)} disabled={!line.itemName} className="h-8 pl-2 pr-6 text-xs">
  {batchChoices(line).map((c) => <option key={c.value} value={c.value} disabled={c.disabled}>{c.label}</option>)}
  </Select>
  </td>
- <td className="px-1 py-1"><Input type="number" step="0.001" min="0" value={line.qty} onChange={(e) => updateRow(index, { qty: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} className="text-xs h-8 text-right" /></td>
+ <td className="px-1 py-1"><Input type="number" step="0.001" min="0" value={line.qty} onChange={(e) => updateRow(index, { qty: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} className="h-8 px-2 text-xs text-right" /></td>
  <td className="px-2 py-1.5 text-right text-[var(--text-muted)]">{line.pack || "—"}</td>
  <td className="px-2 py-1.5 text-right text-[var(--text-muted)]">{line.totalUnits || (packFactor(line.pack) ? String(Math.trunc(num(line.qty) * (packFactor(line.pack) ?? 0))) : "—")}</td>
  <td className="px-2 py-1.5 text-right text-[var(--text-muted)]">{line.mrp ? formatMoney(line.mrp) : "—"}</td>
- <td className="px-1 py-1"><Input type="number" step="0.01" min="0" value={line.rate} onChange={(e) => updateRow(index, { rate: e.currentTarget.value })} className="text-xs h-8 text-right" /></td>
- <td className="px-1 py-1"><Input type="number" step="0.01" min="0" max="100" value={line.discount} onChange={(e) => updateRow(index, { discount: e.currentTarget.value })} className="text-xs h-8 text-right" /></td>
- <td className="px-1 py-1"><Input type="number" step="0.01" min="0" max="100" value={line.vat} onChange={(e) => updateRow(index, { vat: e.currentTarget.value })} className="text-xs h-8 text-right" /></td>
+ <td className="px-1 py-1"><Input type="number" step="0.01" min="0" value={line.rate} onChange={(e) => updateRow(index, { rate: e.currentTarget.value })} className="h-8 px-2 text-xs text-right" /></td>
+ <td className="px-1 py-1"><Input type="number" step="0.01" min="0" max="100" value={line.discount} onChange={(e) => updateRow(index, { discount: e.currentTarget.value })} className="h-8 px-2 text-xs text-right" /></td>
+ <td className="px-1 py-1"><Input type="number" step="0.01" min="0" max="100" value={line.vat} onChange={(e) => updateRow(index, { vat: e.currentTarget.value })} className="h-8 px-2 text-xs text-right" /></td>
  <td className="px-2 py-1.5 text-right font-medium text-[var(--text)]">{formatMoney(amounts.amount + amounts.vat - amounts.discount)}</td>
  <td className="px-1 py-1"><button type="button" onClick={() => removeRow(index)} className="rounded p-1 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600" aria-label={"Remove line " + (index + 1)}><Trash2 size={13} /></button></td>
  </tr>

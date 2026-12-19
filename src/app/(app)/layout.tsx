@@ -1,3 +1,4 @@
+import Link from"next/link";
 import type { Alert } from"@/components/ui/notification-bell";
 import { AppShell } from"@/components/app-nav";
 import { CurrencyProvider } from"@/components/currency-context";
@@ -58,9 +59,14 @@ export default async function AppLayout({
  roleName={roleName}
  moduleAccess={moduleAccess}
  isSuperAdmin={session.isSuperAdmin}
- multiShop={userShops.length > 1}
+ multiShop={session.isSuperAdmin || userShops.length > 1}
  alerts={alerts}
  >
+ {session.isSuperAdmin && !session.shopId ? (
+ <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+ You are browsing as Super Admin without a shop selected. <Link href="/admin" className="font-semibold underline">Open a shop</Link> to see its invoices, bills, accounts and items.
+ </div>
+ ) : null}
  {children}
  </AppShell>
  </div>

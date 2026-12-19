@@ -5,7 +5,7 @@ import { cookies } from"next/headers";
 import { redirect } from"next/navigation";
 
 import { type AccessBit, canAccess, getModuleAccess, type ModuleName } from"@/lib/modules";
-import { getUserGlobalStatus, getUserStatus } from"@/lib/procedures";
+import { getShop, getUserGlobalStatus, getUserStatus } from"@/lib/procedures";
 import { getSession } from"@/lib/session";
 import {
  SESSION_COOKIE,
@@ -31,6 +31,7 @@ export async function createSession(payload: SessionPayload) {
 
 const activeUser = cache((shopId: string, userId: string) => getUserStatus(shopId, userId));
 const activeGlobalUser = cache((userId: string) => getUserGlobalStatus(userId));
+const activeShop = cache((shopId: string) => getShop(shopId));
 
 export async function requireSession(): Promise<SessionPayload> {
  const session = await getSession();
@@ -47,6 +48,19 @@ export async function requireSession(): Promise<SessionPayload> {
  loginName: status.login_name,
  isSuperAdmin: status.is_super_admin,
  };
+}
+
+/** Tenant-scoped pages and actions must run with a real, existing shop. */
+export async function requireShopSession(): Promise<SessionPayload> {
+ const session = await requireSession();
+ if (!session.shopId || !await activeShop(session.shopId)) {
+  redirect(
+   session.isSuperAdmin
+   ?"/admin?error=Open%20a%20shop%20before%20working%20with%20shop%20data."
+   :"/login?reason=shop_missing"
+  );
+ }
+ return session;
 }
 
 export async function requireAccess(module: ModuleName, bit: AccessBit): Promise<SessionPayload> {

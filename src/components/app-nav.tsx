@@ -358,7 +358,7 @@ function AppNav({
  )}
  {multiShop ? (
  <Link
- href="/shop-picker"
+ href={isSuperAdmin ? "/admin" : "/shop-picker"}
  aria-label="Switch shop"
  title="Switch shop"
  className="grid h-8 w-8 place-items-center rounded-[10px] text-[var(--text-muted)] transition-colors hover:bg-[var(--row-hover)] hover:text-[var(--text)]"

@@ -3,7 +3,7 @@
 import { revalidatePath } from"next/cache";
 import { redirect } from"next/navigation";
 
-import { requireAccess, requireSession } from"@/lib/auth";
+import { requireAccess, requireShopSession } from"@/lib/auth";
 import { ACCESS, MODULE } from"@/lib/modules";
 import {
  deleteItem as deleteItemProcedure,
@@ -28,7 +28,7 @@ export async function saveItem(
  _prev: FormState = idle,
  formData: FormData
 ): Promise<FormState> {
- const session = await requireSession();
+ const session = await requireShopSession();
 
  const parsed = itemSchema.safeParse({
  id: field(formData,"id") || undefined,
@@ -92,6 +92,7 @@ export async function saveItem(
 }
 
 export async function deleteItem(id: string) {
+ await requireShopSession();
  const session = await requireAccess(MODULE.ITEMS, ACCESS.DELETE);
  await deleteItemProcedure(session.shopId, id);
  revalidatePath("/items");
@@ -107,7 +108,7 @@ function optionalNumber(formData: FormData, name: string): number | null |"inval
 }
 
 export async function saveItemDefault(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
- const session = await requireSession();
+ const session = await requireShopSession();
  const itemId = field(formData,"itemId");
  const values = {
  defaultRate: optionalNumber(formData,"defaultRate"),
@@ -150,6 +151,7 @@ export async function saveItemDefault(_prev: SimpleFormState, formData: FormData
 }
 
 export async function deleteItemDefault(itemId: string, id: string) {
+ await requireShopSession();
  const session = await requireAccess(MODULE.ITEMS, ACCESS.DELETE);
  const result = await deleteItemDefaultProcedure(session.shopId, id);
  if (!result.ok) {
@@ -160,7 +162,7 @@ export async function deleteItemDefault(itemId: string, id: string) {
 }
 
 export async function loadItemHistory(itemName: string) {
- const session = await requireSession();
+ const session = await requireShopSession();
  const rows = await getItemHistoryProcedure(session.shopId, itemName);
  return rows.map((r) => ({
  move_date: r.move_date.toISOString(),
@@ -176,7 +178,7 @@ export async function loadItemHistory(itemName: string) {
 
 /** Called by the bill and invoice forms when an item is picked. */
 export async function lookupItemDefaults(itemName: string, batch: string) {
- const session = await requireSession();
+ const session = await requireShopSession();
  const row = await lookupItemDefaultsProcedure(session.shopId, itemName, batch);
  if (!row) return null;
  return {
