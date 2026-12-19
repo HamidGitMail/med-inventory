@@ -184,6 +184,7 @@ export type AccountDetailRow = AccountRow & {
  cst_number: string | null;
  credit_days: number;
  opening_date: Date | null;
+ state_code: string | null;
 };
 
 const text = (value: string | null | undefined) => value ?? null;
@@ -236,6 +237,7 @@ export type ShopRow = {
  id: string; name: string; greeting: string | null; address: string | null; city: string | null;
  state: string | null; phone: string | null; email: string | null; pin: string | null;
  website: string | null; license_number: string | null; gst_tin_number: string | null; cst_number: string | null;
+ state_code: string | null;
 };
 
 export async function getShop(shopId: string) {
@@ -450,6 +452,7 @@ export async function saveAccount(input: {
  licenseNumber: string;
  gstTinNumber: string;
  cstNumber: string;
+ stateCode?: string;
  creditDays: number;
  openingDate: string | null;
 }) {
@@ -464,7 +467,8 @@ export async function saveAccount(input: {
  ${input.state}::text, ${input.zip}::text, ${input.memo}::text,
  ${input.openingBalance}::numeric,
  ${input.licenseNumber}::text, ${input.gstTinNumber}::text, ${input.cstNumber}::text,
- ${input.creditDays}::int, ${input.openingDate}::date
+ ${input.creditDays}::int, ${input.openingDate}::date,
+ ${text(input.stateCode)}::text
  ) as result
  `);
 }
@@ -530,6 +534,9 @@ export type InvoiceRow = {
  memo: string | null;
  client: string | null;
  detail_count: number;
+ totalCgst?: unknown;
+ totalSgst?: unknown;
+ totalIgst?: unknown;
 };
 
 export type InvoiceDetailRow = {
@@ -544,6 +551,9 @@ export type InvoiceDetailRow = {
  rate: unknown;
  discount: unknown;
  vat: unknown;
+ cgstAmount?: unknown;
+ sgstAmount?: unknown;
+ igstAmount?: unknown;
  amount: unknown;
  free: unknown;
  hsn_code: string | null;
@@ -650,6 +660,9 @@ export type BillRow = {
  memo: string | null;
  client: string | null;
  detail_count: number;
+ totalCgst?: unknown;
+ totalSgst?: unknown;
+ totalIgst?: unknown;
 };
 
 export type BillDetailRow = {
@@ -664,6 +677,9 @@ export type BillDetailRow = {
  rate: unknown;
  discount: unknown;
  vat: unknown;
+ cgstAmount?: unknown;
+ sgstAmount?: unknown;
+ igstAmount?: unknown;
  amount: unknown;
  free: number | null;
  hsn_code: string | null;
@@ -934,6 +950,7 @@ export type SettingsRow = {
  id: string; name: string; address: string | null; city: string | null; state: string | null;
  phone: string | null; email: string | null; pin: string | null; greeting: string | null;
  license_number: string | null; gst_tin_number: string | null; cst_number: string | null; website: string | null;
+ state_code: string | null;
 };
 export type UserRow = { id: string; login_name: string; display_name: string | null; role_id: string; role_name: string; is_active: boolean; is_super_admin: boolean; created_at: Date };
 export type SalesReportRow = { invoice_count: number; paid_count: number; unpaid_count: number; total_amount: unknown; total_vat: unknown; total_discount: unknown; invoice_amount: unknown; balance: unknown };
@@ -946,7 +963,7 @@ export async function getSettings(shopId: string) {
  return rows[0] ?? null;
 }
 export async function saveSettings(input: { shopId: string } & Omit<SettingsRow,"id">) {
- return write(Prisma.sql`select hb_settings_save(${input.shopId}::text, ${input.name}::text, ${text(input.address)}::text, ${text(input.city)}::text, ${text(input.state)}::text, ${text(input.phone)}::text, ${text(input.email)}::text, ${text(input.pin)}::text, ${text(input.greeting)}::text, ${text(input.license_number)}::text, ${text(input.gst_tin_number)}::text, ${text(input.cst_number)}::text, ${text(input.website)}::text) as result`);
+ return write(Prisma.sql`select hb_settings_save(${input.shopId}::text, ${input.name}::text, ${text(input.address)}::text, ${text(input.city)}::text, ${text(input.state)}::text, ${text(input.phone)}::text, ${text(input.email)}::text, ${text(input.pin)}::text, ${text(input.greeting)}::text, ${text(input.license_number)}::text, ${text(input.gst_tin_number)}::text, ${text(input.cst_number)}::text, ${text(input.website)}::text, ${text(input.state_code)}::text) as result`);
 }
 export async function listUsers(shopId: string) {
  return prisma.$queryRaw<UserRow[]>(Prisma.sql`select * from hb_users_list(${shopId}::text)`);
@@ -1313,14 +1330,16 @@ export async function saveGlobalSetting(shopId: string, paramName: string, param
 export type CustomerCreditNoteRow = {
  id: string; credit_note_number: number; note_date: Date; account_id: string; account_code: string; account_name: string;
  total_amount: unknown; vat_amount: unknown; discount_amount: unknown; note_amount: unknown; balance: unknown; paid: boolean; memo: string | null; client: string | null; detail_count: number;
+ totalCgst?: unknown; totalSgst?: unknown; totalIgst?: unknown;
 };
 export type DistributorCreditNoteRow = {
  id: string; credit_note_number: string; note_date: Date; account_id: string; account_code: string; account_name: string;
  total_amount: unknown; vat_amount: unknown; discount_amount: unknown; note_amount: unknown; balance: unknown; paid: boolean; memo: string | null; detail_count: number;
+ totalCgst?: unknown; totalSgst?: unknown; totalIgst?: unknown;
 };
 export type CreditNoteDetailRow = {
  id: string; item_name: string | null; pack: string | null; qty: unknown; total_units: number | null; batch: string | null; mrp: unknown; exp_date: Date | null;
- rate?: unknown; discount: unknown; vat: unknown; amount: unknown; free?: number | null;
+ rate?: unknown; discount: unknown; vat: unknown; cgstAmount?: unknown; sgstAmount?: unknown; igstAmount?: unknown; amount: unknown; free?: number | null;
 };
 
 export async function listCustomerCreditNotes(shopId: string, filter ="all", search ="", from: string | null = null, to: string | null = null) {
@@ -1649,6 +1668,146 @@ export async function deleteCustomLabel(shopId: string, id: string) {
  return write(Prisma.sql`select hb_custom_label_delete(${shopId}::text, ${id}::text) as result`);
 }
 
+// ---------------------------------------------------------------------------
+// FEFO batch list (sorted by expiry, nearest first)
+// ---------------------------------------------------------------------------
 
+export type FefoBatchRow = {
+ batch: string | null; qty: unknown; units: number; mrp: unknown;
+ exp_date: Date | null; days_left: number | null; expired: boolean;
+};
 
+export async function listBatchesFefo(shopId: string, itemName: string) {
+ return prisma.$queryRaw<FefoBatchRow[]>(
+ Prisma.sql`select * from hb_item_batches_fefo(${shopId}::text, ${itemName}::text)`
+ );
+}
+
+// ---------------------------------------------------------------------------
+// Daily cash closing
+// ---------------------------------------------------------------------------
+
+export type DayClosureSummaryRow = {
+ cash_received: unknown; cash_paid: unknown; expenses: unknown;
+ net_cash: unknown; is_closed: boolean; counted_cash: unknown;
+ variance: unknown; closure_note: string | null;
+};
+
+export async function getDayClosureSummary(shopId: string, date: string) {
+ const rows = await prisma.$queryRaw<DayClosureSummaryRow[]>(
+ Prisma.sql`select * from hb_day_closure_summary(${shopId}::text, ${date}::date)`
+ );
+ return rows[0] ?? null;
+}
+
+export async function saveDayClosure(shopId: string, userId: string, date: string, systemCash: number, countedCash: number, note: string) {
+ return write(Prisma.sql`select hb_day_closure_save(${shopId}::text, ${userId}::text, ${date}::date, ${systemCash}::numeric, ${countedCash}::numeric, ${note}::text) as result`);
+}
+
+// ---------------------------------------------------------------------------
+// Dead / slow-moving stock
+// ---------------------------------------------------------------------------
+
+export type DeadStockRow = {
+ item_id: string; item_name: string; batch: string | null; qty: unknown;
+ mrp: unknown; stock_value: unknown; exp_date: Date | null;
+ last_sale_date: Date | null; days_since_sale: number | null;
+};
+
+export async function deadStockReport(shopId: string, days = 90) {
+ return prisma.$queryRaw<DeadStockRow[]>(
+ Prisma.sql`select * from hb_dead_stock_report(${shopId}::text, ${days}::integer)`
+ );
+}
+
+// ---------------------------------------------------------------------------
+// Expiry value at risk
+// ---------------------------------------------------------------------------
+
+export type ExpiryRiskRow = {
+ total_batches: number; total_qty: unknown; total_mrp_value: unknown;
+ total_cost_value: unknown; expired_batches: number; expired_value: unknown;
+ expiring_batches: number; expiring_value: unknown;
+};
+
+export async function expiryValueAtRisk(shopId: string, days = 90) {
+ const rows = await prisma.$queryRaw<ExpiryRiskRow[]>(
+ Prisma.sql`select * from hb_expiry_value_at_risk(${shopId}::text, ${days}::integer)`
+ );
+ return rows[0] ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// GSTR-1 export data
+// ---------------------------------------------------------------------------
+
+export type Gstr1B2bRow = {
+ invoice_number: number; invoice_date: Date; invoice_value: unknown;
+ place_of_supply: string; reverse_charge: string;
+ buyer_gstin: string; buyer_name: string;
+ hsn_code: string; taxable_value: unknown; igst: unknown; cgst: unknown; sgst: unknown;
+ gst_rate: unknown;
+};
+
+export type Gstr1B2cRow = {
+ invoice_number: number; invoice_date: Date; invoice_value: unknown;
+ place_of_supply: string;
+ hsn_code: string; taxable_value: unknown; igst: unknown; cgst: unknown; sgst: unknown;
+ gst_rate: unknown;
+};
+
+export type Gstr1HsnRow = {
+ hsn_code: string; description: string; uqc: string; total_qty: unknown;
+ taxable_value: unknown; igst: unknown; cgst: unknown; sgst: unknown;
+ total_value: unknown;
+};
+
+export async function gstr1B2b(shopId: string, from: string, to: string) {
+ return prisma.$queryRaw<Gstr1B2bRow[]>(
+ Prisma.sql`select * from hb_gstr1_b2b(${shopId}::text, ${from}::date, ${to}::date)`
+ );
+}
+
+export async function gstr1B2c(shopId: string, from: string, to: string) {
+ return prisma.$queryRaw<Gstr1B2cRow[]>(
+ Prisma.sql`select * from hb_gstr1_b2c(${shopId}::text, ${from}::date, ${to}::date)`
+ );
+}
+
+export async function gstr1Hsn(shopId: string, from: string, to: string) {
+ return prisma.$queryRaw<Gstr1HsnRow[]>(
+ Prisma.sql`select * from hb_gstr1_hsn(${shopId}::text, ${from}::date, ${to}::date)`
+ );
+}
+
+// ---------------------------------------------------------------------------
+// Top items by margin
+// ---------------------------------------------------------------------------
+
+export type TopMarginRow = {
+ item_name: string; qty: unknown; revenue: unknown; cost: unknown;
+ profit: unknown; margin_pct: unknown;
+};
+
+export async function topItemsByMargin(shopId: string, from: string | null, to: string | null, limit = 20) {
+ return prisma.$queryRaw<TopMarginRow[]>(
+ Prisma.sql`select * from hb_top_items_by_margin(${shopId}::text, ${from}::date, ${to}::date, ${limit}::integer)`
+ );
+}
+
+// ---------------------------------------------------------------------------
+// Near-expiry returnable to distributor
+// ---------------------------------------------------------------------------
+
+export type NearExpiryReturnableRow = {
+ item_id: string; item_name: string; batch: string | null; qty: unknown;
+ mrp: unknown; stock_value: unknown; exp_date: Date | null; days_left: number;
+ last_distributor_name: string | null; last_distributor_id: string | null;
+};
+
+export async function nearExpiryReturnable(shopId: string, days = 180) {
+ return prisma.$queryRaw<NearExpiryReturnableRow[]>(
+ Prisma.sql`select * from hb_near_expiry_returnable(${shopId}::text, ${days}::integer)`
+ );
+}
 

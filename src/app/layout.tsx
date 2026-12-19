@@ -45,6 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
  >
  <body className="flex min-h-full flex-col font-sans text-[#1C2B35]">
  {children}
+ <script dangerouslySetInnerHTML={{ __html: `if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js")` }} />
  </body>
  </html>
  );

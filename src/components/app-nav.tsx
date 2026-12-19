@@ -7,6 +7,7 @@ import {
  ArrowLeftRight,
  Boxes,
  Building2,
+ CalendarCheck,
  ChevronLeft,
  ChevronRight,
  FileText,
@@ -78,6 +79,7 @@ const sections: NavSection[] = [
  { href:"/retainers", label:"Retainers", icon: Wallet, module:"RETAINERS" },
  { href:"/credits", label:"Credits", icon: Wallet, module:"CREDITS" },
  { href:"/expenses", label:"Expenses", icon: Receipt, module:"EXPENSES" },
+ { href:"/day-close", label:"Day close", icon: CalendarCheck, module:"EXPENSES" },
  ],
  },
  {

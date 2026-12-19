@@ -8,7 +8,7 @@ import { Flash } from"@/components/ui/flash";
 import { Input } from"@/components/ui/form-controls";
 import { SplitWorkspace } from"@/components/ui/split-workspace";
 import { requireSession } from"@/lib/auth";
-import { getItemHistory, listItems, listReconciliations, listStock } from"@/lib/procedures";
+import { getItemHistory, listItems, listReconciliations, listStock, nearExpiryReturnable } from"@/lib/procedures";
 import { formatDate, formatMoney } from"@/lib/utils";
 
 import { ReconcileForm } from"./reconcile-form";
@@ -26,11 +26,12 @@ export default async function StockPage({
 }) {
  const session = await requireSession();
  const { q ="", flash, history } = await searchParams;
- const [stock, reconciliations, items, movements] = await Promise.all([
+ const [stock, reconciliations, items, movements, returnable] = await Promise.all([
  listStock(session.shopId, q),
  listReconciliations(session.shopId, q),
  listItems(session.shopId,""),
  history ? getItemHistory(session.shopId, history) : Promise.resolve([]),
+ nearExpiryReturnable(session.shopId, 180),
  ]);
 
  return (
@@ -123,6 +124,24 @@ export default async function StockPage({
  )}
  </CardBody>
  </Card>
+
+ {returnable.length > 0 ? (
+ <Card className="overflow-hidden">
+ <CardHeader><CardTitle>Near-expiry returnable</CardTitle><p className="mt-0.5 text-xs text-[var(--text-muted)]">Items expiring within 180 days with a known last distributor</p></CardHeader>
+ <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]"><th className="px-5 py-3 font-semibold">Item</th><th className="px-3 py-3 font-semibold">Batch</th><th className="px-3 py-3 text-right font-semibold">Qty</th><th className="px-3 py-3 text-right font-semibold">Value</th><th className="px-3 py-3 font-semibold">Expiry</th><th className="px-3 py-3 font-semibold">Days left</th><th className="px-5 py-3 font-semibold">Distributor</th></tr></thead>
+ <tbody className="divide-y divide-[var(--border)]">{returnable.map((row, i) => (
+ <tr key={`${row.item_id}-${row.batch}-${i}`}>
+ <td className="px-5 py-3 font-medium text-[var(--text)]">{row.item_name}</td>
+ <td className="px-3 py-3 text-[var(--text)]">{row.batch ?? "—"}</td>
+ <td className="px-3 py-3 text-right text-[var(--text)]">{Number(row.qty)}</td>
+ <td className="px-3 py-3 text-right text-[var(--text)]">{formatMoney(row.stock_value)}</td>
+ <td className="px-3 py-3 text-[var(--text)]">{formatDate(row.exp_date)}</td>
+ <td className={`px-3 py-3 ${Number(row.days_left) <= 30 ? "font-medium text-rose-600" : Number(row.days_left) <= 90 ? "font-medium text-amber-600" : "text-[var(--text)]"}`}>{row.days_left}</td>
+ <td className="px-5 py-3 text-[var(--text)]">{row.last_distributor_name ?? "—"}</td>
+ </tr>
+ ))}</tbody></table></div>
+ </Card>
+ ) : null}
  </div>
 
  <Card className="h-fit"><CardHeader><CardTitle>Reconcile stock</CardTitle></CardHeader><CardBody><ReconcileForm items={items.map((i) => ({ id: i.id, name: i.name, pack: i.pack }))} /></CardBody></Card>

@@ -24,6 +24,7 @@ import { requireSession } from"@/lib/auth";
 import {
  getDashboard,
  getDashboardCharts,
+ expiryValueAtRisk,
  listGlobalSettings,
  listRecentItems,
  listStockAlerts,
@@ -67,6 +68,7 @@ export default async function DashboardPage() {
  const globalSettings = new Map(globalRows.map((row) => [row.param_name, row.param_value ??""]));
  const expiryDays = Number(globalSettings.get("ExpiryAlertBefore") ?? 30);
  const lowThreshold = Number(globalSettings.get("LowStockAlert") ?? 0);
+ const expiryRisk = await expiryValueAtRisk(session.shopId, Number.isFinite(expiryDays) ? expiryDays : 90);
  const stockAlerts = await listStockAlerts(
  session.shopId,
  Number.isFinite(expiryDays) ? expiryDays : 30,
@@ -194,6 +196,38 @@ export default async function DashboardPage() {
  );
  })}
  </ul>
+ </CardBody>
+ </Card>
+ ) : null}
+
+ {expiryRisk && (Number(expiryRisk.expired_value) > 0 || Number(expiryRisk.expiring_value) > 0) ? (
+ <Card>
+ <CardHeader>
+ <CardTitle>Expiry value at risk</CardTitle>
+ <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+ Stock that is expired or expiring within {expiryDays} days
+ </p>
+ </CardHeader>
+ <CardBody className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+ <div className="rounded-[var(--radius-sm)] border border-rose-200 bg-rose-50 px-4 py-3">
+ <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-rose-700">Expired</p>
+ <p className="mt-1 text-xl font-semibold tabular-nums text-rose-800">{formatMoney(expiryRisk.expired_value)}</p>
+ <p className="text-xs text-rose-600">{Number(expiryRisk.expired_batches)} batch{Number(expiryRisk.expired_batches) === 1 ? "" : "es"}</p>
+ </div>
+ <div className="rounded-[var(--radius-sm)] border border-amber-200 bg-amber-50 px-4 py-3">
+ <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-amber-700">Expiring soon</p>
+ <p className="mt-1 text-xl font-semibold tabular-nums text-amber-800">{formatMoney(expiryRisk.expiring_value)}</p>
+ <p className="text-xs text-amber-600">{Number(expiryRisk.expiring_batches)} batch{Number(expiryRisk.expiring_batches) === 1 ? "" : "es"}</p>
+ </div>
+ <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+ <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">Total at risk (MRP)</p>
+ <p className="mt-1 text-xl font-semibold tabular-nums text-[var(--text)]">{formatMoney(expiryRisk.total_mrp_value)}</p>
+ <p className="text-xs text-[var(--text-muted)]">{Number(expiryRisk.total_batches)} batch{Number(expiryRisk.total_batches) === 1 ? "" : "es"}</p>
+ </div>
+ <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+ <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">Total at risk (cost)</p>
+ <p className="mt-1 text-xl font-semibold tabular-nums text-[var(--text)]">{formatMoney(expiryRisk.total_cost_value)}</p>
+ </div>
  </CardBody>
  </Card>
  ) : null}

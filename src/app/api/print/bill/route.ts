@@ -42,7 +42,7 @@ export async function GET(request: Request) {
 
  const head = thermal
  ? '<tr><th>Item</th><th class="right">Qty</th><th class="right">Rate</th><th class="right">Amount</th></tr>'
- : '<tr><th>Item</th><th>Batch</th><th>Expiry</th><th>HSN</th><th class="right">Qty</th><th class="right">MRP</th><th class="right">Rate</th><th class="right">Disc%</th><th class="right">GST%</th><th class="right">Amount</th></tr>';
+ : '<tr><th>Item</th><th>Batch</th><th>Expiry</th><th>HSN</th><th class="right">Qty</th><th class="right">MRP</th><th class="right">Rate</th><th class="right">Disc%</th><th class="right">GST%</th><th class="right">CGST</th><th class="right">SGST</th><th class="right">IGST</th><th class="right">Amount</th></tr>';
 
  const lines = thermal
  ? details
@@ -54,7 +54,7 @@ export async function GET(request: Request) {
  : details
  .map(
  (l) =>
- `<tr><td>${escapeHtml(l.item_name ??"")}${l.pack ? ` <span class="muted">(${escapeHtml(l.pack)})</span>` :""}</td><td>${escapeHtml(l.batch ??"—")}</td><td>${dateStr(l.exp_date)}</td><td>${escapeHtml(l.hsn_code ??"")}</td><td class="right">${Number(l.qty ?? 0)}</td><td class="right">${dashMoney(l.mrp)}</td><td class="right">${dashMoney(l.rate)}</td><td class="right">${Number(l.discount ?? 0)}</td><td class="right">${Number(l.vat ?? 0)}</td><td class="right">${money(l.amount)}</td></tr>`
+ `<tr><td>${escapeHtml(l.item_name ??"")}${l.pack ? ` <span class="muted">(${escapeHtml(l.pack)})</span>` :""}</td><td>${escapeHtml(l.batch ??"—")}</td><td>${dateStr(l.exp_date)}</td><td>${escapeHtml(l.hsn_code ??"")}</td><td class="right">${Number(l.qty ?? 0)}</td><td class="right">${dashMoney(l.mrp)}</td><td class="right">${dashMoney(l.rate)}</td><td class="right">${Number(l.discount ?? 0)}</td><td class="right">${Number(l.vat ?? 0)}</td><td class="right">${dashMoney(l.cgstAmount)}</td><td class="right">${dashMoney(l.sgstAmount)}</td><td class="right">${dashMoney(l.igstAmount)}</td><td class="right">${money(l.amount)}</td></tr>`
  )
  .join("");
 
@@ -79,6 +79,9 @@ export async function GET(request: Request) {
  <table><thead>${head}</thead><tbody>${lines}</tbody></table>
  <div class="totals">
  <div><span>Subtotal</span><span>${money(bill.total_amount)}</span></div>
+ ${Number(bill.totalCgst ?? 0) > 0 ? `<div><span>CGST</span><span>${money(bill.totalCgst)}</span></div>` :""}
+ ${Number(bill.totalSgst ?? 0) > 0 ? `<div><span>SGST</span><span>${money(bill.totalSgst)}</span></div>` :""}
+ ${Number(bill.totalIgst ?? 0) > 0 ? `<div><span>IGST</span><span>${money(bill.totalIgst)}</span></div>` :""}
  <div><span>GST</span><span>${money(bill.vat_amount)}</span></div>
  <div><span>Discount</span><span>- ${money(bill.discount_amount)}</span></div>
  <div class="grand"><span>Total</span><span>${money(bill.bill_amount)}</span></div>

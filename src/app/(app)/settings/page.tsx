@@ -92,6 +92,7 @@ export default async function SettingsPage({
    fetchCic: g("FetchCIC","0")==="1",
    allowExpiredSale: g("AllowExpiredSale","0")==="1",
    fetchDic: g("FetchDIC","0")==="1",
+   autoBackupFreq: g("AutoBackupFreq","off"),
  }} />
  </CardBody>
  </Card>
@@ -112,6 +113,7 @@ export default async function SettingsPage({
             licenseNumber: settings?.license_number ?? "",
             gstTinNumber: settings?.gst_tin_number ?? "",
             cstNumber: settings?.cst_number ?? "",
+            stateCode: settings?.state_code ?? "",
           }} />
  <ShopLogoForm hasLogo={hasLogo} />
  </CardBody>

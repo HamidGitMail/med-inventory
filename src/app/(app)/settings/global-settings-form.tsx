@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import * as yup from "yup";
 
 import { Button } from "@/components/ui/button";
-import { Field, Input, RequiredFieldsNote } from "@/components/ui/form-controls";
+import { Field, Input, RequiredFieldsNote, Select } from "@/components/ui/form-controls";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import type { SimpleFormState } from "@/lib/form-state";
 import { saveGlobalSettings } from "./actions";
@@ -28,6 +28,7 @@ const schema = yup.object({
   "gs__FetchCIC": yup.boolean(),
   "gs__AllowExpiredSale": yup.boolean(),
   "gs__FetchDIC": yup.boolean(),
+  "gs__AutoBackupFreq": yup.string().oneOf(["off", "daily", "weekly", "monthly"], "Pick a frequency"),
 });
 
 type Values = yup.InferType<typeof schema>;
@@ -36,6 +37,7 @@ export function GlobalSettingsForm({ defaults }: { defaults: {
   currency: string; billVat: string; billDiscount: string; invoiceDiscount: string; invoiceMarkup: string;
   sellQty: string; receiveQty: string; expiryAlertBefore: string; lowStockAlert: string; negativeStock: string;
   directPrint: boolean; hideRate: boolean; fetchCic: boolean; allowExpiredSale: boolean; fetchDic: boolean;
+  autoBackupFreq: string;
 } }) {
   const [state, formAction] = useActionState<SimpleFormState, FormData>(saveGlobalSettings, { status: "idle" });
   const form = useServerForm<Values>({
@@ -56,6 +58,7 @@ export function GlobalSettingsForm({ defaults }: { defaults: {
       "gs__FetchCIC": defaults.fetchCic,
       "gs__AllowExpiredSale": defaults.allowExpiredSale,
       "gs__FetchDIC": defaults.fetchDic,
+      "gs__AutoBackupFreq": defaults.autoBackupFreq,
     },
     validationSchema: schema,
     action: formAction,
@@ -106,6 +109,16 @@ export function GlobalSettingsForm({ defaults }: { defaults: {
           {check("gs__FetchCIC", "Fetch customer item control defaults")}
           {check("gs__AllowExpiredSale", "Allow selling expired batches")}
           {check("gs__FetchDIC", "Fetch distributor item control defaults")}
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Field label="Auto-backup schedule" htmlFor="gs__AutoBackupFreq" error={fieldError(form, "gs__AutoBackupFreq")}>
+            <Select {...bind(form, "gs__AutoBackupFreq")}>
+              <option value="off">Off</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </Select>
+          </Field>
         </div>
       </div>
       <div>

@@ -64,7 +64,7 @@ const schema = yup.object({
   lines: yup.string(),
 });
 
-export function BillForm({ bill, lines, accounts, items, restrictions, quickPhone, quickAddress, quickEmail, nextNumber }: { bill: BillDefaults; lines: LineDraft[]; accounts: { id: string; name: string; code: string }[]; items: { name: string; pack: string | null }[]; restrictions: Record<string, string[]>; quickPhone: string; quickAddress: string; quickEmail: string; nextNumber: string; }) {
+export function BillForm({ bill, lines, accounts, items, restrictions, quickPhone, quickAddress, quickEmail, nextNumber, shopStateCode, accountStateCodes }: { bill: BillDefaults; lines: LineDraft[]; accounts: { id: string; name: string; code: string; stateCode?: string | null }[]; items: { name: string; pack: string | null }[]; restrictions: Record<string, string[]>; quickPhone: string; quickAddress: string; quickEmail: string; nextNumber: string; shopStateCode?: string; accountStateCodes?: Record<string, string> }) {
   const [state, formAction] = useActionState<FormState, FormData>(saveBill, { status: "idle" });
   const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines : [{ ...emptyLine }]);
   const [linesTouched, setLinesTouched] = useState(false);
@@ -239,7 +239,14 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
 
       <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm">
         <div className="flex justify-between"><span className="text-[var(--text-muted)]">Subtotal</span><span className="font-medium">{formatMoney(totals.total)}</span></div>
-        <div className="flex justify-between"><span className="text-[var(--text-muted)]">GST</span><span className="font-medium">{formatMoney(totals.vat)}</span></div>
+        {shopStateCode && accountStateCodes?.[accountId] && shopStateCode !== accountStateCodes[accountId] ? (
+          <div className="flex justify-between"><span className="text-[var(--text-muted)]">IGST</span><span className="font-medium">{formatMoney(totals.vat)}</span></div>
+        ) : shopStateCode && accountStateCodes?.[accountId] ? (<>
+          <div className="flex justify-between"><span className="text-[var(--text-muted)]">CGST</span><span className="font-medium">{formatMoney(round2(totals.vat / 2))}</span></div>
+          <div className="flex justify-between"><span className="text-[var(--text-muted)]">SGST</span><span className="font-medium">{formatMoney(round2(totals.vat / 2))}</span></div>
+        </>) : (
+          <div className="flex justify-between"><span className="text-[var(--text-muted)]">GST</span><span className="font-medium">{formatMoney(totals.vat)}</span></div>
+        )}
         <div className="flex justify-between"><span className="text-[var(--text-muted)]">Discount</span><span className="font-medium">-{formatMoney(totals.discount)}</span></div>
         <div className="mt-2 flex justify-between border-t border-[var(--border)] pt-2 text-[var(--text)]"><span className="font-semibold">Bill amount</span><span className="font-semibold">{formatMoney(totals.billAmount)}</span></div>
         <div className="flex justify-between"><span className="text-[var(--text-muted)]">Balance due</span><span className={totals.balance > 0 ? "font-semibold text-amber-700" : "font-medium"}>{formatMoney(totals.balance)}</span></div>

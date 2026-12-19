@@ -33,6 +33,7 @@ export async function saveSettings(_prev: SimpleFormState, formData: FormData): 
  license_number: field(formData,"licenseNumber"),
  gst_tin_number: field(formData,"gstTinNumber"),
  cst_number: field(formData,"cstNumber"),
+ state_code: field(formData,"stateCode"),
  website: field(formData,"website"),
  });
  if (!result.ok) return { status:"error", message:"Settings could not be saved." };

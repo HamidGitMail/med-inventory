@@ -31,6 +31,7 @@ model Shop {
   gstTinNumber  String?
   cstNumber     String?
   website       String?
+  stateCode     String?
   isDistributor Boolean  @default(false)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -68,6 +69,7 @@ model Shop {
   customLists            CustomList[]
   customLabels           CustomLabel[]
   storeReconciliations   StoreReconciliation[]
+  dayClosures            DayClosure[]
   quickBills             QuickBill[]
   quickInvoices          QuickInvoice[]
   quickCustomerNotes     QuickCustomerNote[]
@@ -313,6 +315,7 @@ model Account {
   gstTinNumber     String?
   cstNumber        String?
   creditDays       Int      @default(0)
+  stateCode        String?
   openingDate      DateTime?
   balance          Decimal  @default(0) @db.Decimal(18, 2)
   createdAt        DateTime @default(now())
@@ -406,6 +409,9 @@ model Invoice {
   discountAmount Decimal  @default(0) @db.Decimal(18, 2)
   vatAmount      Decimal  @default(0) @db.Decimal(18, 2)
   invoiceAmount  Decimal  @default(0) @db.Decimal(18, 2)
+  totalCgst      Decimal  @default(0) @db.Decimal(18, 2)
+  totalSgst      Decimal  @default(0) @db.Decimal(18, 2)
+  totalIgst      Decimal  @default(0) @db.Decimal(18, 2)
   balance        Decimal  @default(0) @db.Decimal(18, 2)
   invoiceType    Int      @default(0)
   paid           Boolean  @default(false)
@@ -439,6 +445,12 @@ model InvoiceDetail {
   rate        Decimal? @db.Decimal(18, 2)
   discount    Decimal? @db.Decimal(9, 4)
   vat         Decimal? @db.Decimal(9, 4)
+  cgst        Decimal? @db.Decimal(9, 4)
+  sgst        Decimal? @db.Decimal(9, 4)
+  igst        Decimal? @db.Decimal(9, 4)
+  cgstAmount  Decimal? @db.Decimal(18, 2)
+  sgstAmount  Decimal? @db.Decimal(18, 2)
+  igstAmount  Decimal? @db.Decimal(18, 2)
   amount      Decimal  @default(0) @db.Decimal(18, 2)
   free        Decimal? @db.Decimal(18, 3)
   hsnCode     String?
@@ -463,6 +475,9 @@ model Bill {
   discountAmount Decimal  @default(0) @db.Decimal(18, 2)
   vatAmount      Decimal  @default(0) @db.Decimal(18, 2)
   billAmount     Decimal  @default(0) @db.Decimal(18, 2)
+  totalCgst      Decimal  @default(0) @db.Decimal(18, 2)
+  totalSgst      Decimal  @default(0) @db.Decimal(18, 2)
+  totalIgst      Decimal  @default(0) @db.Decimal(18, 2)
   billType       Int      @default(0)
   balance        Decimal  @default(0) @db.Decimal(18, 2)
   paid           Boolean  @default(false)
@@ -495,6 +510,12 @@ model BillDetail {
   rate       Decimal? @db.Decimal(18, 2)
   discount   Decimal? @db.Decimal(9, 4)
   vat        Decimal? @db.Decimal(9, 4)
+  cgst       Decimal? @db.Decimal(9, 4)
+  sgst       Decimal? @db.Decimal(9, 4)
+  igst       Decimal? @db.Decimal(9, 4)
+  cgstAmount Decimal? @db.Decimal(18, 2)
+  sgstAmount Decimal? @db.Decimal(18, 2)
+  igstAmount Decimal? @db.Decimal(18, 2)
   amount     Decimal  @default(0) @db.Decimal(18, 2)
   free       Int?
   hsnCode    String?
@@ -516,6 +537,7 @@ model Payment {
   payee         Account  @relation(fields: [payeeId], references: [id], onDelete: Restrict)
   amount        Decimal  @default(0) @db.Decimal(18, 2)
   payMethod     Int      @default(0)
+  paymentModes  Json?
   retainer      Boolean  @default(false)
   retainerAmount Decimal @default(0) @db.Decimal(18, 2)
   memo          String?
@@ -597,6 +619,9 @@ model CustomerCreditNote {
   discountAmount Decimal  @default(0) @db.Decimal(18, 2)
   vatAmount      Decimal  @default(0) @db.Decimal(18, 2)
   invoiceAmount  Decimal  @default(0) @db.Decimal(18, 2)
+  totalCgst      Decimal  @default(0) @db.Decimal(18, 2)
+  totalSgst      Decimal  @default(0) @db.Decimal(18, 2)
+  totalIgst      Decimal  @default(0) @db.Decimal(18, 2)
   balance        Decimal  @default(0) @db.Decimal(18, 2)
   paid           Boolean  @default(false)
   noteDate       DateTime @default(now())
@@ -626,6 +651,12 @@ model CustomerCreditNoteDetail {
   expDate      DateTime?
   discount     Decimal? @db.Decimal(9, 4)
   vat          Decimal? @db.Decimal(9, 4)
+  cgst         Decimal? @db.Decimal(9, 4)
+  sgst         Decimal? @db.Decimal(9, 4)
+  igst         Decimal? @db.Decimal(9, 4)
+  cgstAmount   Decimal? @db.Decimal(18, 2)
+  sgstAmount   Decimal? @db.Decimal(18, 2)
+  igstAmount   Decimal? @db.Decimal(18, 2)
   amount       Decimal  @default(0) @db.Decimal(18, 2)
 
   @@index([shopId])
@@ -643,6 +674,9 @@ model DistributorCreditNote {
   discountAmount Decimal  @default(0) @db.Decimal(18, 2)
   vatAmount      Decimal  @default(0) @db.Decimal(18, 2)
   billAmount     Decimal  @default(0) @db.Decimal(18, 2)
+  totalCgst      Decimal  @default(0) @db.Decimal(18, 2)
+  totalSgst      Decimal  @default(0) @db.Decimal(18, 2)
+  totalIgst      Decimal  @default(0) @db.Decimal(18, 2)
   balance        Decimal  @default(0) @db.Decimal(18, 2)
   paid           Boolean  @default(false)
   noteDate       DateTime @default(now())
@@ -672,6 +706,12 @@ model DistributorCreditNoteDetail {
   rate       Decimal? @db.Decimal(18, 2)
   discount   Decimal? @db.Decimal(9, 4)
   vat        Decimal? @db.Decimal(9, 4)
+  cgst       Decimal? @db.Decimal(9, 4)
+  sgst       Decimal? @db.Decimal(9, 4)
+  igst       Decimal? @db.Decimal(9, 4)
+  cgstAmount Decimal? @db.Decimal(18, 2)
+  sgstAmount Decimal? @db.Decimal(18, 2)
+  igstAmount Decimal? @db.Decimal(18, 2)
   amount     Decimal  @default(0) @db.Decimal(18, 2)
   free       Int?
 
@@ -912,6 +952,23 @@ model ImportJob {
   updatedAt     DateTime @updatedAt
 
   @@index([shopId, createdAt])
+}
+
+/// End-of-day cash reconciliation.
+model DayClosure {
+  id          String   @id @default(cuid())
+  shopId      String
+  shop        Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  closureDate DateTime @db.Date
+  userId      String
+  systemCash  Decimal  @default(0) @db.Decimal(18, 2)
+  countedCash Decimal  @default(0) @db.Decimal(18, 2)
+  variance    Decimal  @default(0) @db.Decimal(18, 2)
+  note        String?
+  createdAt   DateTime @default(now())
+
+  @@unique([shopId, closureDate])
+  @@index([shopId])
 }
 
 /// Legacy `Version` â€” global app/build metadata, not tenant scoped.

@@ -37,6 +37,7 @@ export type AccountDefaults = {
   licenseNumber?: string | null;
   gstTinNumber?: string | null;
   cstNumber?: string | null;
+  stateCode?: string | null;
   phone: string | null;
   mobile: string | null;
   email: string | null;
@@ -130,6 +131,7 @@ function makeSchema(existingAccounts: ExistingAccount[], currentId: string) {
     gstTinNumber: yup.string().max(30, "GSTIN is too long"),
     cstNumber: yup.string().max(30, "CST number is too long"),
     licenseNumber: yup.string().max(60, "Licence number is too long"),
+    stateCode: yup.string().max(2, "2-digit state code").matches(/^(\d{2})?$/, "Must be 2 digits"),
     memo: yup.string().max(2000, "Memo is too long"),
     code: yup
       .string()
@@ -190,6 +192,7 @@ export function AccountForm({
       gstTinNumber: account?.gstTinNumber ?? "",
       cstNumber: account?.cstNumber ?? "",
       licenseNumber: account?.licenseNumber ?? "",
+      stateCode: account?.stateCode ?? "",
       memo: account?.memo ?? "",
     },
     validationSchema: schema,
@@ -379,6 +382,9 @@ export function AccountForm({
         </div>
         <Field label="Licence number" htmlFor="licenseNumber" error={fieldError(form, "licenseNumber")}>
           <Input {...bind(form, "licenseNumber")} maxLength={60} />
+        </Field>
+        <Field label="GST state code" htmlFor="stateCode" error={fieldError(form, "stateCode")} hint="2-digit code (e.g. 27 for Maharashtra)">
+          <Input {...bind(form, "stateCode")} maxLength={2} placeholder="27" />
         </Field>
       </Section>
 

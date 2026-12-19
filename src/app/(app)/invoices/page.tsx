@@ -309,7 +309,7 @@ export default async function InvoicesPage({
  invoice={editing}
  lines={lines}
  accounts={accounts}
- items={items.map((item) => ({ name: item.name, pack: item.pack }))}
+ items={items.map((item) => ({ name: item.name, pack: item.pack, barcode: item.barcode, reorderLevel: item.reorder_level ? Number(item.reorder_level) : undefined }))}
  restrictions={restrictions}
  quickPhone={quickInvoice?.phone ??""}
  quickAddress={quickInvoice?.address ??""}

@@ -54,6 +54,7 @@ export async function saveAccount(
  licenseNumber: field(formData,"licenseNumber"),
  gstTinNumber: field(formData,"gstTinNumber"),
  cstNumber: field(formData,"cstNumber"),
+ stateCode: field(formData,"stateCode"),
  creditDays: field(formData,"creditDays") ||"0",
  openingDate: field(formData,"openingDate"),
  });
@@ -121,6 +122,7 @@ export async function saveAccount(
  licenseNumber: input.licenseNumber,
  gstTinNumber: input.gstTinNumber,
  cstNumber: input.cstNumber,
+ stateCode: input.stateCode,
  creditDays: input.creditDays,
  openingDate: input.openingDate || null,
  });

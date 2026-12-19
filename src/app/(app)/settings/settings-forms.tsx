@@ -23,10 +23,11 @@ const shopSchema = yup.object({
   licenseNumber: yup.string().max(60, "License number is too long"),
   gstTinNumber: yup.string().max(30, "GST/TIN number is too long"),
   cstNumber: yup.string().max(30, "CST number is too long"),
+  stateCode: yup.string().max(2, "2-digit state code").matches(/^(\d{2})?$/, "Must be 2 digits (e.g. 27)"),
 });
 type ShopValues = yup.InferType<typeof shopSchema>;
 
-export function ShopProfileForm({ defaults }: { defaults: { name: string; greeting: string; address: string; city: string; state: string; phone: string; email: string; pin: string; website: string; licenseNumber: string; gstTinNumber: string; cstNumber: string } }) {
+export function ShopProfileForm({ defaults }: { defaults: { name: string; greeting: string; address: string; city: string; state: string; phone: string; email: string; pin: string; website: string; licenseNumber: string; gstTinNumber: string; cstNumber: string; stateCode: string } }) {
   const [state, formAction] = useActionState<SimpleFormState, FormData>(saveSettings, { status: "idle" });
   const form = useServerForm<ShopValues>({ initialValues: defaults, validationSchema: shopSchema, action: formAction, state });
   return (
@@ -44,6 +45,7 @@ export function ShopProfileForm({ defaults }: { defaults: { name: string; greeti
       <Field label="License number" htmlFor="licenseNumber" error={fieldError(form, "licenseNumber")}><Input {...bind(form, "licenseNumber")} maxLength={60} /></Field>
       <Field label="GST/TIN number" htmlFor="gstTinNumber" error={fieldError(form, "gstTinNumber")}><Input {...bind(form, "gstTinNumber")} maxLength={30} /></Field>
       <Field label="CST number" htmlFor="cstNumber" error={fieldError(form, "cstNumber")}><Input {...bind(form, "cstNumber")} maxLength={30} /></Field>
+      <Field label="GST state code" htmlFor="stateCode" error={fieldError(form, "stateCode")} hint="2-digit code (e.g. 27 for Maharashtra)"><Input {...bind(form, "stateCode")} maxLength={2} placeholder="27" /></Field>
       {state.status === "error" && state.message ? <p role="alert" className="sm:col-span-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
       <div className="sm:col-span-2"><Button type="submit" disabled={form.isSubmitting || !form.isValid}>{form.isSubmitting ? "Saving..." : "Save settings"}</Button></div>
     </AppForm>

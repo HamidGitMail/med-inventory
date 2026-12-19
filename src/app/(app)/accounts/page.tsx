@@ -144,6 +144,7 @@ export default async function AccountsPage({
  licenseNumber: editingAccount.license_number,
  gstTinNumber: editingAccount.gst_tin_number,
  cstNumber: editingAccount.cst_number,
+ stateCode: editingAccount.state_code,
  phone: editingAccount.phone,
  mobile: editingAccount.mobile,
  email: editingAccount.email,

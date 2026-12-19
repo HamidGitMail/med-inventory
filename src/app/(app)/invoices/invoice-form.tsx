@@ -1,5 +1,6 @@
 "use client";
 
+import React from"react";
 import Link from"next/link";
 import { useActionState, useMemo, useState } from"react";
 import { Plus, Save, Trash2, X } from"lucide-react";
@@ -67,7 +68,7 @@ export type LineDraft = {
  autoFilled?: DefaultField[];
 };
 
-export type StockBatch = { batch: string; qty: number; expDate: string };
+export type StockBatch = { batch: string; qty: number; expDate: string; reorderLevel?: number };
 
 function todayIso() {
  const now = new Date();
@@ -145,17 +146,23 @@ export function InvoiceForm({
  quickAddress,
  quickEmail,
  allowExpiredSale = true,
+ expiryAlertDays = 30,
+ shopStateCode,
+ accountStateCodes,
 }: {
  invoice: InvoiceDefaults;
  lines: LineDraft[];
  accounts: { id: string; name: string; code: string }[];
- items: { name: string; pack: string | null }[];
+ items: { name: string; pack: string | null; barcode?: string | null; reorderLevel?: number }[];
  batches: Record<string, StockBatch[]>;
  restrictions: Record<string, string[]>;
  quickPhone: string;
  quickAddress: string;
  quickEmail: string;
  allowExpiredSale?: boolean;
+ expiryAlertDays?: number;
+ shopStateCode?: string;
+ accountStateCodes?: Record<string, string>;
 }) {
  const [state, formAction] = useActionState<FormState, FormData>(saveInvoice, { status: "idle" });
  const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines : [{ ...emptyLine }]);
@@ -192,6 +199,8 @@ export function InvoiceForm({
  const manualDiscount = String(form.values.discountPct ?? "0");
  const isQuick = type === "2";
  const isManual = type === "3";
+ const showLineEditor = !isManual;
+ const showLineErrors = linesTouched || submitAttempted || state.status === "error";
  const allowedItems = accountId ? restrictions[accountId] : undefined;
  const visibleItems = allowedItems && allowedItems.length > 0 ? items.filter((item) => allowedItems.includes(item.name)) : items;
 
@@ -249,14 +258,11 @@ export function InvoiceForm({
  setRows((current) =>
  current.map((row, rowIndex) => {
  if (rowIndex !== index || row.itemName !== name) return row;
- const mrp = defaults.defaultMrp > 0 ? defaults.defaultMrp : 0;
- const rate = mrp > 0 ? mrp : (defaults.defaultRate > 0 ? defaults.defaultRate : 0);
- return applyDefaultFields(row, {
- mrp,
- rate,
- discount: defaults.invoiceDiscount,
- vat: defaults.invoiceMarkup,
- });
+ const mrpNum = defaults.defaultMrp > 0 ? defaults.defaultMrp : (defaults.defaultRate > 0 ? defaults.defaultRate : 0);
+ const rateNum = mrpNum > 0 ? mrpNum : (defaults.defaultRate > 0 ? defaults.defaultRate : 0);
+ const discountNum = defaults.invoiceDiscount > 0 ? defaults.invoiceDiscount : 0;
+ const vatNum = defaults.invoiceMarkup > 0 ? defaults.invoiceMarkup : 0;
+ return { ...row, mrp: String(mrpNum), rate: String(rateNum), discount: String(discountNum), vat: String(vatNum) };
  })
  );
  })
@@ -275,38 +281,65 @@ export function InvoiceForm({
  );
  }
 
- function pickItem(index: number, name: string) {
- const item = items.find((candidate) => candidate.name === name);
+ function pickItem(index: number, rawName: string) {
+ const byBarcode = rawName ? items.find((i) => i.barcode && i.barcode === rawName) : undefined;
+ const name = byBarcode ? byBarcode.name : rawName;
+ const item = byBarcode ?? items.find((candidate) => candidate.name === name);
  const batch = defaultBatch(batches[name] ?? []);
- const pack = item?.pack && !rows[index]?.pack ? item.pack : (rows[index]?.pack ?? "");
+ const pack = item?.pack ?? "";
  const factor = packFactor(pack);
  const qty = rows[index]?.qty ?? "1";
  updateRow(index, {
  itemName: name,
  batch,
- ...(item?.pack && !rows[index]?.pack ? { pack: item.pack } : {}),
- ...(factor ? { totalUnits: String(Math.trunc(num(qty) * factor)) } : {}),
+ pack,
+ totalUnits: factor ? String(Math.trunc(num(qty) * factor)) : "",
+ mrp: "",
+ rate: "",
+ discount: "",
+ vat: "",
  });
- if (item) applyDefaults(index, name, batch);
+ if (name) applyDefaults(index, name, batch);
  }
 
  function pickBatch(index: number, name: string, batch: string) {
- updateRow(index, { batch });
+ updateRow(index, { batch, mrp: "", rate: "", discount: "", vat: "" });
  applyDefaults(index, name, batch);
  }
 
  function batchChoices(line: LineDraft) {
  const choices = (batches[line.itemName] ?? []).map((stock) => ({
  value: stock.batch,
- label: `${stock.batch ||"No batch"} · ${stock.qty} left${stock.expDate ? ` · exp ${stock.expDate}` :""}${isExpired(stock.expDate) ?" (expired)" :""}`,
+ label: `${stock.batch ||"No batch"} Â· ${stock.qty} left${stock.expDate ? ` Â· exp ${stock.expDate}` :""}${isExpired(stock.expDate) ?" (expired)" :""}`,
  disabled: isExpired(stock.expDate) && !allowExpiredSale,
  }));
  if (line.batch && !choices.some((choice) => choice.value === line.batch)) {
- choices.unshift({ value: line.batch, label: `${line.batch} · not in stock`, disabled: true });
+ choices.unshift({ value: line.batch, label: `${line.batch} Â· not in stock`, disabled: true });
  }
  return choices.length > 0
  ? choices
  : [{ value:"", label: line.itemName ?"No stock" :"Choose an item", disabled: true }];
+ }
+
+ function lineWarnings(line: LineDraft) {
+   const warnings: { level: "error" | "warn"; msg: string }[] = [];
+   const stock = (batches[line.itemName] ?? []).find((s) => s.batch === line.batch);
+   if (line.batch && isExpired(stock?.expDate ?? line.expDate)) {
+     warnings.push({ level: "error", msg: `Batch ${line.batch || "â€”"} is expired` });
+   } else if (stock?.expDate) {
+     const days = Math.ceil((new Date(stock.expDate).getTime() - Date.now()) / 86_400_000);
+     if (days >= 0 && days <= expiryAlertDays) {
+       warnings.push({ level: "warn", msg: `Expires in ${days} day${days === 1 ? "" : "s"}` });
+     }
+   }
+   if (stock && line.itemName) {
+     const item = items.find((i) => i.name === line.itemName);
+     const remaining = stock.qty - num(line.qty);
+     if (item?.reorderLevel && remaining < item.reorderLevel) {
+       warnings.push({ level: "warn", msg: `Stock after sale: ${remaining} (reorder at ${item.reorderLevel})` });
+     }
+   }
+   return warnings;
  }
 
  const lineIssues = rows.map((line) => {
@@ -354,7 +387,7 @@ export function InvoiceForm({
  ) : (
  <Field label="Billed to" htmlFor="accountId" error={fieldError(form, "accountId")} required>
  <Select {...bind(form, "accountId")}>
- <option value="">Choose an account…</option>
+ <option value="">Choose an accountâ€¦</option>
  {accounts.map((account) => (
  <option key={account.id} value={account.id}>
  {account.name} ({account.code})
@@ -405,65 +438,64 @@ export function InvoiceForm({
 
  {!isManual ? (
  <>
- <div className="overflow-x-auto rounded-[var(--radius-sm)] border border-[var(--border)]">
- <table className="w-full min-w-[760px] text-sm">
- <thead>
- <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
- <th className="px-2 py-2 font-semibold">Item</th>
- <th className="px-2 py-2 font-semibold">Pack</th>
- <th className="px-2 py-2 font-semibold">Batch</th>
- <th className="px-2 py-2 font-semibold">Qty</th>
- <th className="px-2 py-2 font-semibold">Units</th>
- <th className="px-2 py-2 font-semibold">MRP</th>
- <th className="px-2 py-2 font-semibold">Rate</th>
- <th className="px-2 py-2 font-semibold">Disc %</th>
- <th className="px-2 py-2 font-semibold">GST %</th>
- <th className="px-2 py-2 text-right font-semibold">Amount</th>
- <th className="px-2 py-2" />
- </tr>
- </thead>
- <tbody className="divide-y divide-[var(--border)]">
+ <div className="space-y-3">
+ <div className="flex items-center justify-between gap-3">
+ <div>
+ <p className="text-sm font-semibold text-[var(--text)]">Line items <span className="text-rose-600">*</span></p>
+ <p className="text-xs text-[var(--text-muted)]">Select an item; pack, units, MRP and rate fill automatically.</p>
+ </div>
+ <button type="button" onClick={addRow} className={buttonClasses("outline")}>
+ <Plus size={16} />
+ Add line
+ </button>
+ </div>
+
  {rows.map((line, index) => {
  const amounts = lineAmounts(line);
  const issues = showLineErrors ? lineIssues[index] ?? [] : [];
+ const warnings = lineWarnings(line);
  return (
- <tr key={index} className="align-top">
- <td className="px-2 py-2">
+ <div key={index} className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] p-4">
+ <div className="mb-3 flex items-center justify-between gap-3">
+ <div className="flex items-center gap-2">
+ <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--surface-alt)] px-2 text-[11px] font-semibold text-[var(--text-muted)]">{index + 1}</span>
+ <p className="text-sm font-medium text-[var(--text)]">{line.itemName.trim() || ("Line item " + (index + 1))}</p>
+ </div>
+ <div className="flex items-center gap-3">
+ <span className="text-sm font-semibold text-[var(--text)]">{formatMoney(amounts.amount)}</span>
+ <button
+ type="button"
+ onClick={() => removeRow(index)}
+ className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600"
+ aria-label={"Remove line " + (index + 1)}
+ title="Remove line"
+ >
+ <Trash2 size={15} />
+ </button>
+ </div>
+ </div>
+
+ <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+ <div className="sm:col-span-2">
+ <label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Item <span className="text-rose-600">*</span></label>
  <Input
  list="invoice-items"
  value={line.itemName}
- onChange={(event) =>
- pickItem(index, event.currentTarget.value)
- }
+ onChange={(event) => pickItem(index, event.currentTarget.value)}
  onBlur={() => setLinesTouched(true)}
- placeholder="Item name"
- className="min-w-40"
- aria-label={`Item name, line ${index + 1}`}
+ placeholder="Search/select item name"
+ aria-label={"Item name, line " + (index + 1)}
  />
  {issues.includes("Item is required.") ? <p className="mt-1 text-xs font-medium text-rose-700">Item is required.</p> : null}
- </td>
- <td className="px-2 py-2">
- <Input
- value={line.pack}
- onChange={(event) =>
- updateRow(index, { pack: event.currentTarget.value })
- }
- onBlur={() => setLinesTouched(true)}
- placeholder="e.g. 10*10"
- className="w-24"
- aria-label={`Pack, line ${index + 1}`}
- />
- {issues.includes("Pack must be like 10*10 (numbers and * only).") ? <p className="mt-1 text-xs font-medium text-rose-700">Pack must be like 10*10 (numbers and * only).</p> : null}
- </td>
- <td className="px-2 py-2">
+ </div>
+
+ <div>
+ <label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Batch</label>
  <Select
  value={line.batch}
- onChange={(event) =>
- pickBatch(index, line.itemName, event.currentTarget.value)
- }
+ onChange={(event) => pickBatch(index, line.itemName, event.currentTarget.value)}
  disabled={!line.itemName}
- className="w-44"
- aria-label={`Batch, line ${index + 1}`}
+ aria-label={"Batch, line " + (index + 1)}
  >
  {batchChoices(line).map((choice) => (
  <option key={choice.value} value={choice.value} disabled={choice.disabled}>
@@ -471,134 +503,117 @@ export function InvoiceForm({
  </option>
  ))}
  </Select>
- </td>
- <td className="px-2 py-2">
+ </div>
+
+ <div>
+ <label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Qty <span className="text-rose-600">*</span></label>
  <Input
  type="number"
  step="0.001"
  min="0"
  value={line.qty}
- onChange={(event) =>
- updateRow(index, { qty: event.currentTarget.value })
- }
+ onChange={(event) => updateRow(index, { qty: event.currentTarget.value })}
  onBlur={() => setLinesTouched(true)}
- className="w-24"
- aria-label={`Quantity, line ${index + 1}`}
+ aria-label={"Quantity, line " + (index + 1)}
  />
  {issues.includes("Qty must be greater than 0.") ? <p className="mt-1 text-xs font-medium text-rose-700">Qty must be greater than 0.</p> : null}
- </td>
- <td className="px-2 py-2">
- <Input
- type="number"
- min="0"
- step="1"
- value={line.totalUnits}
- readOnly
- placeholder={packFactor(line.pack) ? String(Math.trunc(num(line.qty) * (packFactor(line.pack) ?? 0))) : "Auto"}
- className="w-24 bg-[var(--surface)]"
- aria-label={`Units, line ${index + 1}`}
- />
- </td>
- <td className="px-2 py-2">
- <Input
- type="number"
- step="0.01"
- min="0"
- value={line.mrp}
- onChange={(event) =>
- updateRow(index, { mrp: event.currentTarget.value })
- }
- className="w-24"
- aria-label={`MRP, line ${index + 1}`}
- />
- </td>
- <td className="px-2 py-2">
+ </div>
+
+ <div>
+ <label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Rate</label>
  <Input
  type="number"
  step="0.01"
  min="0"
  value={line.rate}
- onChange={(event) =>
- updateRow(index, { rate: event.currentTarget.value })
- }
+ onChange={(event) => updateRow(index, { rate: event.currentTarget.value })}
  onBlur={() => setLinesTouched(true)}
- className="w-28"
- aria-label={`Rate, line ${index + 1}`}
+ aria-label={"Rate, line " + (index + 1)}
  />
  {issues.includes("Rate cannot be negative.") ? <p className="mt-1 text-xs font-medium text-rose-700">Rate cannot be negative.</p> : null}
- </td>
- <td className="px-2 py-2">
+ </div>
+
+ <div>
+ <label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Disc %</label>
  <Input
  type="number"
  step="0.01"
  min="0"
  max="100"
  value={line.discount}
- onChange={(event) =>
- updateRow(index, { discount: event.currentTarget.value })
- }
- className="w-20"
- aria-label={`Discount percent, line ${index + 1}`}
+ onChange={(event) => updateRow(index, { discount: event.currentTarget.value })}
+ aria-label={"Discount percent, line " + (index + 1)}
  />
- </td>
- <td className="px-2 py-2">
+ </div>
+
+ <div>
+ <label className="mb-1.5 block text-xs font-medium text-[var(--text)]">GST %</label>
  <Input
  type="number"
  step="0.01"
  min="0"
  max="100"
  value={line.vat}
- onChange={(event) =>
- updateRow(index, { vat: event.currentTarget.value })
- }
- className="w-20"
- aria-label={`GST percent, line ${index + 1}`}
+ onChange={(event) => updateRow(index, { vat: event.currentTarget.value })}
+ aria-label={"GST percent, line " + (index + 1)}
  />
- </td>
- <td className="px-2 py-2 text-right font-medium text-[var(--text)]">
- {formatMoney(amounts.amount)}
- </td>
- <td className="px-2 py-2">
- <button
- type="button"
- onClick={() => removeRow(index)}
- className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600"
- aria-label={`Remove line ${index + 1}`}
- >
- <Trash2 size={15} />
- </button>
- </td>
- </tr>
+ </div>
+
+ <div>
+ <label className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]">Pack</label>
+ <Input value={line.pack} readOnly tabIndex={-1} placeholder="Auto" className="bg-[var(--surface)] text-[var(--text-muted)]" aria-label={"Pack, line " + (index + 1)} />
+ </div>
+
+ <div>
+ <label className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]">Units</label>
+ <Input type="number" min="0" step="1" value={line.totalUnits} readOnly tabIndex={-1} placeholder={packFactor(line.pack) ? String(Math.trunc(num(line.qty) * (packFactor(line.pack) ?? 0))) : "Auto"} className="bg-[var(--surface)] text-[var(--text-muted)]" aria-label={"Units, line " + (index + 1)} />
+ </div>
+
+ <div>
+ <label className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]">MRP</label>
+ <Input type="number" step="0.01" min="0" value={line.mrp} readOnly tabIndex={-1} placeholder="Auto" className="bg-[var(--surface)] text-[var(--text-muted)]" aria-label={"MRP, line " + (index + 1)} />
+ </div>
+
+ <div className="flex items-end">
+ <div className="w-full rounded-md border border-dashed border-[var(--border)] bg-[var(--surface-alt)] px-3 py-2 text-sm">
+ <p className="text-[11px] uppercase tracking-wide text-[var(--text-muted)]">Line amount</p>
+ <p className="font-semibold text-[var(--text)]">{formatMoney(amounts.amount)}</p>
+ </div>
+ </div>
+ </div>
+
+ {warnings.length > 0 ? (
+ <div className="mt-3 flex flex-wrap gap-2">
+ {warnings.map((w) => (
+ <span key={w.msg} className={w.level === "error" ? "inline-flex items-center rounded-md bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700" : "inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700"}>
+ {w.msg}
+ </span>
+ ))}
+ </div>
+ ) : null}
+ </div>
  );
  })}
- </tbody>
- </table>
  </div>
 
  <datalist id="invoice-items">
  {visibleItems.map((item) => (
- <option key={item.name} value={item.name} />
+ <React.Fragment key={item.name}>
+ <option value={item.name} />
+ {item.barcode ? <option value={item.barcode} label={item.name} /> : null}
+ </React.Fragment>
  ))}
  </datalist>
+ </>
+ ) : null}
 
  {showLineErrors && hasLineErrors ? (
  <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
  <p className="font-medium">Fix the line item errors before saving.</p>
  <ul className="mt-1 list-disc space-y-0.5 pl-5">
- {lineIssues.flatMap((issues, index) => issues.map((issue) => <li key={`${index}-${issue}`}>{`Line ${index + 1}: ${issue}`}</li>))}
+ {lineIssues.flatMap((issues, index) => issues.map((issue) => <li key={index + "-" + issue}>{"Line " + (index + 1) + ": " + issue}</li>))}
  </ul>
  </div>
- ) : null}
-
- <button
- type="button"
- onClick={addRow}
- className={buttonClasses("outline")}
- >
- <Plus size={16} />
- Add line
- </button>
- </>
  ) : null}
 
  <div className="grid gap-4 sm:grid-cols-2">
@@ -610,84 +625,39 @@ export function InvoiceForm({
 
  <div className="h-fit rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm">
  <dl className="space-y-2">
- <div className="flex justify-between">
- <dt className="text-[var(--text-muted)]">Total</dt>
- <dd className="font-medium text-[var(--text)]">
- {formatMoney(totals.total)}
- </dd>
- </div>
- <div className="flex justify-between">
- <dt className="text-[var(--text-muted)]">GST</dt>
- <dd className="font-medium text-[var(--text)]">
- {formatMoney(totals.vat)}
- </dd>
- </div>
- <div className="flex justify-between">
- <dt className="text-[var(--text-muted)]">Discount</dt>
- <dd className="font-medium text-[var(--text)]">
- − {formatMoney(totals.discount)}
- </dd>
- </div>
- <div className="flex justify-between border-t border-[var(--border)] pt-2">
- <dt className="font-semibold text-[var(--text)]">Invoice amount</dt>
- <dd className="font-semibold text-[var(--text)]">
- {formatMoney(totals.invoiceAmount)}
- </dd>
- </div>
- <div className="flex justify-between">
- <dt className="text-[var(--text-muted)]">Balance</dt>
- <dd
- className={
- totals.balance > 0
- ?"font-semibold text-amber-700"
- :"font-semibold text-[var(--color-teal)]"
- }
- >
- {formatMoney(totals.balance)}
- </dd>
- </div>
+ <div className="flex justify-between"><dt className="text-[var(--text-muted)]">Total</dt><dd className="font-medium text-[var(--text)]">{formatMoney(totals.total)}</dd></div>
+ {shopStateCode && accountStateCodes?.[accountId] && shopStateCode !== accountStateCodes[accountId] ? (
+ <div className="flex justify-between"><dt className="text-[var(--text-muted)]">IGST</dt><dd className="font-medium text-[var(--text)]">{formatMoney(totals.vat)}</dd></div>
+ ) : shopStateCode && accountStateCodes?.[accountId] ? (<>
+ <div className="flex justify-between"><dt className="text-[var(--text-muted)]">CGST</dt><dd className="font-medium text-[var(--text)]">{formatMoney(round2(totals.vat / 2))}</dd></div>
+ <div className="flex justify-between"><dt className="text-[var(--text-muted)]">SGST</dt><dd className="font-medium text-[var(--text)]">{formatMoney(round2(totals.vat / 2))}</dd></div>
+ </>) : (
+ <div className="flex justify-between"><dt className="text-[var(--text-muted)]">GST</dt><dd className="font-medium text-[var(--text)]">{formatMoney(totals.vat)}</dd></div>
+ )}
+ <div className="flex justify-between"><dt className="text-[var(--text-muted)]">Discount</dt><dd className="font-medium text-[var(--text)]">- {formatMoney(totals.discount)}</dd></div>
+ <div className="flex justify-between border-t border-[var(--border)] pt-2"><dt className="font-semibold text-[var(--text)]">Invoice amount</dt><dd className="font-semibold text-[var(--text)]">{formatMoney(totals.invoiceAmount)}</dd></div>
+ <div className="flex justify-between"><dt className="text-[var(--text-muted)]">Balance</dt><dd className={totals.balance > 0 ? "font-semibold text-amber-700" : "font-semibold text-[var(--color-teal)]"}>{formatMoney(totals.balance)}</dd></div>
  </dl>
- {type ==="4" ? (
- <p className="mt-3 text-xs text-[var(--text-muted)]">
- Expenses are saved as paid with a zero balance.
- </p>
- ) : null}
+ {type === "4" ? <p className="mt-3 text-xs text-[var(--text-muted)]">Expenses are saved as paid with a zero balance.</p> : null}
  </div>
  </div>
 
  {state.errors?.lines?.length ? (
  <ul role="alert" className="space-y-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">
- {state.errors.lines.map((message) => (
- <li key={message}>{message}</li>
- ))}
+ {state.errors.lines.map((message) => (<li key={message}>{message}</li>))}
  </ul>
  ) : null}
- {state.message ? (
- <p
- role="alert"
- className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700"
- >
- {state.message}
- </p>
- ) : null}
+ {state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
 
  <div className="flex items-center gap-2">
  <Button type="submit" disabled={form.isSubmitting || !form.isValid}>
  <Save size={16} />
  {form.isSubmitting ? "Saving..." : invoice ? "Save changes" : "Save invoice"}
  </Button>
- {invoice ? (
- <Link href="/invoices" className={buttonClasses("outline")}>
- <X size={16} />
- Cancel
- </Link>
- ) : null}
+ {invoice ? <Link href="/invoices" className={buttonClasses("outline")}><X size={16} />Cancel</Link> : null}
  </div>
 
- <p className="text-xs text-[var(--text-muted)]">
- Batch defaults to the earliest expiry that is still sellable. MRP, expiry
- and free quantity are stored but not shown in this compact grid.
- </p>
+ <p className="text-xs text-[var(--text-muted)]">Pack, units and MRP are filled from the selected item/batch (read-only). Batch defaults to the earliest expiry that is still sellable.</p>
  </AppForm>
  </div>
  );

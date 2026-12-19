@@ -5,11 +5,16 @@ import { requireSession } from"@/lib/auth";
 import {
  ageing,
  dayBook,
+ deadStockReport,
  getReports,
+ gstr1B2b,
+ gstr1B2c,
+ gstr1Hsn,
  hsnSummary,
  itemSalesReport,
  profitLoss,
  stockValuation,
+ topItemsByMargin,
 } from"@/lib/procedures";
 import { formatDate, formatMoney } from"@/lib/utils";
 
@@ -36,9 +41,12 @@ const views = [
  { key:"item-sales", label:"Item sales" },
  { key:"valuation", label:"Stock valuation" },
  { key:"hsn", label:"GST / HSN" },
+ { key:"gstr1", label:"GSTR-1" },
  { key:"ageing", label:"Ageing" },
  { key:"day-book", label:"Day book" },
  { key:"profit-loss", label:"Profit & loss" },
+ { key:"dead-stock", label:"Dead stock" },
+ { key:"top-margin", label:"Top margin" },
 ] as const;
 
 type View = (typeof views)[number]["key"];
@@ -159,6 +167,11 @@ export default async function ReportsPage({
  const ageingRows = activeView ==="ageing" ? await ageing(session.shopId, activeParty, asOf) : null;
  const days = activeView ==="day-book" ? await dayBook(session.shopId, bounds.from, bounds.to) : null;
  const pl = activeView ==="profit-loss" ? await profitLoss(session.shopId, bounds.from, bounds.to) : null;
+ const gstr1b2b = activeView ==="gstr1" && bounds.from && bounds.to ? await gstr1B2b(session.shopId, bounds.from, bounds.to) : null;
+ const gstr1b2c = activeView ==="gstr1" && bounds.from && bounds.to ? await gstr1B2c(session.shopId, bounds.from, bounds.to) : null;
+ const gstr1hsn = activeView ==="gstr1" && bounds.from && bounds.to ? await gstr1Hsn(session.shopId, bounds.from, bounds.to) : null;
+ const deadStock = activeView ==="dead-stock" ? await deadStockReport(session.shopId) : null;
+ const topMargin = activeView ==="top-margin" ? await topItemsByMargin(session.shopId, bounds.from, bounds.to) : null;
 
  const rangeLabel =
  activeRange ==="custom"
@@ -381,6 +394,142 @@ export default async function ReportsPage({
  <tr><td className={`${cell} font-semibold`}>Gross profit</td><td className={`${cellRight} font-semibold`}>{money(pl.gross_profit)}</td></tr>
  <tr><td className={cell}>Expenses</td><td className={cellRight}>{money(pl.expenses)}</td></tr>
  <tr><td className={`${cell} font-semibold`}>Net profit</td><td className={`${cellRight} font-semibold`}>{money(pl.net_profit)}</td></tr>
+ </ReportTable>
+ </CardBody>
+ </Card>
+ ) : null}
+
+ {activeView ==="gstr1" && !bounds.from ? (
+ <Card><CardBody className="px-4 py-8 text-center text-sm text-[var(--text-muted)]">Select a date range to generate GSTR-1 data.</CardBody></Card>
+ ) : null}
+
+ {gstr1b2b ? (
+ <Card>
+ <CardHeader><CardTitle>GSTR-1 — B2B (registered buyers)</CardTitle></CardHeader>
+ <CardBody className="p-0">
+ <ReportTable head={["Invoice #","Date","Buyer GSTIN","Buyer","HSN","Taxable","CGST","SGST","IGST","Total"]}>
+ {gstr1b2b.length === 0 ? (
+ <tr><td className="px-4 py-6 text-sm text-[var(--text-muted)]" colSpan={10}>No B2B invoices in this period.</td></tr>
+ ) : (
+ gstr1b2b.map((row, i) => (
+ <tr key={i}>
+ <td className={cell}>{row.invoice_number}</td>
+ <td className={cell}>{formatDate(row.invoice_date)}</td>
+ <td className={cell}>{row.buyer_gstin}</td>
+ <td className={cell}>{row.buyer_name}</td>
+ <td className={cell}>{row.hsn_code}</td>
+ <td className={cellRight}>{money(row.taxable_value)}</td>
+ <td className={cellRight}>{money(row.cgst)}</td>
+ <td className={cellRight}>{money(row.sgst)}</td>
+ <td className={cellRight}>{money(row.igst)}</td>
+ <td className={cellRight}>{money(row.invoice_value)}</td>
+ </tr>
+ ))
+ )}
+ </ReportTable>
+ </CardBody>
+ </Card>
+ ) : null}
+
+ {gstr1b2c ? (
+ <Card>
+ <CardHeader><CardTitle>GSTR-1 — B2C (unregistered buyers)</CardTitle></CardHeader>
+ <CardBody className="p-0">
+ <ReportTable head={["Invoice #","Date","Place of supply","HSN","Taxable","CGST","SGST","IGST","Total"]}>
+ {gstr1b2c.length === 0 ? (
+ <tr><td className="px-4 py-6 text-sm text-[var(--text-muted)]" colSpan={9}>No B2C invoices in this period.</td></tr>
+ ) : (
+ gstr1b2c.map((row, i) => (
+ <tr key={i}>
+ <td className={cell}>{row.invoice_number}</td>
+ <td className={cell}>{formatDate(row.invoice_date)}</td>
+ <td className={cell}>{row.place_of_supply}</td>
+ <td className={cell}>{row.hsn_code}</td>
+ <td className={cellRight}>{money(row.taxable_value)}</td>
+ <td className={cellRight}>{money(row.cgst)}</td>
+ <td className={cellRight}>{money(row.sgst)}</td>
+ <td className={cellRight}>{money(row.igst)}</td>
+ <td className={cellRight}>{money(row.invoice_value)}</td>
+ </tr>
+ ))
+ )}
+ </ReportTable>
+ </CardBody>
+ </Card>
+ ) : null}
+
+ {gstr1hsn ? (
+ <Card>
+ <CardHeader><CardTitle>GSTR-1 — HSN summary</CardTitle></CardHeader>
+ <CardBody className="p-0">
+ <ReportTable head={["HSN","Description","UQC","Qty","Taxable","CGST","SGST","IGST","Total"]}>
+ {gstr1hsn.length === 0 ? (
+ <tr><td className="px-4 py-6 text-sm text-[var(--text-muted)]" colSpan={9}>No HSN data in this period.</td></tr>
+ ) : (
+ gstr1hsn.map((row) => (
+ <tr key={row.hsn_code}>
+ <td className={cell}>{row.hsn_code}</td>
+ <td className={cell}>{row.description}</td>
+ <td className={cell}>{row.uqc}</td>
+ <td className={cellRight}>{qty(row.total_qty)}</td>
+ <td className={cellRight}>{money(row.taxable_value)}</td>
+ <td className={cellRight}>{money(row.cgst)}</td>
+ <td className={cellRight}>{money(row.sgst)}</td>
+ <td className={cellRight}>{money(row.igst)}</td>
+ <td className={cellRight}>{money(row.total_value)}</td>
+ </tr>
+ ))
+ )}
+ </ReportTable>
+ </CardBody>
+ </Card>
+ ) : null}
+
+ {deadStock ? (
+ <Card>
+ <CardHeader><CardTitle>Dead / slow-moving stock</CardTitle><p className="mt-0.5 text-xs text-[var(--text-muted)]">Items with no sales in last 90 days</p></CardHeader>
+ <CardBody className="p-0">
+ <ReportTable head={["Item","Batch","Qty","MRP","Stock value","Expiry","Last sale","Days idle"]}>
+ {deadStock.length === 0 ? (
+ <tr><td className="px-4 py-6 text-sm text-[var(--text-muted)]" colSpan={8}>No dead stock found.</td></tr>
+ ) : (
+ deadStock.map((row, i) => (
+ <tr key={`${row.item_id}-${row.batch}-${i}`}>
+ <td className={cell}>{row.item_name}</td>
+ <td className={cell}>{row.batch ?? "—"}</td>
+ <td className={cellRight}>{qty(row.qty)}</td>
+ <td className={cellRight}>{money(row.mrp)}</td>
+ <td className={cellRight}>{money(row.stock_value)}</td>
+ <td className={cell}>{formatDate(row.exp_date)}</td>
+ <td className={cell}>{formatDate(row.last_sale_date)}</td>
+ <td className={cellRight}>{row.days_since_sale ?? "—"}</td>
+ </tr>
+ ))
+ )}
+ </ReportTable>
+ </CardBody>
+ </Card>
+ ) : null}
+
+ {topMargin ? (
+ <Card>
+ <CardHeader><CardTitle>Top items by margin</CardTitle></CardHeader>
+ <CardBody className="p-0">
+ <ReportTable head={["Item","Qty sold","Revenue","Cost","Profit","Margin %"]}>
+ {topMargin.length === 0 ? (
+ <tr><td className="px-4 py-6 text-sm text-[var(--text-muted)]" colSpan={6}>No sales in this period.</td></tr>
+ ) : (
+ topMargin.map((row) => (
+ <tr key={row.item_name}>
+ <td className={cell}>{row.item_name}</td>
+ <td className={cellRight}>{qty(row.qty)}</td>
+ <td className={cellRight}>{money(row.revenue)}</td>
+ <td className={cellRight}>{money(row.cost)}</td>
+ <td className={cellRight}>{money(row.profit)}</td>
+ <td className={cellRight}>{Number(row.margin_pct ?? 0).toFixed(1)}%</td>
+ </tr>
+ ))
+ )}
  </ReportTable>
  </CardBody>
  </Card>

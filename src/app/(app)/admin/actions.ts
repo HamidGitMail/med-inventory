@@ -58,6 +58,7 @@ export async function updateShop(_prev: SimpleFormState, formData: FormData): Pr
   license_number: field(formData, "licenseNumber"),
   gst_tin_number: field(formData, "gstTinNumber"),
   cst_number: field(formData, "cstNumber"),
+  state_code: field(formData, "stateCode"),
   website: field(formData, "website"),
  });
  revalidatePath("/admin");

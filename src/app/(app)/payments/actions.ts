@@ -5,6 +5,7 @@ import { redirect } from"next/navigation";
 
 import { requireAccess, requireSession } from"@/lib/auth";
 import { ACCESS, MODULE } from"@/lib/modules";
+import { prisma } from"@/lib/db";
 import {
  deletePayment as deletePaymentProcedure,
  openPaymentDocuments,
@@ -128,6 +129,12 @@ export async function savePayment(
  };
  }
  return { status:"error", message:"The payment could not be saved." };
+ }
+
+ let rawModes: unknown = [];
+ try { rawModes = JSON.parse(field(formData,"paymentModes") ||"[]"); } catch { /* ignore */ }
+ if (Array.isArray(rawModes) && rawModes.length > 0 && result.id) {
+   await prisma.$executeRaw`UPDATE "Payment" SET "paymentModes" = ${JSON.stringify(rawModes)}::jsonb WHERE id = ${result.id}`;
  }
 
  revalidatePath("/payments");

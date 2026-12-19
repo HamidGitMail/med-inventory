@@ -141,6 +141,7 @@ export const accountSchema = z.object({
  licenseNumber: z.string().trim().max(60,"Licence number is too long.").default(""),
  gstTinNumber: z.string().trim().max(30,"GSTIN is too long.").default(""),
  cstNumber: z.string().trim().max(30,"CST number is too long.").default(""),
+ stateCode: z.string().trim().max(2,"State code is 2 digits.").regex(/^(\d{2})?$/,"Must be 2 digits.").default(""),
  creditDays: z.coerce
  .number()
  .int("Credit days must be a whole number.")
