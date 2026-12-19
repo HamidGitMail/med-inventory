@@ -17,6 +17,7 @@ import {
  getBill,
  getBillDetails,
  getQuickBill,
+ getSettings,
  listAccountItemRestrictions,
  listAccounts,
  listBills,
@@ -86,7 +87,7 @@ export default async function BillsPage({
  const from = validDateParam(fromParam);
  const to = validDateParam(toParam);
 
- const [bills, accountRows, items, editingBill, editingLines, restrictionRows] =
+ const [bills, accountRows, items, editingBill, editingLines, restrictionRows, settings] =
  await Promise.all([
  listBills(session.shopId, activeFilter, q, from, to),
  listAccounts(session.shopId,"distributor",""),
@@ -94,6 +95,7 @@ export default async function BillsPage({
  edit ? getBill(session.shopId, edit) : Promise.resolve(null),
  edit ? getBillDetails(session.shopId, edit) : Promise.resolve([]),
  listAccountItemRestrictions(session.shopId),
+ getSettings(session.shopId),
  ]);
 
  const restrictions: Record<string, string[]> = {};
@@ -105,7 +107,11 @@ export default async function BillsPage({
  ? await getQuickBill(session.shopId, editingBill.bill_number)
  : null;
 
- const accounts = accountRows.map((row) => ({
+ const shopStateCode = settings?.state_code ?? "";
+ const accountStateCodes: Record<string, string> = {};
+ const accounts = accountRows.map((row) => {
+ if (row.state_code) accountStateCodes[row.id] = row.state_code;
+ return {
  id: row.id,
  code: row.code,
  name: accountDisplayName({
@@ -115,7 +121,8 @@ export default async function BillsPage({
  lastName: row.last_name,
  parent: row.parent,
  }),
- }));
+ };
+ });
 
  const lines: LineDraft[] = editingLines.map((line) => ({
  itemName: line.item_name ??"",
@@ -379,6 +386,8 @@ export default async function BillsPage({
  quickAddress={quickBill?.address ??""}
  quickEmail={quickBill?.email ??""}
  nextNumber={nextNumber ?? editing?.billNumber ??""}
+ shopStateCode={shopStateCode}
+ accountStateCodes={accountStateCodes}
  />
  </CardBody>
  </Card>

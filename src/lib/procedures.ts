@@ -175,6 +175,7 @@ export type AccountRow = {
  retainer_available?: unknown;
  credit_available?: unknown;
  balance?: unknown;
+ state_code?: string | null;
 };
 
 export type AccountDetailRow = AccountRow & {
