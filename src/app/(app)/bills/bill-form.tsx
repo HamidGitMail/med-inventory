@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { Plus, Save, Trash2, X } from "lucide-react";
@@ -140,7 +141,15 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
   }
   function addRow() { setLinesTouched(true); setRows((current) => [...current, { ...emptyLine }]); }
   function removeRow(index: number) { setLinesTouched(true); setRows((current) => current.length === 1 ? [{ ...emptyLine }] : current.filter((_, rowIndex) => rowIndex !== index)); }
-  function pickItem(index: number, name: string) { setLinesTouched(true); const item = items.find((candidate) => candidate.name === name); updateRow(index, { itemName: name, ...(item?.pack && !rows[index]?.pack ? { pack: item.pack } : {}) }); if (item) applyDefaults(index, name, rows[index]?.batch ?? ""); }
+  function pickItem(index: number, name: string) {
+    setLinesTouched(true);
+    const item = items.find((candidate) => candidate.name === name);
+    const pack = item?.pack ?? "";
+    const factor = packFactor(pack);
+    const qty = rows[index]?.qty ?? "1";
+    updateRow(index, { itemName: name, pack, totalUnits: factor ? String(Math.trunc(num(qty) * factor)) : "" });
+    if (item) applyDefaults(index, name, rows[index]?.batch ?? "");
+  }
 
   const lineIssues = rows.map((l) => {
     const issues: string[] = [];
@@ -205,32 +214,68 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
         </div>
       ) : (
         <div className="space-y-3">
-          <div className="flex items-center justify-between"><p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Line items <span className="text-rose-600">*</span></p><button type="button" onClick={addRow} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-teal)] hover:text-[var(--color-teal)]"><Plus size={14} />Add line</button></div>
-          {rows.map((row, index) => {
-            const amounts = lineAmounts(row);
-            const showIssues = linesTouched;
-            return (
-              <div key={index} className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] p-3">
-                <div className="mb-2 flex items-center justify-between"><p className="text-xs font-semibold text-[var(--text-muted)]">Line {index + 1}</p><button type="button" onClick={() => removeRow(index)} className="rounded p-1 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600" aria-label="Remove line"><Trash2 size={14} /></button></div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="sm:col-span-2"><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Item <span className="text-rose-600">*</span></label><Input value={row.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} list={`bill-item-options-${index}`} placeholder="Start typing item name" /><datalist id={`bill-item-options-${index}`}>{visibleItems.map((item) => (<option key={item.name} value={item.name} />))}</datalist></div>
-                  <div><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Pack</label><Input value={row.pack} onChange={(e) => updateRow(index, { pack: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} placeholder="e.g. 10*10" />{showIssues && row.pack && !PACK_RE.test(row.pack.trim()) ? <p className="mt-1 text-xs font-medium text-rose-700">Pack must be like 10*10 (numbers and * only).</p> : null}</div>
-                  <div><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Qty <span className="text-rose-600">*</span></label><Input type="number" min="0" step="0.001" value={row.qty} onChange={(e) => updateRow(index, { qty: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} />{showIssues && num(row.qty) <= 0 ? <p className="mt-1 text-xs font-medium text-rose-700">Qty must be greater than 0.</p> : null}</div>
-                  <div><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Units (auto)</label><Input type="number" min="0" step="1" value={row.totalUnits} readOnly placeholder={packFactor(row.pack) ? String(Math.trunc(num(row.qty) * (packFactor(row.pack) ?? 0))) : "Enter pack as 10*10"} className="bg-[var(--surface)]" /></div>
-                  <div><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Batch</label><Input value={row.batch} onChange={(e) => { updateRow(index, { batch: e.currentTarget.value }); if (items.some((it) => it.name === row.itemName)) applyDefaults(index, row.itemName, e.currentTarget.value); }} placeholder="Batch / lot" /></div>
-                  <div><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Expiry</label><Input type="date" value={row.expDate} onChange={(e) => updateRow(index, { expDate: e.currentTarget.value })} /></div>
-                  <div><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">MRP</label><Input type="number" min="0" step="0.01" value={row.mrp} onChange={(e) => updateRow(index, { mrp: e.currentTarget.value })} placeholder="0.00" /></div>
-                  <div><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Rate</label><Input type="number" min="0" step="0.01" value={row.rate} onChange={(e) => updateRow(index, { rate: e.currentTarget.value })} placeholder="0.00" /></div>
-                  <div><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Discount %</label><Input type="number" min="0" step="0.0001" value={row.discount} onChange={(e) => updateRow(index, { discount: e.currentTarget.value })} /></div>
-                  <div><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">GST %</label><Input type="number" min="0" step="0.0001" value={row.vat} onChange={(e) => updateRow(index, { vat: e.currentTarget.value })} /></div>
-                  <div><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Free</label><Input type="number" min="0" step="0.001" value={row.free} onChange={(e) => updateRow(index, { free: e.currentTarget.value })} /></div>
-                  <div><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">HSN / SAC</label><Input value={row.hsnCode} onChange={(e) => updateRow(index, { hsnCode: e.currentTarget.value })} placeholder="Optional" /></div>
-                  <div className="sm:col-span-2 flex items-center justify-between rounded-md bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-muted)]"><span>Amount {formatMoney(amounts.amount)} ? GST {formatMoney(amounts.vat)} ? Disc -{formatMoney(amounts.discount)}</span><span className="font-semibold text-[var(--text)]">{formatMoney(amounts.amount + amounts.vat - amounts.discount)}</span></div>
-                  {showIssues && !row.itemName.trim() ? <div className="sm:col-span-2"><p className="text-xs font-medium text-rose-700">Item is required.</p></div> : null}
-                </div>
-              </div>
-            );
-          })}
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-semibold text-[var(--text)]">Line items <span className="text-rose-600">*</span></p>
+              <p className="text-xs text-[var(--text-muted)]">Pack and units fill from item master (read-only). Line = (qty − free) × rate + GST − disc%.</p>
+            </div>
+            <button type="button" onClick={addRow} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-teal)] hover:text-[var(--color-teal)]"><Plus size={14} />Add line</button>
+          </div>
+          <datalist id="bill-items">{visibleItems.map((item) => <option key={item.name} value={item.name} />)}</datalist>
+          <div className="overflow-x-auto rounded-[var(--radius-sm)] border border-[var(--border)]">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                  <th className="px-2 py-2 font-semibold">#</th>
+                  <th className="px-2 py-2 font-semibold min-w-[140px]">Item *</th>
+                  <th className="px-2 py-2 font-semibold w-[70px]">Batch</th>
+                  <th className="px-2 py-2 font-semibold text-right w-[60px]">Qty *</th>
+                  <th className="px-2 py-2 font-semibold text-right w-[55px]">Pack</th>
+                  <th className="px-2 py-2 font-semibold text-right w-[55px]">Units</th>
+                  <th className="px-2 py-2 font-semibold w-[90px]">Expiry</th>
+                  <th className="px-2 py-2 font-semibold text-right w-[65px]">MRP</th>
+                  <th className="px-2 py-2 font-semibold text-right w-[65px]">Rate</th>
+                  <th className="px-2 py-2 font-semibold text-right w-[50px]">Disc%</th>
+                  <th className="px-2 py-2 font-semibold text-right w-[50px]">GST%</th>
+                  <th className="px-2 py-2 font-semibold text-right w-[50px]">Free</th>
+                  <th className="px-2 py-2 font-semibold text-right w-[75px]">Amount</th>
+                  <th className="px-2 py-2 w-[32px]"></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {rows.map((row, index) => {
+                  const amounts = lineAmounts(row);
+                  const showIssues = linesTouched;
+                  const issues: string[] = [];
+                  if (showIssues && !row.itemName.trim()) issues.push("Item is required.");
+                  if (showIssues && num(row.qty) <= 0) issues.push("Qty must be > 0.");
+                  return (
+                    <React.Fragment key={index}>
+                      <tr className={issues.length > 0 ? "bg-rose-50/50" : ""}>
+                        <td className="px-2 py-1.5 text-center text-[var(--text-muted)] font-medium">{index + 1}</td>
+                        <td className="px-1 py-1"><Input list="bill-items" value={row.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder="Item" className="text-xs h-8" /></td>
+                        <td className="px-1 py-1"><Input value={row.batch} onChange={(e) => { updateRow(index, { batch: e.currentTarget.value }); if (items.some((it) => it.name === row.itemName)) applyDefaults(index, row.itemName, e.currentTarget.value); }} placeholder="Batch" className="text-xs h-8" /></td>
+                        <td className="px-1 py-1"><Input type="number" min="0" step="0.001" value={row.qty} onChange={(e) => updateRow(index, { qty: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} className="text-xs h-8 text-right" /></td>
+                        <td className="px-2 py-1.5 text-right text-[var(--text-muted)]">{row.pack || "—"}</td>
+                        <td className="px-2 py-1.5 text-right text-[var(--text-muted)]">{row.totalUnits || (packFactor(row.pack) ? String(Math.trunc(num(row.qty) * (packFactor(row.pack) ?? 0))) : "—")}</td>
+                        <td className="px-1 py-1"><Input type="date" value={row.expDate} onChange={(e) => updateRow(index, { expDate: e.currentTarget.value })} className="text-xs h-8" /></td>
+                        <td className="px-1 py-1"><Input type="number" min="0" step="0.01" value={row.mrp} onChange={(e) => updateRow(index, { mrp: e.currentTarget.value })} className="text-xs h-8 text-right" placeholder="0" /></td>
+                        <td className="px-1 py-1"><Input type="number" min="0" step="0.01" value={row.rate} onChange={(e) => updateRow(index, { rate: e.currentTarget.value })} className="text-xs h-8 text-right" placeholder="0" /></td>
+                        <td className="px-1 py-1"><Input type="number" min="0" step="0.01" value={row.discount} onChange={(e) => updateRow(index, { discount: e.currentTarget.value })} className="text-xs h-8 text-right" /></td>
+                        <td className="px-1 py-1"><Input type="number" min="0" step="0.01" value={row.vat} onChange={(e) => updateRow(index, { vat: e.currentTarget.value })} className="text-xs h-8 text-right" /></td>
+                        <td className="px-1 py-1"><Input type="number" min="0" step="0.001" value={row.free} onChange={(e) => updateRow(index, { free: e.currentTarget.value })} className="text-xs h-8 text-right" /></td>
+                        <td className="px-2 py-1.5 text-right font-medium text-[var(--text)]">{formatMoney(amounts.amount + amounts.vat - amounts.discount)}</td>
+                        <td className="px-1 py-1"><button type="button" onClick={() => removeRow(index)} className="rounded p-1 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600" aria-label="Remove line"><Trash2 size={13} /></button></td>
+                      </tr>
+                      {issues.length > 0 ? (
+                        <tr><td></td><td colSpan={13} className="px-2 pb-1.5"><div className="flex flex-wrap gap-1.5">{issues.map((issue) => <span key={issue} className="inline-flex items-center rounded bg-rose-50 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700">{issue}</span>)}</div></td></tr>
+                      ) : null}
+                    </React.Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
@@ -264,7 +309,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
         {bill ? <Link href="/bills" className={buttonClasses("outline")}><X size={16} />Cancel</Link> : null}
       </div>
 
-      <p className="text-xs text-[var(--text-muted)]">Batch, expiry, units, MRP, rate and HSN are captured and saved with each line; units are calculated as qty x pack.</p>
+      <p className="text-xs text-[var(--text-muted)]">Pack and units fill from item master (read-only). Units = qty × pack. Free qty is deducted before the line amount.</p>
     </AppForm>
   );
 }

@@ -484,6 +484,7 @@ $$;
 -- 10. Update hb_settings_get to include stateCode
 -- =========================================================================
 
+DROP FUNCTION IF EXISTS hb_settings_get(text);
 CREATE OR REPLACE FUNCTION hb_settings_get(p_shop_id text)
 RETURNS TABLE (
   id text, name text, address text, city text, state text,
@@ -503,6 +504,7 @@ $$;
 -- 11. Update hb_shop_get to include stateCode
 -- =========================================================================
 
+DROP FUNCTION IF EXISTS hb_shop_get(text);
 CREATE OR REPLACE FUNCTION hb_shop_get(p_shop_id text)
 RETURNS TABLE (
   id text, name text, greeting text, address text, city text,
@@ -522,6 +524,7 @@ $$;
 -- 12. Update hb_account_get to include stateCode
 -- =========================================================================
 
+DROP FUNCTION IF EXISTS hb_account_get(text, text);
 CREATE OR REPLACE FUNCTION hb_account_get(p_shop_id text, p_id text)
 RETURNS TABLE (
   id text, code text, salutation text, first_name text, middle_name text,

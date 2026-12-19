@@ -442,7 +442,7 @@ export function InvoiceForm({
  <div className="flex items-center justify-between gap-3">
  <div>
  <p className="text-sm font-semibold text-[var(--text)]">Line items <span className="text-rose-600">*</span></p>
- <p className="text-xs text-[var(--text-muted)]">Select an item; pack, units, MRP and rate fill automatically.</p>
+ <p className="text-xs text-[var(--text-muted)]">Pack, units and MRP fill from selected item (read-only).</p>
  </div>
  <button type="button" onClick={addRow} className={buttonClasses("outline")}>
  <Plus size={16} />
@@ -450,150 +450,69 @@ export function InvoiceForm({
  </button>
  </div>
 
+ <div className="overflow-x-auto rounded-[var(--radius-sm)] border border-[var(--border)]">
+ <table className="w-full text-xs">
+ <thead>
+ <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+ <th className="px-2 py-2 font-semibold">#</th>
+ <th className="px-2 py-2 font-semibold min-w-[160px]">Item *</th>
+ <th className="px-2 py-2 font-semibold min-w-[120px]">Batch</th>
+ <th className="px-2 py-2 font-semibold text-right w-[70px]">Qty *</th>
+ <th className="px-2 py-2 font-semibold text-right w-[60px]">Pack</th>
+ <th className="px-2 py-2 font-semibold text-right w-[60px]">Units</th>
+ <th className="px-2 py-2 font-semibold text-right w-[70px]">MRP</th>
+ <th className="px-2 py-2 font-semibold text-right w-[70px]">Rate</th>
+ <th className="px-2 py-2 font-semibold text-right w-[55px]">Disc%</th>
+ <th className="px-2 py-2 font-semibold text-right w-[55px]">GST%</th>
+ <th className="px-2 py-2 font-semibold text-right w-[80px]">Amount</th>
+ <th className="px-2 py-2 w-[32px]"></th>
+ </tr>
+ </thead>
+ <tbody className="divide-y divide-[var(--border)]">
  {rows.map((line, index) => {
  const amounts = lineAmounts(line);
  const issues = showLineErrors ? lineIssues[index] ?? [] : [];
  const warnings = lineWarnings(line);
+ const hasIssues = issues.length > 0 || warnings.length > 0;
  return (
- <div key={index} className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] p-4">
- <div className="mb-3 flex items-center justify-between gap-3">
- <div className="flex items-center gap-2">
- <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--surface-alt)] px-2 text-[11px] font-semibold text-[var(--text-muted)]">{index + 1}</span>
- <p className="text-sm font-medium text-[var(--text)]">{line.itemName.trim() || ("Line item " + (index + 1))}</p>
- </div>
- <div className="flex items-center gap-3">
- <span className="text-sm font-semibold text-[var(--text)]">{formatMoney(amounts.amount)}</span>
- <button
- type="button"
- onClick={() => removeRow(index)}
- className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600"
- aria-label={"Remove line " + (index + 1)}
- title="Remove line"
- >
- <Trash2 size={15} />
- </button>
- </div>
- </div>
-
- <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
- <div className="sm:col-span-2">
- <label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Item <span className="text-rose-600">*</span></label>
- <Input
- list="invoice-items"
- value={line.itemName}
- onChange={(event) => pickItem(index, event.currentTarget.value)}
- onBlur={() => setLinesTouched(true)}
- placeholder="Search/select item name"
- aria-label={"Item name, line " + (index + 1)}
- />
- {issues.includes("Item is required.") ? <p className="mt-1 text-xs font-medium text-rose-700">Item is required.</p> : null}
- </div>
-
- <div>
- <label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Batch</label>
- <Select
- value={line.batch}
- onChange={(event) => pickBatch(index, line.itemName, event.currentTarget.value)}
- disabled={!line.itemName}
- aria-label={"Batch, line " + (index + 1)}
- >
- {batchChoices(line).map((choice) => (
- <option key={choice.value} value={choice.value} disabled={choice.disabled}>
- {choice.label}
- </option>
- ))}
+ <React.Fragment key={index}>
+ <tr className={issues.length > 0 ? "bg-rose-50/50" : ""}>
+ <td className="px-2 py-1.5 text-center text-[var(--text-muted)] font-medium">{index + 1}</td>
+ <td className="px-1 py-1">
+ <Input list="invoice-items" value={line.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder="Item" className="text-xs h-8" />
+ </td>
+ <td className="px-1 py-1">
+ <Select value={line.batch} onChange={(e) => pickBatch(index, line.itemName, e.currentTarget.value)} disabled={!line.itemName} className="text-xs h-8">
+ {batchChoices(line).map((c) => <option key={c.value} value={c.value} disabled={c.disabled}>{c.label}</option>)}
  </Select>
+ </td>
+ <td className="px-1 py-1"><Input type="number" step="0.001" min="0" value={line.qty} onChange={(e) => updateRow(index, { qty: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} className="text-xs h-8 text-right" /></td>
+ <td className="px-2 py-1.5 text-right text-[var(--text-muted)]">{line.pack || "—"}</td>
+ <td className="px-2 py-1.5 text-right text-[var(--text-muted)]">{line.totalUnits || (packFactor(line.pack) ? String(Math.trunc(num(line.qty) * (packFactor(line.pack) ?? 0))) : "—")}</td>
+ <td className="px-2 py-1.5 text-right text-[var(--text-muted)]">{line.mrp ? formatMoney(line.mrp) : "—"}</td>
+ <td className="px-1 py-1"><Input type="number" step="0.01" min="0" value={line.rate} onChange={(e) => updateRow(index, { rate: e.currentTarget.value })} className="text-xs h-8 text-right" /></td>
+ <td className="px-1 py-1"><Input type="number" step="0.01" min="0" max="100" value={line.discount} onChange={(e) => updateRow(index, { discount: e.currentTarget.value })} className="text-xs h-8 text-right" /></td>
+ <td className="px-1 py-1"><Input type="number" step="0.01" min="0" max="100" value={line.vat} onChange={(e) => updateRow(index, { vat: e.currentTarget.value })} className="text-xs h-8 text-right" /></td>
+ <td className="px-2 py-1.5 text-right font-medium text-[var(--text)]">{formatMoney(amounts.amount + amounts.vat - amounts.discount)}</td>
+ <td className="px-1 py-1"><button type="button" onClick={() => removeRow(index)} className="rounded p-1 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600" aria-label={"Remove line " + (index + 1)}><Trash2 size={13} /></button></td>
+ </tr>
+ {hasIssues ? (
+ <tr>
+ <td></td>
+ <td colSpan={11} className="px-2 pb-1.5">
+ <div className="flex flex-wrap gap-1.5">
+ {issues.map((issue) => <span key={issue} className="inline-flex items-center rounded bg-rose-50 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700">{issue}</span>)}
+ {warnings.map((w) => <span key={w.msg} className={w.level === "error" ? "inline-flex items-center rounded bg-rose-50 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700" : "inline-flex items-center rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700"}>{w.msg}</span>)}
  </div>
-
- <div>
- <label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Qty <span className="text-rose-600">*</span></label>
- <Input
- type="number"
- step="0.001"
- min="0"
- value={line.qty}
- onChange={(event) => updateRow(index, { qty: event.currentTarget.value })}
- onBlur={() => setLinesTouched(true)}
- aria-label={"Quantity, line " + (index + 1)}
- />
- {issues.includes("Qty must be greater than 0.") ? <p className="mt-1 text-xs font-medium text-rose-700">Qty must be greater than 0.</p> : null}
- </div>
-
- <div>
- <label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Rate</label>
- <Input
- type="number"
- step="0.01"
- min="0"
- value={line.rate}
- onChange={(event) => updateRow(index, { rate: event.currentTarget.value })}
- onBlur={() => setLinesTouched(true)}
- aria-label={"Rate, line " + (index + 1)}
- />
- {issues.includes("Rate cannot be negative.") ? <p className="mt-1 text-xs font-medium text-rose-700">Rate cannot be negative.</p> : null}
- </div>
-
- <div>
- <label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Disc %</label>
- <Input
- type="number"
- step="0.01"
- min="0"
- max="100"
- value={line.discount}
- onChange={(event) => updateRow(index, { discount: event.currentTarget.value })}
- aria-label={"Discount percent, line " + (index + 1)}
- />
- </div>
-
- <div>
- <label className="mb-1.5 block text-xs font-medium text-[var(--text)]">GST %</label>
- <Input
- type="number"
- step="0.01"
- min="0"
- max="100"
- value={line.vat}
- onChange={(event) => updateRow(index, { vat: event.currentTarget.value })}
- aria-label={"GST percent, line " + (index + 1)}
- />
- </div>
-
- <div>
- <label className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]">Pack</label>
- <Input value={line.pack} readOnly tabIndex={-1} placeholder="Auto" className="bg-[var(--surface)] text-[var(--text-muted)]" aria-label={"Pack, line " + (index + 1)} />
- </div>
-
- <div>
- <label className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]">Units</label>
- <Input type="number" min="0" step="1" value={line.totalUnits} readOnly tabIndex={-1} placeholder={packFactor(line.pack) ? String(Math.trunc(num(line.qty) * (packFactor(line.pack) ?? 0))) : "Auto"} className="bg-[var(--surface)] text-[var(--text-muted)]" aria-label={"Units, line " + (index + 1)} />
- </div>
-
- <div>
- <label className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]">MRP</label>
- <Input type="number" step="0.01" min="0" value={line.mrp} readOnly tabIndex={-1} placeholder="Auto" className="bg-[var(--surface)] text-[var(--text-muted)]" aria-label={"MRP, line " + (index + 1)} />
- </div>
-
- <div className="flex items-end">
- <div className="w-full rounded-md border border-dashed border-[var(--border)] bg-[var(--surface-alt)] px-3 py-2 text-sm">
- <p className="text-[11px] uppercase tracking-wide text-[var(--text-muted)]">Line amount</p>
- <p className="font-semibold text-[var(--text)]">{formatMoney(amounts.amount)}</p>
- </div>
- </div>
- </div>
-
- {warnings.length > 0 ? (
- <div className="mt-3 flex flex-wrap gap-2">
- {warnings.map((w) => (
- <span key={w.msg} className={w.level === "error" ? "inline-flex items-center rounded-md bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700" : "inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700"}>
- {w.msg}
- </span>
- ))}
- </div>
+ </td>
+ </tr>
  ) : null}
- </div>
+ </React.Fragment>
  );
  })}
+ </tbody>
+ </table>
+ </div>
  </div>
 
  <datalist id="invoice-items">
@@ -657,7 +576,7 @@ export function InvoiceForm({
  {invoice ? <Link href="/invoices" className={buttonClasses("outline")}><X size={16} />Cancel</Link> : null}
  </div>
 
- <p className="text-xs text-[var(--text-muted)]">Pack, units and MRP are filled from the selected item/batch (read-only). Batch defaults to the earliest expiry that is still sellable.</p>
+ <p className="text-xs text-[var(--text-muted)]">Pack, units and MRP fill from the selected item (read-only). Batch defaults to earliest sellable expiry.</p>
  </AppForm>
  </div>
  );
