@@ -460,11 +460,11 @@ export function InvoiceForm({
  <th className="px-2 py-2 font-semibold text-right w-[80px]">Qty *</th>
  <th className="px-2 py-2 font-semibold text-right w-[65px]">Pack</th>
  <th className="px-2 py-2 font-semibold text-right w-[65px]">Units</th>
- <th className="px-2 py-2 font-semibold text-right w-[85px]">MRP</th>
- <th className="px-2 py-2 font-semibold text-right w-[95px]">Rate</th>
- <th className="px-2 py-2 font-semibold text-right w-[70px]">Disc%</th>
- <th className="px-2 py-2 font-semibold text-right w-[70px]">GST%</th>
- <th className="px-2 py-2 font-semibold text-right w-[95px]">Amount</th>
+ <th className="px-2 py-2 font-semibold text-right w-[50px]">MRP</th>
+ <th className="px-2 py-2 font-semibold text-right w-[50px]">Rate</th>
+ <th className="px-2 py-2 font-semibold text-right w-[50px]">Disc%</th>
+ <th className="px-2 py-2 font-semibold text-right w-[50px]">GST%</th>
+ <th className="px-2 py-2 font-semibold text-right w-[90px]">Amount</th>
  <th className="px-2 py-2 w-[32px]"></th>
  </tr>
  </thead>
@@ -490,9 +490,9 @@ export function InvoiceForm({
  <td className="px-2 py-1.5 text-right text-[var(--text-muted)]">{line.pack || "—"}</td>
  <td className="px-2 py-1.5 text-right text-[var(--text-muted)]">{line.totalUnits || (packFactor(line.pack) ? String(Math.trunc(num(line.qty) * (packFactor(line.pack) ?? 0))) : "—")}</td>
  <td className="px-2 py-1.5 text-right text-[var(--text-muted)]">{line.mrp ? formatMoney(line.mrp) : "—"}</td>
- <td className="px-1 py-1"><Input type="number" step="0.01" min="0" value={line.rate} onChange={(e) => updateRow(index, { rate: e.currentTarget.value })} className="h-8 px-2 text-xs text-right" /></td>
- <td className="px-1 py-1"><Input type="number" step="0.01" min="0" max="100" value={line.discount} onChange={(e) => updateRow(index, { discount: e.currentTarget.value })} className="h-8 px-2 text-xs text-right" /></td>
- <td className="px-1 py-1"><Input type="number" step="0.01" min="0" max="100" value={line.vat} onChange={(e) => updateRow(index, { vat: e.currentTarget.value })} className="h-8 px-2 text-xs text-right" /></td>
+ <td className="px-1 py-1"><Input type="number" step="0.01" min="0" value={line.rate} onChange={(e) => updateRow(index, { rate: e.currentTarget.value })} className="h-8 w-[50px] px-1 text-xs text-right" /></td>
+ <td className="px-1 py-1"><Input type="number" step="0.01" min="0" max="100" value={line.discount} onChange={(e) => updateRow(index, { discount: e.currentTarget.value })} className="h-8 w-[50px] px-1 text-xs text-right" /></td>
+ <td className="px-1 py-1"><Input type="number" step="0.01" min="0" max="100" value={line.vat} onChange={(e) => updateRow(index, { vat: e.currentTarget.value })} className="h-8 w-[50px] px-1 text-xs text-right" /></td>
  <td className="px-2 py-1.5 text-right font-medium text-[var(--text)]">{formatMoney(amounts.amount + amounts.vat - amounts.discount)}</td>
  <td className="px-1 py-1"><button type="button" onClick={() => removeRow(index)} className="rounded p-1 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600" aria-label={"Remove line " + (index + 1)}><Trash2 size={13} /></button></td>
  </tr>
