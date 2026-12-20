@@ -90,7 +90,7 @@ export default async function LoginPage({
  </span>
  </div>
 
- <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-card sm:p-8">
+ <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-card sm:p-8" data-guide="login-help">
  <div className="mb-6">
  <h2 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
  Welcome back

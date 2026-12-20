@@ -33,7 +33,7 @@ export function RoleForm({ shopId }: { shopId: string }) {
     },
   });
   return (
-    <AppForm form={form} className="space-y-3">
+    <AppForm form={form} className="space-y-3" data-guide="roles-create-form">
       <RequiredFieldsNote />
       <Field label="Name" htmlFor="name" error={fieldError(form, "name")} required>
         <Input {...bind(form, "name")} placeholder="e.g. Cashier" maxLength={80} />

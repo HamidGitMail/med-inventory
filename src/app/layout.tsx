@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from"next";
 import { Inter, DM_Sans, DM_Serif_Display } from"next/font/google";
 import"./globals.css";
+import { GuideProvider } from"@/components/guide/guide-provider";
 
 const inter = Inter({
  variable:"--font-inter",
@@ -44,7 +45,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
  suppressHydrationWarning
  >
  <body className="flex min-h-full flex-col font-sans text-[#1C2B35]">
+ <GuideProvider>
  {children}
+ </GuideProvider>
  <script dangerouslySetInnerHTML={{ __html: `if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js")` }} />
  </body>
  </html>

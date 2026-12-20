@@ -197,7 +197,7 @@ export default async function AccountsPage({
  gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]"
  toolbar={
  <>
- <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[var(--surface-alt)] p-1">
+ <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[var(--surface-alt)] p-1" data-guide="accounts-filters">
  {tabs.map((tab) => (
  <Link
  key={tab.key}
@@ -214,7 +214,7 @@ export default async function AccountsPage({
  ))}
  </div>
 
- <form method="get" className="relative w-full sm:w-64">
+ <form method="get" className="relative w-full sm:w-64" data-guide="accounts-search">
  {activeTab !=="all" ? (
  <input type="hidden" name="kind" value={activeTab} />
  ) : null}
@@ -232,7 +232,7 @@ export default async function AccountsPage({
  </>
  }
  actions={
- <div className="flex items-center gap-2">
+ <div className="flex items-center gap-2" data-guide="accounts-actions">
  <ExportMenu view="accounts" />
  <Link href="/accounts" className={buttonClasses("primary")}>
  <Plus size={16} />
@@ -241,7 +241,7 @@ export default async function AccountsPage({
  </div>
  }
  >
- <Card className="overflow-hidden">
+ <Card className="overflow-hidden" data-guide="accounts-table">
 
  {accounts.length === 0 ? (
  <CardBody>
@@ -380,7 +380,7 @@ export default async function AccountsPage({
  </Card>
 
        {itemsAccount ? (
-        <Card>
+        <Card data-guide="accounts-allowed-items">
           <CardHeader className="flex items-center justify-between gap-3">
             <CardTitle>
               Allowed items Â· {accountDisplayName({
@@ -405,7 +405,7 @@ export default async function AccountsPage({
       ) : null}
 
 {statementAccount && statementBalances ? (
- <Card>
+ <Card data-guide="accounts-statement">
  <CardHeader className="flex items-center justify-between gap-3">
  <CardTitle>
  Statement Â· {accountDisplayName({
@@ -511,7 +511,7 @@ export default async function AccountsPage({
  </Card>
  ) : null}
 
- <Card className="h-fit">
+ <Card className="h-fit" data-guide="accounts-form">
  <CardHeader>
  <CardTitle>{editing ?"Edit account" :"New account"}</CardTitle>
  </CardHeader>

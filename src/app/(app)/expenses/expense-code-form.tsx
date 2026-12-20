@@ -33,7 +33,7 @@ export function ExpenseCodeForm({ item }: { item: { id: string; expense: string;
   });
 
   return (
-    <AppForm form={form} className="space-y-4">
+    <AppForm form={form} className="space-y-4" data-guide="expenses-code-form">
       <RequiredFieldsNote />
       {item ? <input type="hidden" name="id" value={item.id} /> : null}
       <Field label="Expense name" htmlFor="expense" error={fieldError(form, "expense")} required>

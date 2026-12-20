@@ -45,7 +45,7 @@ export default async function AdminPage({
 
  <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
  <div className="space-y-6">
- <Card className="overflow-hidden">
+ <Card className="overflow-hidden" data-guide="admin-shops-table">
  <CardHeader><CardTitle className="flex items-center gap-2"><Building2 size={16} /> All shops</CardTitle></CardHeader>
  <div className="overflow-x-auto">
  <table className="w-full text-sm">
@@ -108,14 +108,14 @@ export default async function AdminPage({
  </Card>
  ) : null}
 
- <Card className="h-fit">
+ <Card className="h-fit" data-guide="admin-shop-form">
  <CardHeader><CardTitle className="flex items-center gap-2"><Building2 size={16} /> New shop</CardTitle></CardHeader>
  <CardBody>
  <CreateShopForm />
  </CardBody>
  </Card>
 
- <Card className="h-fit">
+ <Card className="h-fit" data-guide="admin-super-admin-form">
  <CardHeader><CardTitle className="flex items-center gap-2"><UserPlus size={16} /> Add super admin</CardTitle></CardHeader>
  <CardBody>
  <CreateSuperAdminForm />

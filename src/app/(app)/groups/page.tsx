@@ -49,13 +49,13 @@ export default async function GroupsPage({
 
  <SplitWorkspace
  actions={
- <Link href="/groups" className={buttonClasses("primary")}>
+ <Link href="/groups" className={buttonClasses("primary")} data-guide="groups-actions">
  <Plus size={16} />
  New group
  </Link>
  }
  >
- <Card className="overflow-hidden">
+ <Card className="overflow-hidden" data-guide="groups-list">
 
  {groups.length === 0 ? (
  <CardBody>
@@ -123,7 +123,7 @@ export default async function GroupsPage({
  )}
  </Card>
 
- <Card className="h-fit">
+ <Card className="h-fit" data-guide="groups-form">
  <CardHeader>
  <CardTitle>{editing ?"Edit group" :"New group"}</CardTitle>
  </CardHeader>

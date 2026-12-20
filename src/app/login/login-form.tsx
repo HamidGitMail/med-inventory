@@ -33,7 +33,7 @@ export function LoginForm({ defaultLoginName = "" }: { defaultLoginName?: string
   });
 
   return (
-    <AppForm form={form} className="space-y-5">
+    <AppForm form={form} className="space-y-5" data-guide="login-form">
       <RequiredFieldsNote />
       <Field label="Login name" htmlFor="loginName" error={fieldError(form, "loginName")} required>
         <div className="relative">

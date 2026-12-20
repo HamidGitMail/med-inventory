@@ -96,7 +96,7 @@ export function UserForm({ shops, allowMultiple, user }: { shops: ShopOption[]; 
 
      <FieldArray name="assignments">
        {({ form: arrayForm, push, remove }) => (
-         <div className="space-y-3">
+         <div className="space-y-3" data-guide="user-assignments">
            <p className="text-xs font-semibold uppercase tracking-[.06em] text-[var(--text-muted)]">Shop assignments</p>
            {arrayForm.values.assignments.map((assignment: UserValues["assignments"][number], index: number) => {
              const shop = shops.find((s) => s.id === assignment.shopId);

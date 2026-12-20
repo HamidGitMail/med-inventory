@@ -48,7 +48,7 @@ export default async function RolesPage({
  <Flash message={flash} />
  {error ? <p role="alert" className="rounded-[var(--radius-sm)] border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{decodeURIComponent(error)}</p> : null}
 
- <Card>
+ <Card data-guide="roles-shop-picker">
 <CardHeader><CardTitle>Select shop</CardTitle></CardHeader>
 <CardBody className="flex flex-wrap gap-2">
 {shops.map((shop) => (
@@ -67,7 +67,7 @@ className={buttonClasses(shop.id === shopId ? "primary" : "outline", "px-3 py-2 
 <div className="grid gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
  {/* Role list + add form */}
  <div className="space-y-4">
- <Card>
+ <Card data-guide="roles-list">
  <CardHeader><CardTitle>{shopName} roles</CardTitle></CardHeader>
  <div className="divide-y divide-[var(--border)]">
  {roles.map((role) => (

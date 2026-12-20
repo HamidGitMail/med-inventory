@@ -45,7 +45,7 @@ export default async function StockPage({
  <SplitWorkspace
  gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]"
  toolbar={
- <form method="get" className="relative w-full sm:w-56">
+ <form method="get" className="relative w-full sm:w-56" data-guide="stock-search">
  <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
  <Input name="q" defaultValue={q} placeholder="Item or batch..." className="pl-9" />
  </form>
@@ -54,7 +54,7 @@ export default async function StockPage({
  >
  <div className="space-y-6">
  {history ? (
- <Card className="overflow-hidden">
+ <Card className="overflow-hidden" data-guide="stock-movements-reconcile">
  <CardHeader className="flex flex-wrap items-center justify-between gap-3">
  <CardTitle>Movements · {history}</CardTitle>
  <Link href="/stock" className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)]">Close</Link>
@@ -95,7 +95,7 @@ export default async function StockPage({
  </Card>
  ) : null}
 
- <Card className="overflow-hidden">
+ <Card className="overflow-hidden" data-guide="stock-onhand">
  {stock.length === 0 ? (
  <CardBody><div className="rounded-[var(--radius-sm)] border border-dashed border-[var(--border)] px-6 py-12 text-center"><Package className="mx-auto mb-3 text-[var(--text-muted)]" size={28} /><p className="text-sm font-medium text-[var(--text)]">No stock yet.</p><p className="mt-1 text-sm text-[var(--text-muted)]">Saving a bill will add its lines to stock.</p></div></CardBody>
  ) : (
@@ -126,7 +126,7 @@ export default async function StockPage({
  </Card>
 
  {returnable.length > 0 ? (
- <Card className="overflow-hidden">
+ <Card className="overflow-hidden" data-guide="stock-returnable">
  <CardHeader><CardTitle>Near-expiry returnable</CardTitle><p className="mt-0.5 text-xs text-[var(--text-muted)]">Items expiring within 180 days with a known last distributor</p></CardHeader>
  <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]"><th className="px-5 py-3 font-semibold">Item</th><th className="px-3 py-3 font-semibold">Batch</th><th className="px-3 py-3 text-right font-semibold">Qty</th><th className="px-3 py-3 text-right font-semibold">Value</th><th className="px-3 py-3 font-semibold">Expiry</th><th className="px-3 py-3 font-semibold">Days left</th><th className="px-5 py-3 font-semibold">Distributor</th></tr></thead>
  <tbody className="divide-y divide-[var(--border)]">{returnable.map((row, i) => (
@@ -144,7 +144,7 @@ export default async function StockPage({
  ) : null}
  </div>
 
- <Card className="h-fit"><CardHeader><CardTitle>Reconcile stock</CardTitle></CardHeader><CardBody><ReconcileForm items={items.map((i) => ({ id: i.id, name: i.name, pack: i.pack }))} /></CardBody></Card>
+ <Card className="h-fit" data-guide="stock-reconcile-form"><CardHeader><CardTitle>Reconcile stock</CardTitle></CardHeader><CardBody><ReconcileForm items={items.map((i) => ({ id: i.id, name: i.name, pack: i.pack }))} /></CardBody></Card>
  </SplitWorkspace>
  </div>
  );

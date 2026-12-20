@@ -79,7 +79,7 @@ export default async function CreditsPage({
  gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_460px]"
  toolbar={
  <>
- <form className="relative w-full sm:w-64">
+ <form className="relative w-full sm:w-64" data-guide="credits-search-date">
  <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
  {from ? <input type="hidden" name="from" value={from} /> : null}
  {to ? <input type="hidden" name="to" value={to} /> : null}
@@ -94,7 +94,7 @@ export default async function CreditsPage({
  </Link>
  }
  >
- <Card className="overflow-hidden">
+ <Card className="overflow-hidden" data-guide="credits-list">
  {rows.length === 0 ? (
  <CardBody><p className="py-8 text-center text-sm text-[var(--text-muted)]">No credit transactions yet. Receive, apply, or refund distributor credit from the editor.</p></CardBody>
  ) : (

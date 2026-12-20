@@ -90,7 +90,7 @@ export default async function DashboardPage() {
 
  return (
  <div className="space-y-6">
- <section className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-card sm:p-6">
+ <section className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-card sm:p-6" data-guide="dashboard-hero">
  <div className="min-w-0 flex-1">
  <h1 className="font-serif text-[22px] text-[var(--text)]">
  {summary?.greeting ??"Welcome back"}
@@ -123,7 +123,7 @@ export default async function DashboardPage() {
  </div>
  </section>
 
- <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+ <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-guide="dashboard-kpis">
  {stats.map((stat) => {
  const Icon = stat.icon;
  return (
@@ -154,7 +154,7 @@ export default async function DashboardPage() {
  </div>
 
  {stockAlerts.length > 0 ? (
- <Card className="overflow-hidden border-[var(--color-amber)]/20">
+ <Card className="overflow-hidden border-[var(--color-amber)]/20" data-guide="dashboard-stock-alerts">
  <CardHeader className="flex flex-wrap items-center justify-between gap-3">
  <div>
  <CardTitle>Stock needs attention</CardTitle>
@@ -201,7 +201,7 @@ export default async function DashboardPage() {
  ) : null}
 
  {expiryRisk && (Number(expiryRisk.expired_value) > 0 || Number(expiryRisk.expiring_value) > 0) ? (
- <Card>
+ <Card data-guide="dashboard-expiry-risk">
  <CardHeader>
  <CardTitle>Expiry value at risk</CardTitle>
  <p className="mt-0.5 text-xs text-[var(--text-muted)]">
@@ -232,9 +232,9 @@ export default async function DashboardPage() {
  </Card>
  ) : null}
 
- <DashboardCharts data={charts} />
+ <div data-guide="dashboard-charts"><DashboardCharts data={charts} /></div>
 
- <Card className="overflow-hidden">
+ <Card className="overflow-hidden" data-guide="dashboard-recent-items">
  <CardHeader className="flex items-center justify-between gap-3">
  <div>
  <CardTitle>Recently updated</CardTitle>

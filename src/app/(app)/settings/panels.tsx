@@ -14,7 +14,7 @@ const muted ="mt-1 text-sm text-[var(--text-muted)]";
 
 export function BackupPanel({ canRestore }: { canRestore: boolean }) {
  return (
- <div className="grid gap-6 xl:grid-cols-2">
+ <div className="grid gap-6 xl:grid-cols-2" data-guide="settings-backup">
  <Card>
  <CardHeader>
  <CardTitle>Back up this shop</CardTitle>
@@ -50,7 +50,7 @@ export function BackupPanel({ canRestore }: { canRestore: boolean }) {
 
 export function AuditPanel({ rows }: { rows: AuditRow[] }) {
  return (
- <Card className="overflow-hidden">
+ <Card className="overflow-hidden" data-guide="settings-audit">
  <CardHeader>
  <CardTitle>Audit log</CardTitle>
  <p className={muted}>The latest 200 changes to this shop, newest first.</p>
@@ -114,7 +114,7 @@ export function AboutPanel({ roleName }: { roleName: string }) {
 
 export function ShopLogoForm({ hasLogo }: { hasLogo: boolean }) {
  return (
- <div className="mt-6 border-t border-[var(--border)] pt-6">
+ <div className="mt-6 border-t border-[var(--border)] pt-6" data-guide="settings-shop-logo">
  <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Logo</p>
  <div className="flex flex-wrap items-center gap-6">
  {hasLogo ? (

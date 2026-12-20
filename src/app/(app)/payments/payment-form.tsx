@@ -125,7 +125,7 @@ export function PaymentForm({
       <input type="hidden" name="allocations" value={JSON.stringify(allocations)} />
       <input type="hidden" name="paymentModes" value={splitEnabled ? JSON.stringify(splitModes) : "[]"} />
 
-      <Field label={kind === "customer" ? "Customer" : "Distributor"} htmlFor="accountId" error={fieldError(form, "accountId")} required>
+      <Field label={kind === "customer" ? "Customer" : "Distributor"} htmlFor="accountId" error={fieldError(form, "accountId")} required data-guide="payments-form-account">
         <Select
           {...bind(form, "accountId")}
           onChange={(e) => {
@@ -195,7 +195,7 @@ export function PaymentForm({
         <Textarea {...bind(form, "memo")} placeholder="Optional notes" maxLength={500} />
       </Field>
 
-      <div className="rounded-[var(--radius-sm)] border border-[var(--border)]">
+      <div className="rounded-[var(--radius-sm)] border border-[var(--border)]" data-guide="payments-allocations">
         <div className="border-b border-[var(--border)] px-3 py-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
           {loadingDocs ? "Loading open documents..." : "Apply to open documents"}
         </div>
@@ -230,7 +230,7 @@ export function PaymentForm({
         )}
       </div>
 
-      <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm">
+      <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm" data-guide="payments-totals-save">
         <div className="flex justify-between"><span className="text-[var(--text-muted)]">Allocated</span><span className="font-medium">{formatMoney(allocated)}</span></div>
         <div className="flex justify-between"><span className="text-[var(--text-muted)]">Unallocated (must be 0 - use Retainers/Credits for balance)</span><span className={unused > 0 ? "font-semibold text-amber-700" : "font-medium"}>{formatMoney(unused)}</span></div>
       </div>

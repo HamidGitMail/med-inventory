@@ -76,7 +76,7 @@ export default async function DataTransferPage() {
       </div>
 
       {/* Export section */}
-      <section className="space-y-4">
+      <section className="space-y-4" data-guide="data-transfer-export">
         <div className="flex items-center gap-2">
           <Download size={18} className="text-[var(--text-muted)]" />
           <h2 className="text-lg font-semibold text-[var(--text)]">Export</h2>
@@ -93,7 +93,7 @@ export default async function DataTransferPage() {
       </section>
 
       {/* Import section */}
-      <section className="space-y-4">
+      <section className="space-y-4" data-guide="data-transfer-import">
         <div className="flex items-center gap-2">
           <Upload size={18} className="text-[var(--text-muted)]" />
           <h2 className="text-lg font-semibold text-[var(--text)]">Import</h2>

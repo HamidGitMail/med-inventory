@@ -174,7 +174,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
       <input type="hidden" name="lines" value={payload} />
       <RequiredFieldsNote />
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2" data-guide="bills-form-details">
         {isQuick ? (
           <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Quick bills are posted to the built-in <strong>QuickBill</strong> account, so no distributor needs to be created. Fill in the supplier details below.</div>
         ) : (
@@ -218,7 +218,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
           <Field label="Discount %" htmlFor="discountPct" error={fieldError(form, "discountPct")}><Input {...bind(form, "discountPct")} type="number" step="0.0001" min="0" max="100" /></Field>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3" data-guide="bills-line-items">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-semibold text-[var(--text)]">Line items <span className="text-rose-600">*</span></p>
@@ -284,7 +284,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
         </div>
       )}
 
-      <Field label="Amount paid now" htmlFor="amountPaid" error={fieldError(form, "amountPaid")} hint="0 or more"><Input {...bind(form, "amountPaid")} type="number" step="0.01" min="0" /></Field>
+      <Field label="Amount paid now" htmlFor="amountPaid" error={fieldError(form, "amountPaid")} hint="0 or more" data-guide="bills-totals-save"><Input {...bind(form, "amountPaid")} type="number" step="0.01" min="0" /></Field>
       <Field label="Memo" htmlFor="memo" error={fieldError(form, "memo")}><Textarea {...bind(form, "memo")} placeholder="Optional notes for this bill" /></Field>
 
       <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm">

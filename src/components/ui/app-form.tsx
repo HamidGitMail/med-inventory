@@ -81,15 +81,16 @@ export function AppForm<T extends FormikValues>({
   children,
   className,
   noValidate = true,
+  ...props
 }: {
   form: FormikProps<T>;
   children: ReactNode;
   className?: string;
   noValidate?: boolean;
-}) {
+} & React.FormHTMLAttributes<HTMLFormElement>) {
   return (
     <FormikProvider value={form}>
-      <form onSubmit={form.handleSubmit} className={className} noValidate={noValidate} aria-busy={form.isSubmitting}>
+      <form {...props} onSubmit={form.handleSubmit} className={className} noValidate={noValidate} aria-busy={form.isSubmitting}>
         {children}
       </form>
     </FormikProvider>

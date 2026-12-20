@@ -85,7 +85,7 @@ export default async function PaymentsPage({
  </p>
  <p className="mt-1 text-xs text-[var(--text-muted)]">Retainer/credit balance transactions are managed in <Link href="/retainers" className="font-medium text-[var(--color-teal)] hover:underline">Retainers</Link> and <Link href="/credits" className="font-medium text-[var(--color-teal)] hover:underline">Credits</Link>.</p>
  </div>
- <div className="flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5">
+ <div className="flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5" data-guide="payments-kind-switch">
  {["customer","distributor"].map((item) => (
  <Link
  key={item}
@@ -109,7 +109,7 @@ export default async function PaymentsPage({
  gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_460px]"
  toolbar={
  <>
- <form className="relative w-full sm:w-72">
+ <form className="relative w-full sm:w-72" data-guide="payments-search-date">
  <input type="hidden" name="kind" value={activeKind} />
  {from ? <input type="hidden" name="from" value={from} /> : null}
  {to ? <input type="hidden" name="to" value={to} /> : null}
@@ -120,7 +120,7 @@ export default async function PaymentsPage({
  </>
  }
  >
- <Card className="overflow-hidden">
+ <Card className="overflow-hidden" data-guide="payments-list">
  {paymentRows.length === 0 ? (
  <CardBody><p className="py-8 text-center text-sm text-[var(--text-muted)]">No payments yet.</p></CardBody>
  ) : (

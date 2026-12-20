@@ -182,12 +182,12 @@ export default async function ReportsPage({
  <div className="space-y-6">
  {printMode ? <div className="rounded-[var(--radius-sm)] border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 print:hidden">Print view — use your browser Print / Save as PDF. <Link className="font-semibold underline" href={`/reports?${qs({ view: activeView })}`}>Back to normal view</Link></div> : null}
 
- <div className="flex flex-wrap items-end justify-between gap-3">
+ <div className="flex flex-wrap items-end justify-between gap-3" data-guide="reports-header">
  <div>
  <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">Reports</h1>
  <p className="mt-1 text-sm text-[var(--text-muted)]">Sales, purchases, analysis and tax summaries.</p>
  </div>
- <div className="flex items-center gap-2">
+ <div className="flex items-center gap-2" data-guide="reports-export-actions">
  {activeView !=="overview" ? (
  <>
  <a href={exportHref} className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface)]">CSV</a>
@@ -203,7 +203,7 @@ export default async function ReportsPage({
  </div>
  </div>
 
- <div className="flex flex-wrap gap-1 rounded-lg bg-[var(--surface-alt)] p-1 print:hidden">
+ <div className="flex flex-wrap gap-1 rounded-lg bg-[var(--surface-alt)] p-1 print:hidden" data-guide="reports-view-tabs">
  {views.map((item) => (
  <Link
  key={item.key}
@@ -216,12 +216,12 @@ export default async function ReportsPage({
  </div>
 
  <div className="flex flex-wrap items-end justify-between gap-4 print:hidden">
- <div className="flex flex-wrap gap-1 rounded-lg bg-[var(--surface-alt)] p-1">
+ <div className="flex flex-wrap gap-1 rounded-lg bg-[var(--surface-alt)] p-1" data-guide="reports-range-presets">
  {ranges.map((item) => (
  <Link key={item.key} href={`/reports?${qs({ range: item.key })}`} className={activeRange === item.key ?"rounded-md bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] shadow-card" :"rounded-md px-3 py-1.5 text-xs font-medium text-[var(--text)] hover:text-[var(--text)]"}>{item.label}</Link>
  ))}
  </div>
- <form method="get" action="/reports" className="flex flex-wrap items-end gap-2 text-xs text-[var(--text)]">
+ <form method="get" action="/reports" className="flex flex-wrap items-end gap-2 text-xs text-[var(--text)]" data-guide="reports-custom-range">
  <input type="hidden" name="view" value={activeView} />
  <input type="hidden" name="range" value="custom" />
  <label className="flex flex-col gap-1">From<input type="date" name="from" defaultValue={bounds.from ??""} className="rounded-md border border-[var(--border)] px-2 py-1.5 text-sm" /></label>

@@ -24,7 +24,7 @@ export default async function AccountPage({
 
       <Flash message={flash} />
 
-      <Card>
+      <Card data-guide="account-profile">
         <CardHeader>
           <CardTitle>Signed in as</CardTitle>
         </CardHeader>

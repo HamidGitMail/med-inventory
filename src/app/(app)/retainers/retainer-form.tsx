@@ -77,7 +77,7 @@ export function RetainerForm({ accounts, initialDocs }: { accounts: { id: string
     <AppForm form={form} className="space-y-4">
       <RequiredFieldsNote />
       <input type="hidden" name="allocations" value={JSON.stringify(kind === "REFUND" ? [] : allocations)} />
-      <Field label="Transaction type" htmlFor="kind" error={fieldError(form, "kind")} required>
+      <Field label="Transaction type" htmlFor="kind" error={fieldError(form, "kind")} required data-guide="retainers-form-type-account">
         <Select {...bind(form, "kind")}>
           {Object.entries(KIND_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </Select>
@@ -106,7 +106,7 @@ export function RetainerForm({ accounts, initialDocs }: { accounts: { id: string
       </div>
 
       {showDocs ? (
-        <div className="rounded-[var(--radius-sm)] border border-[var(--border)]">
+        <div className="rounded-[var(--radius-sm)] border border-[var(--border)]" data-guide="retainers-apply-docs">
           <div className="border-b border-[var(--border)] px-3 py-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
             {loadingDocs ? "Loading open invoices..." : kind === "APPLY" ? "Apply retainer to open invoices (required)" : "Optionally apply part of this receipt to open invoices"}
           </div>
@@ -125,7 +125,7 @@ export function RetainerForm({ accounts, initialDocs }: { accounts: { id: string
         </div>
       ) : <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Refund pays retainer back to the customer and reduces the available retainer balance. It does not apply to invoices.</p>}
 
-      <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm">
+      <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm" data-guide="retainers-save">
         <div className="flex justify-between"><span className="text-[var(--text-muted)]">Amount</span><span className="font-medium">{formatMoney(Number(effectiveAmount || 0))}</span></div>
         {showDocs ? <div className="flex justify-between"><span className="text-[var(--text-muted)]">Applied to invoices</span><span className="font-medium">{formatMoney(allocated)}</span></div> : null}
         <div className="flex justify-between"><span className="text-[var(--text-muted)]">Balance effect</span><span className={kind === "RECEIVE" ? "font-semibold text-[var(--color-teal)]" : "font-semibold text-rose-700"}>

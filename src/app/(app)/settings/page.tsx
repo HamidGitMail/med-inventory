@@ -59,7 +59,7 @@ export default async function SettingsPage({
  <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">Settings</h1>
  <p className="mt-1 text-sm text-[var(--text-muted)]">Shop profile and user access.</p>
  </div>
- <div className="flex flex-wrap rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5">
+ <div className="flex flex-wrap rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5" data-guide="settings-tabs">
  {tabs.map((key) => (
  <Link key={key} href={`/settings?tab=${key}`} className={activeTab === key ?"rounded-md bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] shadow-card" :"rounded-md px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)]"}>
  {tabLabels[key]}
@@ -97,7 +97,7 @@ export default async function SettingsPage({
  </CardBody>
  </Card>
  ) : activeTab ==="shop" ? (
- <Card>
+ <Card data-guide="settings-shop-profile">
  <CardHeader><CardTitle>Shop profile</CardTitle></CardHeader>
  <CardBody>
  <ShopProfileForm defaults={{
@@ -119,7 +119,7 @@ export default async function SettingsPage({
  </CardBody>
  </Card>
  ) : activeTab ==="change-id" ? (
- <Card className="max-w-2xl">
+ <Card className="max-w-2xl" data-guide="settings-change-id">
  <CardHeader><CardTitle>Change ID</CardTitle></CardHeader>
  <CardBody>
  <p className="mb-4 text-sm text-[var(--text-muted)]">

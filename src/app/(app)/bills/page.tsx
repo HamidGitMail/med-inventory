@@ -197,7 +197,7 @@ export default async function BillsPage({
  gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_620px]"
  toolbar={
  <>
- <div className="flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5">
+ <div className="flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5" data-guide="bills-filters">
  {filters.map((item) => (
  <Link
  key={item.key}
@@ -212,7 +212,7 @@ export default async function BillsPage({
  </Link>
  ))}
  </div>
- <form method="get" className="relative w-full sm:w-56">
+ <form method="get" className="relative w-full sm:w-56" data-guide="bills-search-date">
  <Search
  size={15}
  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
@@ -244,14 +244,14 @@ export default async function BillsPage({
  Next #{nextNumber}
  </span>
  ) : null}
- <Link href="/bills" className={buttonClasses("primary")}>
+ <Link href="/bills" className={buttonClasses("primary")} data-guide="bills-new">
  <Plus size={16} />
  New bill
  </Link>
  </>
  }
  >
- <Card className="overflow-hidden">
+ <Card className="overflow-hidden" data-guide="bills-list">
 
  {bills.length === 0 ? (
  <CardBody>

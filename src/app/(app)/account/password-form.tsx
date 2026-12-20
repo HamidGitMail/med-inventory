@@ -31,7 +31,7 @@ export function PasswordForm() {
   });
 
   return (
-    <AppForm form={form} className="space-y-4">
+    <AppForm form={form} className="space-y-4" data-guide="account-password-form">
       <RequiredFieldsNote />
       <Field label="Current password" htmlFor="currentPassword" error={fieldError(form, "currentPassword")} required>
         <Input {...bind(form, "currentPassword")} type="password" autoComplete="current-password" />

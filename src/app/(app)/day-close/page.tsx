@@ -43,7 +43,7 @@ export default async function DayClosePage({
          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">Day close</h1>
          <p className="mt-1 text-sm text-[var(--text-muted)]">End-of-day cash reconciliation.</p>
        </div>
-       <form method="get" action="/day-close" className="flex items-end gap-2 text-xs">
+       <form method="get" action="/day-close" className="flex items-end gap-2 text-xs" data-guide="dayclose-date">
          <label className="flex flex-col gap-1 text-[var(--text)]">
            Date
            <input type="date" name="date" defaultValue={activeDate} className="rounded-md border border-[var(--border)] px-2 py-1.5 text-sm" />
@@ -54,7 +54,7 @@ export default async function DayClosePage({
 
      {flash ? <p className="rounded-[var(--radius-sm)] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">{flash}</p> : null}
 
-     <Card>
+     <Card data-guide="dayclose-summary">
        <CardHeader><CardTitle>Cash summary for {activeDate}</CardTitle></CardHeader>
        <CardBody className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
          <Stat label="Cash received" value={formatMoney(summary?.cash_received)} />
@@ -69,7 +69,7 @@ export default async function DayClosePage({
          <CardTitle>{summary?.is_closed ? "Day already closed" : "Close today"}</CardTitle>
        </CardHeader>
        <CardBody>
-         <form action={save} className="grid gap-4 sm:grid-cols-2">
+         <form action={save} className="grid gap-4 sm:grid-cols-2" data-guide="dayclose-form">
            <input type="hidden" name="date" value={activeDate} />
            <input type="hidden" name="systemCash" value={String(Number(summary?.net_cash ?? 0))} />
            <div>

@@ -54,7 +54,7 @@ export function ExpenseLogForm({
   }
 
   return (
-    <AppForm form={form} className="space-y-4">
+    <AppForm form={form} className="space-y-4" data-guide="expenses-log-form">
       <RequiredFieldsNote />
       {item ? <input type="hidden" name="id" value={item.id} /> : null}
       <Field label="Expense" htmlFor="code" error={fieldError(form, "code")} required>

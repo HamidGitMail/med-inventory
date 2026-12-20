@@ -163,7 +163,7 @@ export function ImportPanel() {
   return (
     <div className="space-y-6">
       {/* Entity selection */}
-      <div className="flex gap-2">
+      <div className="flex gap-2" data-guide="import-entity-picker">
         {ENTITIES.map((e) => (
           <button
             key={e.key}
@@ -188,7 +188,7 @@ export function ImportPanel() {
       <a
         href={`/api/import/template?entity=${entity}`}
         className="inline-flex items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface-alt)]"
-      >
+       data-guide="import-template-download">
         <Download size={14} />
         Download Excel template
       </a>
@@ -260,7 +260,7 @@ export function ImportPanel() {
             onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
             onDragLeave={() => setDragOver(false)}
             onDrop={(e) => { e.preventDefault(); setDragOver(false); const f = e.dataTransfer.files[0]; if (f) handleFile(f); }}
-          >
+           data-guide="import-upload-dropzone">
             <input
               type="file"
               accept=".xlsx,.csv"
@@ -308,7 +308,7 @@ export function ImportPanel() {
                   ? "bg-[var(--color-teal)] hover:bg-[var(--color-teal)]/90"
                   : "cursor-not-allowed bg-[var(--text-muted)]/30"
               )}
-            >
+             data-guide="import-start">
               {uploading ? <RotateCcw size={16} className="animate-spin" /> : <Upload size={16} />}
               {uploading ? "Uploading..." : "Start import"}
             </button>

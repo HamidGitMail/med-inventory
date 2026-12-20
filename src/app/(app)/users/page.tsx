@@ -87,7 +87,7 @@ export default async function UsersPage({
   {error ? <p role="alert" className="rounded-[var(--radius-sm)] border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{decodeURIComponent(error)}</p> : null}
 
   <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
-  <Card className="overflow-hidden">
+  <Card className="overflow-hidden" data-guide="users-table">
   <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck size={16} /> User assignments</CardTitle></CardHeader>
   <div className="overflow-x-auto">
   <table className="w-full text-sm">
@@ -131,7 +131,7 @@ export default async function UsersPage({
   </div>
   </Card>
 
-  <Card className="h-fit">
+  <Card className="h-fit" data-guide="users-form">
   <CardHeader>
   <CardTitle className="flex items-center gap-2">
   {editing ? <Pencil size={16} /> : <UserPlus size={16} />}

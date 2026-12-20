@@ -65,6 +65,7 @@ export function Field({
   hint,
   required,
   children,
+  ...props
 }: {
   label: string;
   htmlFor: string;
@@ -72,10 +73,10 @@ export function Field({
   hint?: string;
   required?: boolean;
   children: React.ReactNode;
-}) {
+} & React.HTMLAttributes<HTMLDivElement>) {
   const text = Array.isArray(error) ? error[0] : error;
   return (
-    <div>
+    <div {...props}>
       <Label htmlFor={htmlFor} required={required}>
         {label}
       </Label>

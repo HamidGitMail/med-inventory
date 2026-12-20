@@ -49,7 +49,7 @@ export default async function SearchPage({
  </p>
  </div>
 
- <form method="get" action="/search" role="search" className="flex gap-2">
+ <form method="get" action="/search" role="search" className="flex gap-2" data-guide="search-form">
  <div className="relative flex-1">
  <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
  <input
@@ -80,7 +80,7 @@ export default async function SearchPage({
  </CardBody>
  </Card>
  ) : (
- <div className="space-y-4">
+ <div className="space-y-4" data-guide="search-results">
  {groups.map(([kind, items]) => {
  const meta = kindMeta[kind];
  if (!meta) return null;

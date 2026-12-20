@@ -75,7 +75,7 @@ export function DistributorCreditNoteForm({ note, lines, accounts, items, restri
       {note ? <input type="hidden" name="id" value={note.id} /> : null}
       <input type="hidden" name="lines" value={payload} />
       <RequiredFieldsNote />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2" data-guide="dcn-form-details">
         <Field label="Distributor note number" htmlFor="noteNumber" error={fieldError(form, "noteNumber")} required>
           <Input {...bind(form, "noteNumber")} />
         </Field>
@@ -86,7 +86,7 @@ export function DistributorCreditNoteForm({ note, lines, accounts, items, restri
       <Field label="Distributor" htmlFor="accountId" error={fieldError(form, "accountId")} required>
         <Select {...bind(form, "accountId")}><option value="">Choose a distributor...</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.code})</option>)}</Select>
       </Field>
-      <div className="space-y-3">
+      <div className="space-y-3" data-guide="dcn-lines-totals">
         <div className="flex items-center justify-between"><p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Returned items <span className="text-rose-600">*</span></p><button type="button" onClick={addRow} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-teal)] hover:text-[var(--color-teal)]"><Plus size={14} />Add line</button></div>
         {rows.map((row, index) => {
           const issues = lineIssues[index] ?? [];

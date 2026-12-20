@@ -38,7 +38,7 @@ export default async function ShopPickerPage() {
  You have access to multiple shops. Select one to continue.
  </p>
  </CardHeader>
- <CardBody className="space-y-2">
+ <CardBody className="space-y-2" data-guide="shop-picker-list">
  {shops.map((shop) => (
  <form key={shop.shop_id} action={selectShop.bind(null, shop.shop_id)}>
  <button

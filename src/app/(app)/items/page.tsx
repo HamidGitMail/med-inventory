@@ -80,7 +80,7 @@ export default async function ItemsPage({
 
  <SplitWorkspace
  toolbar={
- <form method="get" className="relative w-full sm:w-72">
+ <form method="get" className="relative w-full sm:w-72" data-guide="items-search">
  <Search
  size={15}
  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
@@ -94,7 +94,7 @@ export default async function ItemsPage({
  </form>
  }
  actions={
- <div className="flex items-center gap-2">
+ <div className="flex items-center gap-2" data-guide="items-actions">
  <ExportMenu view="items" />
  <Link href="/items" className={buttonClasses("primary")}>
  <Plus size={16} />
@@ -103,7 +103,7 @@ export default async function ItemsPage({
  </div>
  }
  >
- <Card className="overflow-hidden">
+ <Card className="overflow-hidden" data-guide="items-table">
 
  {items.length === 0 ? (
  <CardBody>
@@ -205,7 +205,7 @@ export default async function ItemsPage({
 
  <div className="space-y-6">
  {defaultsItem ? (
- <Card className="overflow-hidden">
+ <Card className="overflow-hidden" data-guide="items-defaults">
  <CardHeader className="flex items-center justify-between gap-3">
  <CardTitle>Default prices &amp; taxes · {defaultsItem.name}</CardTitle>
  <Link href="/items" className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)]">Close</Link>
@@ -257,7 +257,7 @@ export default async function ItemsPage({
  </Card>
  ) : null}
 
- <Card className="h-fit">
+ <Card className="h-fit" data-guide="items-form">
  <CardHeader>
  <CardTitle>{editing ?"Edit item" :"New item"}</CardTitle>
  </CardHeader>

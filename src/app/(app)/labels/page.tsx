@@ -20,18 +20,18 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
  const editing = edit ? labels.find((l) => l.id === edit) ?? null : null;
  return (
  <div className="">
- <div className="mb-6"><h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">Custom labels</h1><p className="mt-1 text-sm text-[var(--text-muted)]">Rename UI labels/terms for your shop (legacy custom labels).</p></div>
+ <div className="mb-6" data-guide="labels-header"><h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">Custom labels</h1><p className="mt-1 text-sm text-[var(--text-muted)]">Rename UI labels/terms for your shop (legacy custom labels).</p></div>
  <Flash message={flash} />
  {error ? <p role="alert" className="mb-5 rounded-[var(--radius-sm)] border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{error}</p> : null}
  <SplitWorkspace gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]" actions={<Link href="/labels" className={buttonClasses("primary")}><Plus size={16} />New label</Link>}>
- <Card className="overflow-hidden">
+ <Card className="overflow-hidden" data-guide="labels-table">
  {labels.length === 0 ? <CardBody><div className="rounded-[var(--radius-sm)] border border-dashed border-[var(--border)] px-6 py-12 text-center"><span className="mx-auto mb-3 grid h-10 w-10 place-items-center rounded-full bg-[var(--surface-alt)] text-[var(--text-muted)]"><Tag size={18} /></span><p className="text-sm font-medium text-[var(--text)]">No custom labels yet.</p></div></CardBody> : (
  <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]"><th className="px-5 py-3 font-semibold">Key</th><th className="px-3 py-3 font-semibold">Value</th><th className="px-5 py-3 text-right font-semibold">Actions</th></tr></thead><tbody className="divide-y divide-[var(--border)]">{labels.map((l) => (
  <tr key={l.id} className="hover:bg-[var(--surface)]"><td className="px-5 py-3 font-medium text-[var(--text)]">{l.label_key}</td><td className="px-3 py-3 text-[var(--text)]">{l.label_value ??"—"}</td><td className="px-5 py-3"><div className="flex items-center justify-end gap-1"><Link href={`/labels?edit=${l.id}`} className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-alt)] hover:text-[var(--text)]" aria-label="Edit"><Pencil size={15} /></Link><form action={deleteLabelAction.bind(null, l.id)}><ConfirmSubmit message="Delete this label?" className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></ConfirmSubmit></form></div></td></tr>
  ))}</tbody></table></div>
  )}
  </Card>
- <Card>
+ <Card data-guide="labels-form">
  <CardHeader className="flex-row items-center justify-between gap-3"><div><CardTitle>{editing ?"Edit label" :"New label"}</CardTitle><p className="mt-0.5 text-xs text-[var(--text-muted)]">Key is the internal label name; value is what to display.</p></div>{editing ? <Link href="/labels" className="text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)]"><span className="inline-flex items-center gap-1"><X size={14}/>Cancel</span></Link> : null}</CardHeader>
  <CardBody>
  <LabelForm key={editing?.id ?? "new"} item={editing} />

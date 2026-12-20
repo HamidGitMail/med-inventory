@@ -74,7 +74,7 @@ export function GlobalSettingsForm({ defaults }: { defaults: {
   );
 
   return (
-    <AppForm form={form} className="space-y-6">
+    <AppForm form={form} className="space-y-6" data-guide="settings-global-form">
       <input type="hidden" name="tabName" value="General" />
       <RequiredFieldsNote />
       <div>

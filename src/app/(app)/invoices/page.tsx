@@ -206,7 +206,7 @@ export default async function InvoicesPage({
  gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_460px]"
  toolbar={
  <>
- <div className="flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5">
+ <div className="flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5" data-guide="invoices-filters">
  {filters.map((item) => (
  <Link
  key={item.key}
@@ -221,7 +221,7 @@ export default async function InvoicesPage({
  </Link>
  ))}
  </div>
- <form method="get" className="relative w-full sm:w-56">
+ <form method="get" className="relative w-full sm:w-56" data-guide="invoices-search">
  <Search
  size={15}
  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
@@ -236,6 +236,7 @@ export default async function InvoicesPage({
  className="pl-9"
  />
  </form>
+ <div data-guide="invoices-date-range">
  <DateRangeFilter
  action="/invoices"
  from={from}
@@ -243,10 +244,11 @@ export default async function InvoicesPage({
  active={Boolean(from || to)}
  hidden={{ filter: activeFilter, q }}
  />
+ </div>
  </>
  }
  actions={
- <>
+ <div data-guide="invoices-actions" className="flex flex-wrap items-center gap-2">
  <ExportMenu view="sales" params={{ ...(from ? { from } : {}), ...(to ? { to } : {}) }} />
  {nextNumber ? (
  <span className="text-xs font-medium text-[var(--text-muted)]">
@@ -257,10 +259,10 @@ export default async function InvoicesPage({
  <Plus size={16} />
  New invoice
  </Link>
- </>
+ </div>
  }
  >
- <Card className="overflow-hidden">
+ <Card className="overflow-hidden" data-guide="invoices-table">
 
  {invoices.length === 0 ? (
  <CardBody>
@@ -306,7 +308,7 @@ export default async function InvoicesPage({
  )}
  </Card>
 
- <Card className="h-fit">
+ <Card className="h-fit" data-guide="invoices-form">
  <CardHeader>
  <CardTitle>{editing ?"Edit invoice" :"New invoice"}</CardTitle>
  </CardHeader>
