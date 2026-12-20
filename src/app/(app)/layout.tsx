@@ -4,7 +4,7 @@ import { AppShell } from"@/components/app-nav";
 import { CurrencyProvider } from"@/components/currency-context";
 import { requireSession, getModuleAccess } from"@/lib/auth";
 import { getShop, getUserStatus, listGlobalSettings, listStockAlerts, listUserShops } from"@/lib/procedures";
-import { formatDate } from"@/lib/utils";
+import { formatDate, setCurrency } from"@/lib/utils";
 
 // Auth and shop data are read per request, so this segment may block.
 export const instant = false;
@@ -49,6 +49,7 @@ export default async function AppLayout({
  }));
 
  const currencySymbol = gs.get("Currency") ||"Rs";
+ setCurrency(currencySymbol);
 
  return (
  <CurrencyProvider symbol={currencySymbol}>

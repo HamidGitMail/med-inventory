@@ -5,7 +5,14 @@ export function cn(...inputs: ClassValue[]) {
  return twMerge(clsx(inputs));
 }
 
-export function formatMoney(value: unknown, currency ="Rs") {
+let activeCurrency ="Rs";
+
+/** Set from the shop's Currency setting; used by every money display. */
+export function setCurrency(symbol: string) {
+ activeCurrency = symbol.trim() ||"Rs";
+}
+
+export function formatMoney(value: unknown, currency = activeCurrency) {
  const n = Number(value ?? 0);
  return `${currency} ${n.toLocaleString("en-IN", {
  minimumFractionDigits: 2,

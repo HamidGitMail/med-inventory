@@ -456,7 +456,7 @@ export function InvoiceForm({
  <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
  <th className="px-2 py-2 font-semibold">#</th>
  <th className="px-2 py-2 font-semibold min-w-[160px]">Item *</th>
- <th className="px-2 py-2 font-semibold min-w-[120px]">Batch</th>
+ <th className="px-2 py-2 font-semibold w-[100px]">Batch</th>
  <th className="px-2 py-2 font-semibold text-right w-[150px]">Qty *</th>
  <th className="px-2 py-2 font-semibold text-right w-[65px]">Pack</th>
  <th className="px-2 py-2 font-semibold text-right w-[65px]">Units</th>
@@ -482,7 +482,7 @@ export function InvoiceForm({
  <Input list="invoice-items" value={line.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder="Item" className="h-8 px-2 text-xs" />
  </td>
  <td className="px-1 py-1">
- <Select value={line.batch} onChange={(e) => pickBatch(index, line.itemName, e.currentTarget.value)} disabled={!line.itemName} className="h-8 pl-2 pr-6 text-xs">
+ <Select value={line.batch} onChange={(e) => pickBatch(index, line.itemName, e.currentTarget.value)} disabled={!line.itemName} className="h-8 w-[100px] pl-2 pr-6 text-xs">
  {batchChoices(line).map((c) => <option key={c.value} value={c.value} disabled={c.disabled}>{c.label}</option>)}
  </Select>
  </td>

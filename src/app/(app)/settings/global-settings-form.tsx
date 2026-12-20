@@ -13,7 +13,7 @@ const num = (label: string) => yup.string().test("num", label + " must be a vali
 
 const schema = yup.object({
   tabName: yup.string(),
-  "gs__Currency": yup.string().trim().required("Currency symbol is required").max(10, "Too long"),
+  "gs__Currency": yup.string().trim().required("Currency is required").max(10, "Too long"),
   "gs__BillVAT": num("Default bill GST %"),
   "gs__BillDiscount": num("Default bill discount %"),
   "gs__InvoiceDiscount": num("Default invoice discount %"),
@@ -80,7 +80,7 @@ export function GlobalSettingsForm({ defaults }: { defaults: {
       <div>
         <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Regional</p>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="Currency symbol" htmlFor="gs__Currency" error={fieldError(form, "gs__Currency")} required>
+          <Field label="Currency" htmlFor="gs__Currency" error={fieldError(form, "gs__Currency")} hint="Shown with every amount" required>
             <Input {...bind(form, "gs__Currency")} placeholder="Rs" maxLength={10} />
           </Field>
         </div>
