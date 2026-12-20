@@ -61,7 +61,7 @@ export function useServerForm<T extends FormikValues>({
   return form;
 }
 
-function defaultFormData(values: FormikValues): FormData {
+export function defaultFormData(values: FormikValues): FormData {
   const fd = new FormData();
   for (const [key, value] of Object.entries(values)) {
     if (value === undefined || value === null) continue;

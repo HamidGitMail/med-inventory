@@ -8,7 +8,7 @@ import * as yup from "yup";
 
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
-import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
+import { AppForm, bind, defaultFormData, fieldError, useServerForm } from "@/components/ui/app-form";
 import { formatMoney } from "@/lib/utils";
 import { lookupItemDefaults } from "../items/actions";
 import { saveBill, type FormState } from "./actions";
@@ -91,6 +91,11 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
     validationSchema: schema,
     action: formAction,
     state,
+    toFormData: (values) => {
+      const fd = defaultFormData(values);
+      fd.set("lines", payload);
+      return fd;
+    },
   });
 
   const amountPaid = String(form.values.amountPaid ?? "0");
