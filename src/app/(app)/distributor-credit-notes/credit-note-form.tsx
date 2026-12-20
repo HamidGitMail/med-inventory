@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import React from "react";
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { Plus, Save, Trash2, X } from "lucide-react";
@@ -16,6 +17,13 @@ const empty: LineDraft = { itemName: "", pack: "", qty: "1", totalUnits: "", bat
 const num = (v: string) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const round2 = (v: number) => Math.round(v * 100) / 100;
 const PACK_RE = /^\d+\*\d+$/;
+
+function lineAmounts(line: LineDraft) {
+  const amount = round2(num(line.qty) * num(line.rate || line.mrp));
+  const vat = round2((amount * num(line.vat)) / 100);
+  const discount = round2(((amount + vat) * num(line.discount)) / 100);
+  return { amount, vat, discount };
+}
 
 type NoteDefaults = { id: string; accountId: string; noteNumber: string; noteDate: string; memo: string | null } | null;
 
@@ -52,18 +60,31 @@ export function DistributorCreditNoteForm({ note, lines, accounts, items, restri
   const accountId = form.values.accountId;
   const allowed = accountId ? restrictions[accountId] : undefined;
   const visibleItems = allowed && allowed.length > 0 ? items.filter((i) => allowed.includes(i.name)) : items;
-  const totals = useMemo(() => { let total = 0, vat = 0, discount = 0; for (const l of rows) { const amount = round2(num(l.qty) * num(l.rate || l.mrp)); const v = round2(amount * num(l.vat) / 100); const d = round2((amount + v) * num(l.discount) / 100); total += amount; vat += v; discount += d; } total = round2(total); vat = round2(vat); discount = round2(discount); return { total, vat, discount, amount: round2(total + vat - discount) }; }, [rows]);
+
+  const totals = useMemo(() => {
+    let total = 0, vat = 0, discount = 0;
+    for (const line of rows) {
+      const a = lineAmounts(line);
+      total += a.amount; vat += a.vat; discount += a.discount;
+    }
+    total = round2(total); vat = round2(vat); discount = round2(discount);
+    return { total, vat, discount, amount: round2(total + vat - discount) };
+  }, [rows]);
 
   function updateRow(i: number, patch: Partial<LineDraft>) { setRows((cur) => cur.map((r, idx) => idx === i ? { ...r, ...patch } : r)); }
-  function pickItem(i: number, name: string) { const item = items.find(x => x.name === name); updateRow(i, { itemName: name, ...(item?.pack && !rows[i]?.pack ? { pack: item.pack } : {}) }); }
-  function addRow() { setRows((c) => [...c, { ...empty }]); }
-  function removeRow(i: number) { setRows((c) => c.length === 1 ? [{ ...empty }] : c.filter((_, idx) => idx !== i)); setLinesTouched(true); }
+  function pickItem(i: number, name: string) {
+    setLinesTouched(true);
+    const item = items.find((x) => x.name === name);
+    updateRow(i, { itemName: name, ...(item?.pack && !rows[i]?.pack ? { pack: item.pack } : {}) });
+  }
+  function addRow() { setLinesTouched(true); setRows((c) => [...c, { ...empty }]); }
+  function removeRow(i: number) { setLinesTouched(true); setRows((c) => c.length === 1 ? [{ ...empty }] : c.filter((_, idx) => idx !== i)); }
 
   const lineIssues = rows.map((l) => {
     const issues: string[] = [];
     if (!l.itemName.trim()) issues.push("Item is required.");
     if (num(l.qty) <= 0) issues.push("Qty must be greater than 0.");
-    if (l.pack && !PACK_RE.test(l.pack.trim())) issues.push("Pack must be like 10*10 (numbers and * only).");
+    if (l.pack && !PACK_RE.test(l.pack.trim())) issues.push("Pack must be like 10*10.");
     if (num(l.rate || l.mrp) < 0) issues.push("Rate cannot be negative.");
     return issues;
   });
@@ -75,6 +96,7 @@ export function DistributorCreditNoteForm({ note, lines, accounts, items, restri
       {note ? <input type="hidden" name="id" value={note.id} /> : null}
       <input type="hidden" name="lines" value={payload} />
       <RequiredFieldsNote />
+
       <div className="grid gap-4 sm:grid-cols-2" data-guide="dcn-form-details">
         <Field label="Distributor note number" htmlFor="noteNumber" error={fieldError(form, "noteNumber")} required>
           <Input {...bind(form, "noteNumber")} />
@@ -83,36 +105,93 @@ export function DistributorCreditNoteForm({ note, lines, accounts, items, restri
           <Input {...bind(form, "noteDate")} type="date" />
         </Field>
       </div>
+
       <Field label="Distributor" htmlFor="accountId" error={fieldError(form, "accountId")} required>
         <Select {...bind(form, "accountId")}><option value="">Choose a distributor...</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.code})</option>)}</Select>
       </Field>
+
       <div className="space-y-3" data-guide="dcn-lines-totals">
-        <div className="flex items-center justify-between"><p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Returned items <span className="text-rose-600">*</span></p><button type="button" onClick={addRow} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-teal)] hover:text-[var(--color-teal)]"><Plus size={14} />Add line</button></div>
-        {rows.map((row, index) => {
-          const issues = lineIssues[index] ?? [];
-          const showIssues = linesTouched;
-          return (
-          <div key={index} className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] p-3">
-            <div className="mb-2 flex items-center justify-between"><p className="text-xs font-semibold text-[var(--text-muted)]">Line {index + 1}</p><button type="button" onClick={() => removeRow(index)} className="rounded p-1 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600" aria-label="Remove line"><Trash2 size={14} /></button></div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="sm:col-span-2"><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Item <span className="text-rose-600">*</span></label><Input value={row.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} list="dcn-item-options" placeholder="Item name" /></div>
-              <div><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Pack</label><Input value={row.pack} onChange={(e) => updateRow(index, { pack: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} placeholder="e.g. 10*10" /></div>
-              <div><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Qty <span className="text-rose-600">*</span></label><Input type="number" min="0" step="0.001" value={row.qty} onChange={(e) => updateRow(index, { qty: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} /></div>
-              <div><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Rate</label><Input type="number" min="0" step="0.01" value={row.rate} onChange={(e) => updateRow(index, { rate: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} /></div>
-              <div><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">Discount %</label><Input type="number" min="0" step="0.0001" value={row.discount} onChange={(e) => updateRow(index, { discount: e.currentTarget.value })} /></div>
-              <div><label className="mb-1.5 block text-xs font-medium text-[var(--text)]">GST %</label><Input type="number" min="0" step="0.0001" value={row.vat} onChange={(e) => updateRow(index, { vat: e.currentTarget.value })} /></div>
-              <div className="sm:col-span-2 text-right text-xs text-[var(--text-muted)]">Line amount: <span className="font-semibold text-[var(--text)]">{formatMoney(round2(num(row.qty) * num(row.rate || row.mrp) * (1 + num(row.vat) / 100) * (1 - num(row.discount) / 100)))}</span></div>
-              {showIssues && issues.length > 0 ? <div className="sm:col-span-2">{issues.map((msg) => <p key={msg} className="text-xs font-medium text-rose-700">{msg}</p>)}</div> : null}
-            </div>
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-[var(--text)]">Returned items <span className="text-rose-600">*</span></p>
+            <p className="text-xs text-[var(--text-muted)]">Add the items being returned. Line amount = qty x rate + GST - discount%.</p>
           </div>
-        );})}
+          <button type="button" onClick={addRow} className={buttonClasses("outline")}><Plus size={16} />Add line</button>
+        </div>
+
         <datalist id="dcn-item-options">{visibleItems.map((item) => <option key={item.name} value={item.name} />)}</datalist>
-        {linesTouched && hasLineErrors ? <p className="text-xs text-[var(--text-muted)]">Fix the line errors above to save.</p> : null}
+
+        <div className="overflow-x-auto rounded-[var(--radius-sm)] border border-[var(--border)]">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                <th className="px-2 py-2 font-semibold">#</th>
+                <th className="px-2 py-2 font-semibold min-w-[160px]">Item *</th>
+                <th className="px-2 py-2 font-semibold w-[100px]">Batch</th>
+                <th className="px-2 py-2 font-semibold text-right w-[100px]">Qty *</th>
+                <th className="px-2 py-2 font-semibold text-right w-[90px]">Pack</th>
+                <th className="px-2 py-2 font-semibold w-[110px]">Expiry</th>
+                <th className="px-2 py-2 font-semibold text-right w-[110px]">Rate</th>
+                <th className="px-2 py-2 font-semibold text-right w-[90px]">Disc%</th>
+                <th className="px-2 py-2 font-semibold text-right w-[90px]">GST%</th>
+                <th className="px-2 py-2 font-semibold text-right w-[100px]">Amount</th>
+                <th className="px-2 py-2 w-[36px]"></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border)]">
+              {rows.map((row, index) => {
+                const amounts = lineAmounts(row);
+                const issues = linesTouched ? lineIssues[index] ?? [] : [];
+                return (
+                  <React.Fragment key={index}>
+                    <tr className={issues.length > 0 ? "bg-rose-50/50" : ""}>
+                      <td className="px-2 py-1.5 text-center text-[var(--text-muted)] font-medium">{index + 1}</td>
+                      <td className="px-1 py-1">
+                        <Input list="dcn-item-options" value={row.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder="Item name" className="h-8 px-2 text-xs" />
+                      </td>
+                      <td className="px-1 py-1"><Input value={row.batch} onChange={(e) => updateRow(index, { batch: e.currentTarget.value })} placeholder="Batch" className="h-8 px-2 text-xs" /></td>
+                      <td className="px-1 py-1"><Input type="number" min="0" step="0.001" value={row.qty} onChange={(e) => updateRow(index, { qty: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} className="h-8 w-full px-2 text-xs text-right" /></td>
+                      <td className="px-1 py-1"><Input value={row.pack} onChange={(e) => updateRow(index, { pack: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} placeholder="10*10" className="h-8 px-2 text-xs" /></td>
+                      <td className="px-1 py-1"><Input type="date" value={row.expDate} onChange={(e) => updateRow(index, { expDate: e.currentTarget.value })} className="h-8 px-2 text-xs" /></td>
+                      <td className="px-1 py-1"><Input type="number" min="0" step="0.01" value={row.rate} onChange={(e) => updateRow(index, { rate: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} className="h-8 w-full px-2 text-xs text-right" /></td>
+                      <td className="px-1 py-1"><Input type="number" min="0" step="0.0001" value={row.discount} onChange={(e) => updateRow(index, { discount: e.currentTarget.value })} className="h-8 w-full px-2 text-xs text-right" /></td>
+                      <td className="px-1 py-1"><Input type="number" min="0" step="0.0001" value={row.vat} onChange={(e) => updateRow(index, { vat: e.currentTarget.value })} className="h-8 w-full px-2 text-xs text-right" /></td>
+                      <td className="px-2 py-1.5 text-right font-medium text-[var(--text)]">{formatMoney(amounts.amount + amounts.vat - amounts.discount)}</td>
+                      <td className="px-1 py-1 text-center">
+                        <button type="button" onClick={() => removeRow(index)} className="rounded p-1 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600" aria-label={`Remove line ${index + 1}`}><Trash2 size={13} /></button>
+                      </td>
+                    </tr>
+                    {issues.length > 0 ? (
+                      <tr>
+                        <td></td>
+                        <td colSpan={10} className="px-2 pb-1.5">
+                          <div className="flex flex-wrap gap-1.5">{issues.map((issue) => <span key={issue} className="inline-flex items-center rounded bg-rose-50 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700">{issue}</span>)}</div>
+                        </td>
+                      </tr>
+                    ) : null}
+                  </React.Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {linesTouched && hasLineErrors ? <p className="text-xs font-medium text-rose-700">Fix the line item errors before saving.</p> : null}
       </div>
+
       <Field label="Memo" htmlFor="memo" error={fieldError(form, "memo")}><Textarea {...bind(form, "memo")} rows={2} /></Field>
-      <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm"><div className="flex justify-between"><span className="text-[var(--text-muted)]">Subtotal</span><span>{formatMoney(totals.total)}</span></div><div className="flex justify-between"><span className="text-[var(--text-muted)]">GST</span><span>{formatMoney(totals.vat)}</span></div><div className="flex justify-between"><span className="text-[var(--text-muted)]">Discount</span><span>-{formatMoney(totals.discount)}</span></div><div className="mt-2 flex justify-between border-t border-[var(--border)] pt-2 font-semibold text-[var(--text)]"><span>Credit note amount</span><span>{formatMoney(totals.amount)}</span></div></div>
+
+      <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm">
+        <div className="flex justify-between"><span className="text-[var(--text-muted)]">Subtotal</span><span>{formatMoney(totals.total)}</span></div>
+        <div className="flex justify-between"><span className="text-[var(--text-muted)]">GST</span><span>{formatMoney(totals.vat)}</span></div>
+        <div className="flex justify-between"><span className="text-[var(--text-muted)]">Discount</span><span>-{formatMoney(totals.discount)}</span></div>
+        <div className="mt-2 flex justify-between border-t border-[var(--border)] pt-2 font-semibold text-[var(--text)]"><span>Credit note amount</span><span>{formatMoney(totals.amount)}</span></div>
+      </div>
+
       {state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
-      <div className="flex items-center gap-2"><Button type="submit" disabled={form.isSubmitting || !form.isValid || hasLineErrors}><Save size={16} /> {form.isSubmitting ? "Saving..." : note ? "Update credit note" : "Save credit note"}</Button><Link href="/distributor-credit-notes" className={buttonClasses("secondary")}><X size={16} />Cancel</Link></div>
+      <div className="flex items-center gap-2">
+        <Button type="submit" disabled={form.isSubmitting || !form.isValid || hasLineErrors}><Save size={16} /> {form.isSubmitting ? "Saving..." : note ? "Update credit note" : "Save credit note"}</Button>
+        <Link href="/distributor-credit-notes" className={buttonClasses("secondary")}><X size={16} />Cancel</Link>
+      </div>
     </AppForm>
   );
 }

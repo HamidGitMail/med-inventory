@@ -124,7 +124,7 @@ export async function savePayment(
  if (result.code ==="allocation_required") {
  return {
  status:"error",
- message:"Select the documents to apply this payment to.",
+ message:"Apply an amount to at least one open document.",
  errors: { allocations: ["Apply an amount to at least one document."] },
  };
  }
