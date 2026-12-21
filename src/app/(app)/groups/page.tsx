@@ -109,6 +109,7 @@ export default async function GroupsPage({
  </Link>
  <form action={deleteGroup.bind(null, group.id)}>
  <ConfirmSubmit
+ ariaLabel={`Delete ${group.name}`}
  message={`Delete the group “${group.name}”? Members will become ungrouped.`}
  className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600"
  >

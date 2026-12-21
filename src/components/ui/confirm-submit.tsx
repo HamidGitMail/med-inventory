@@ -11,6 +11,7 @@ export function ConfirmSubmit({
   confirmLabel = "Delete",
   cancelLabel = "Cancel",
   tone = "danger",
+  ariaLabel,
 }: {
   message: string;
   children: React.ReactNode;
@@ -19,6 +20,7 @@ export function ConfirmSubmit({
   confirmLabel?: string;
   cancelLabel?: string;
   tone?: "danger" | "primary";
+  ariaLabel?: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const iconClass =
@@ -32,7 +34,7 @@ export function ConfirmSubmit({
 
   return (
     <>
-      <button type="button" className={className} onClick={() => dialogRef.current?.showModal()}>
+      <button type="button" aria-label={ariaLabel} className={className} onClick={() => dialogRef.current?.showModal()}>
         {children}
       </button>
       <dialog

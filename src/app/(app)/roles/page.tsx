@@ -79,7 +79,7 @@ className={buttonClasses(shop.id === shopId ? "primary" : "outline", "px-3 py-2 
  <div className="flex items-center gap-2">
  {role.is_system ? <Badge tone="slate">System</Badge> : (
  <form action={deleteRole.bind(null, role.id)}>
- <ConfirmSubmit message="Delete this role?" className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></ConfirmSubmit>
+ <ConfirmSubmit ariaLabel={`Delete ${role.name}`} message="Delete this role?" className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></ConfirmSubmit>
  </form>
  )}
  </div>

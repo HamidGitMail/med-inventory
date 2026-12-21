@@ -651,7 +651,6 @@ declare
   v_old_opening numeric := 0;
   v_available   numeric := 0;
   v_entity_type integer;
-  v_domain      "EntityDomain";
   v_first       text := btrim(coalesce(p_first_name, ''));
   v_last        text := btrim(coalesce(p_last_name, ''));
   v_code        text := btrim(coalesce(p_code, ''));
@@ -668,8 +667,8 @@ begin
   if v_first = '' or v_last = '' then
     return jsonb_build_object('ok', false, 'code', 'name_required');
   end if;
-  if v_type = 'CUSTOMER' then v_is_customer := true; v_entity_type := 0; v_domain := 'CUSTOMER'; v_prefix := 'C-';
-  elsif v_type = 'DISTRIBUTOR' then v_is_customer := false; v_entity_type := 1; v_domain := 'DISTRIBUTOR'; v_prefix := 'D-';
+  if v_type = 'CUSTOMER' then v_is_customer := true; v_entity_type := 0; v_prefix := 'C-';
+  elsif v_type = 'DISTRIBUTOR' then v_is_customer := false; v_entity_type := 1; v_prefix := 'D-';
   else return jsonb_build_object('ok', false, 'code', 'invalid_type');
   end if;
   v_group_id := nullif(btrim(coalesce(p_group_id, '')), '');
@@ -710,9 +709,9 @@ begin
     if v_opening is distinct from v_old_opening then
       v_available := v_opening - v_old_opening;
       if v_is_customer then
-        update "Account" set "retainerBalance" = greatest("retainerBalance" + v_available, 0) where "shopId" = p_shop_id and id = v_id;
+        update "Account" set "retainerAvailable" = greatest("retainerAvailable" + v_available, 0) where "shopId" = p_shop_id and id = v_id;
       else
-        update "Account" set "creditBalance" = greatest("creditBalance" + v_available, 0) where "shopId" = p_shop_id and id = v_id;
+        update "Account" set "creditAvailable" = greatest("creditAvailable" + v_available, 0) where "shopId" = p_shop_id and id = v_id;
       end if;
     end if;
   else
@@ -737,33 +736,33 @@ begin
     insert into "Account" (
       id, "shopId", code, salutation, "firstName", "middleName", "lastName",
       parent, "groupId", "isCustomer", status, website, memo,
-      "openingBalance", "retainerBalance", "creditBalance",
+      "openingBalance", "retainerAvailable", "creditAvailable",
       "licenseNumber", "gstTinNumber", "cstNumber", "creditDays", "openingDate",
       "stateCode",
-      "entityType", "updatedAt"
+      "updatedAt"
     ) values (
       v_id, p_shop_id, v_code, nullif(btrim(p_salutation),''), v_first, nullif(btrim(p_middle_name),''), v_last,
       nullif(btrim(p_parent),''), v_group_id, v_is_customer, p_status, nullif(btrim(p_website),''), nullif(btrim(p_memo),''),
       v_opening, case when v_is_customer then v_opening else 0 end, case when not v_is_customer then v_opening else 0 end,
       nullif(btrim(p_license_number),''), nullif(btrim(p_gst_tin),''), nullif(btrim(p_cst),''), v_credit_days, v_open_date,
       nullif(btrim(p_state_code), ''),
-      v_entity_type, now()
+      now()
     );
   end if;
 
   select ad.id into v_address_id from "Address" ad where ad."shopId"=p_shop_id and ad."entityId"=v_id order by ad."sortOrder", ad.id limit 1;
   if v_address_id is null then
     v_address_id := gen_random_uuid()::text;
-    insert into "Address" (id, "shopId", "entityId", "entityType", "entityDomain", address1, city, state, zip, "sortOrder")
-    values (v_address_id, p_shop_id, v_id, v_entity_type, v_domain, nullif(btrim(p_address1),''), nullif(btrim(p_city),''), nullif(btrim(p_state),''), nullif(btrim(p_zip),''), 0);
+    insert into "Address" (id, "shopId", "entityId", "entityType", address1, city, state, zip, "sortOrder", "updatedAt")
+    values (v_address_id, p_shop_id, v_id, v_entity_type, nullif(btrim(p_address1),''), nullif(btrim(p_city),''), nullif(btrim(p_state),''), nullif(btrim(p_zip),''), 0, now());
   else
     update "Address" set address1=nullif(btrim(p_address1),''), city=nullif(btrim(p_city),''), state=nullif(btrim(p_state),''), zip=nullif(btrim(p_zip),'') where id=v_address_id;
   end if;
 
   select cc.id into v_comm_id from "ContactCommunication" cc where cc."shopId"=p_shop_id and cc."addressId"=v_address_id order by cc.id limit 1;
   if v_comm_id is null then
-    insert into "ContactCommunication" (id, "shopId", "addressId", phone, mobile, email)
-    values (gen_random_uuid()::text, p_shop_id, v_address_id, nullif(btrim(p_phone),''), nullif(btrim(p_mobile),''), nullif(btrim(p_email),''));
+    insert into "ContactCommunication" (id, "shopId", "addressId", phone, mobile, email, "updatedAt")
+    values (gen_random_uuid()::text, p_shop_id, v_address_id, nullif(btrim(p_phone),''), nullif(btrim(p_mobile),''), nullif(btrim(p_email),''), now());
   else
     update "ContactCommunication" set phone=nullif(btrim(p_phone),''), mobile=nullif(btrim(p_mobile),''), email=nullif(btrim(p_email),'') where id=v_comm_id;
   end if;

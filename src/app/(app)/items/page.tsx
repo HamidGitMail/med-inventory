@@ -187,6 +187,7 @@ export default async function ItemsPage({
  </Link>
  <form action={deleteItem.bind(null, item.id)}>
  <ConfirmSubmit
+ ariaLabel={`Delete ${item.name}`}
  message={`Delete “${item.name}”? This cannot be undone.`}
  className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600"
  >
