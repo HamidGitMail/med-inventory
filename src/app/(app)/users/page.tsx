@@ -4,6 +4,7 @@ import { Pencil, ShieldCheck, UserPlus } from"lucide-react";
 import { Badge } from"@/components/ui/badge";
 import { Button } from"@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
+import { ScrollableTable } from"@/components/ui/scrollable-table";
 import { Flash } from"@/components/ui/flash";
 import { requireAccess } from"@/lib/auth";
 import { ACCESS, MODULE } from"@/lib/modules";
@@ -87,12 +88,14 @@ export default async function UsersPage({
   {error ? <p role="alert" className="rounded-[var(--radius-sm)] border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{decodeURIComponent(error)}</p> : null}
 
   <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
-  <Card className="overflow-hidden" data-guide="users-table">
-  <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck size={16} /> User assignments</CardTitle></CardHeader>
-  <div className="overflow-x-auto">
-  <table className="w-full text-sm">
-  <thead><tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]"><th className="px-5 py-3 font-semibold">User</th><th className="px-3 py-3 font-semibold">Shop / role</th><th className="px-3 py-3 font-semibold">Status</th><th className="px-3 py-3 font-semibold">Created</th>{session.isSuperAdmin ? <th className="px-3 py-3 font-semibold">Actions</th> : null}</tr></thead>
-  <tbody className="divide-y divide-[var(--border)]">
+  <ScrollableTable
+  total={rows.length}
+  empty={<p className="px-5 py-6 text-center text-sm text-[var(--text-muted)]">No users yet.</p>}
+  header={<CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck size={16} /> User assignments</CardTitle></CardHeader>}
+  className="overflow-hidden"
+  data-guide="users-table"
+  head={<tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]"><th className="px-5 py-3 font-semibold">User</th><th className="px-3 py-3 font-semibold">Shop / role</th><th className="px-3 py-3 font-semibold">Status</th><th className="px-3 py-3 font-semibold">Created</th>{session.isSuperAdmin ? <th className="px-3 py-3 font-semibold">Actions</th> : null}</tr>}
+  >
   {rows.map((user) => (
   <tr key={user.id}>
   <td className="px-5 py-3">
@@ -125,11 +128,7 @@ export default async function UsersPage({
   ) : null}
   </tr>
   ))}
-  {rows.length === 0 ? <tr><td colSpan={session.isSuperAdmin ? 5 : 4} className="px-5 py-6 text-center text-sm text-[var(--text-muted)]">No users yet.</td></tr> : null}
-  </tbody>
-  </table>
-  </div>
-  </Card>
+  </ScrollableTable>
 
   <Card className="h-fit" data-guide="users-form">
   <CardHeader>

@@ -6,25 +6,7 @@ import { Card, CardBody } from "./card";
 
 const DEFAULT_PAGE_SIZE = 15;
 
-export function ScrollableTable({
-  head,
-  children,
-  total,
-  empty,
-  pageSize = DEFAULT_PAGE_SIZE,
-  className,
-  tableClassName = "w-full text-sm",
-  "data-guide": dataGuide,
-}: {
-  head: React.ReactNode;
-  children: React.ReactNode;
-  total: number;
-  empty?: React.ReactNode;
-  pageSize?: number;
-  className?: string;
-  tableClassName?: string;
-  "data-guide"?: string;
-}) {
+function useInfiniteScroll(total: number, pageSize: number) {
   const [visible, setVisible] = useState(pageSize);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
@@ -45,9 +27,36 @@ export function ScrollableTable({
 
   useEffect(() => { setVisible(pageSize); }, [total, pageSize]);
 
+  return { visible, sentinelRef };
+}
+
+export function ScrollableTable({
+  header,
+  head,
+  children,
+  total,
+  empty,
+  pageSize = DEFAULT_PAGE_SIZE,
+  className,
+  tableClassName = "w-full text-sm",
+  "data-guide": dataGuide,
+}: {
+  header?: React.ReactNode;
+  head: React.ReactNode;
+  children: React.ReactNode;
+  total: number;
+  empty?: React.ReactNode;
+  pageSize?: number;
+  className?: string;
+  tableClassName?: string;
+  "data-guide"?: string;
+}) {
+  const { visible, sentinelRef } = useInfiniteScroll(total, pageSize);
+
   if (total === 0) {
     return (
       <Card className={className} data-guide={dataGuide}>
+        {header}
         <CardBody>{empty ?? <p className="py-8 text-center text-sm text-[var(--text-muted)]">No records.</p>}</CardBody>
       </Card>
     );
@@ -58,6 +67,7 @@ export function ScrollableTable({
 
   return (
     <Card className={className} data-guide={dataGuide}>
+      {header}
       <div className="max-h-[calc(100vh-220px)] overflow-y-auto overflow-x-auto">
         <table className={tableClassName}>
           <thead className="sticky top-0 z-10">
@@ -74,5 +84,37 @@ export function ScrollableTable({
         )}
       </div>
     </Card>
+  );
+}
+
+export function InfiniteScrollArea({
+  children,
+  total,
+  empty,
+  pageSize = DEFAULT_PAGE_SIZE,
+  className,
+}: {
+  children: React.ReactNode;
+  total: number;
+  empty?: React.ReactNode;
+  pageSize?: number;
+  className?: string;
+}) {
+  const { visible, sentinelRef } = useInfiniteScroll(total, pageSize);
+
+  if (total === 0 && empty) return <>{empty}</>;
+
+  const all = Children.toArray(children);
+  const visibleItems = all.slice(0, visible);
+
+  return (
+    <div className={className} style={{ maxHeight: "calc(100vh - 220px)", overflowY: "auto" }}>
+      {visibleItems}
+      {visible < total && (
+        <div ref={sentinelRef} className="py-4 text-center text-xs text-[var(--text-muted)]">
+          Loading more…
+        </div>
+      )}
+    </div>
   );
 }

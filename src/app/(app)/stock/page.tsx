@@ -63,9 +63,9 @@ export default async function StockPage({
  {movements.length === 0 ? (
  <CardBody><p className="text-sm text-[var(--text-muted)]">No purchases or sales for this item yet.</p></CardBody>
  ) : (
- <div className="overflow-x-auto">
+ <div className="max-h-[calc(100vh-320px)] overflow-y-auto overflow-x-auto">
  <table className="w-full text-sm">
- <thead>
+ <thead className="sticky top-0 z-10">
  <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
  <th className="px-5 py-3 font-semibold">Date</th>
  <th className="px-3 py-3 font-semibold">Movement</th>
@@ -140,7 +140,7 @@ export default async function StockPage({
  {returnable.length > 0 ? (
  <Card className="overflow-hidden" data-guide="stock-returnable">
  <CardHeader><CardTitle>Near-expiry returnable</CardTitle><p className="mt-0.5 text-xs text-[var(--text-muted)]">Items expiring within 180 days with a known last distributor</p></CardHeader>
- <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]"><th className="px-5 py-3 font-semibold">Item</th><th className="px-3 py-3 font-semibold">Batch</th><th className="px-3 py-3 text-right font-semibold">Qty</th><th className="px-3 py-3 text-right font-semibold">Value</th><th className="px-3 py-3 font-semibold">Expiry</th><th className="px-3 py-3 font-semibold">Days left</th><th className="px-5 py-3 font-semibold">Distributor</th></tr></thead>
+ <div className="max-h-[calc(100vh-320px)] overflow-y-auto overflow-x-auto"><table className="w-full text-sm"><thead className="sticky top-0 z-10"><tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]"><th className="px-5 py-3 font-semibold">Item</th><th className="px-3 py-3 font-semibold">Batch</th><th className="px-3 py-3 text-right font-semibold">Qty</th><th className="px-3 py-3 text-right font-semibold">Value</th><th className="px-3 py-3 font-semibold">Expiry</th><th className="px-3 py-3 font-semibold">Days left</th><th className="px-5 py-3 font-semibold">Distributor</th></tr></thead>
  <tbody className="divide-y divide-[var(--border)]">{returnable.map((row, i) => (
  <tr key={`${row.item_id}-${row.batch}-${i}`}>
  <td className="px-5 py-3 font-medium text-[var(--text)]">{row.item_name}</td>

@@ -208,9 +208,9 @@ export default async function ItemsPage({
  {defaultsForItem.length === 0 ? (
  <p className="text-sm text-[var(--text-muted)]">No defaults yet. Add one below.</p>
  ) : (
- <div className="overflow-x-auto">
+ <div className="max-h-[calc(100vh-320px)] overflow-y-auto overflow-x-auto">
  <table className="w-full text-xs">
- <thead>
+ <thead className="sticky top-0 z-10">
  <tr className="border-b border-[var(--border)] text-left uppercase tracking-wider text-[var(--text-muted)]">
  <th className="py-2 pr-3 font-semibold">Batch</th>
  <th className="py-2 pr-3 text-right font-semibold">Rate</th>

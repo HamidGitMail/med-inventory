@@ -92,7 +92,7 @@ export default async function SearchPage({
  <span className="text-xs font-medium text-[var(--text-muted)]">{items.length}</span>
  </CardHeader>
  <CardBody className="p-0">
- <ul className="divide-y divide-[var(--border)]">
+ <ul className="max-h-[calc(100vh-320px)] overflow-y-auto divide-y divide-[var(--border)]">
  {items.map((row) => (
  <li key={`${kind}-${row.id}`}>
  <Link

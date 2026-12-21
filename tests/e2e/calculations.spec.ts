@@ -1,4 +1,4 @@
-﻿import { test, expect } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import { login, gridRows } from "./helpers";
 
 test.describe("calculations and data scenarios", () => {

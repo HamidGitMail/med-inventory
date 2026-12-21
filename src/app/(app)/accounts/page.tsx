@@ -441,9 +441,9 @@ export default async function AccountsPage({
  {statementRows.length === 0 ? (
  <p className="text-sm text-[var(--text-muted)]">No documents or payments for this account yet.</p>
  ) : (
- <div className="overflow-x-auto">
+ <div className="max-h-[calc(100vh-320px)] overflow-y-auto overflow-x-auto">
  <table className="w-full text-sm">
- <thead>
+ <thead className="sticky top-0 z-10">
  <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
  <th className="py-2 pr-3 font-semibold">Date</th>
  <th className="py-2 pr-3 font-semibold">Entry</th>

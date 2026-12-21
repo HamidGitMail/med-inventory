@@ -4,6 +4,7 @@ import { Pencil, Plus, Trash2 } from"lucide-react";
 import { Badge, domainTone } from"@/components/ui/badge";
 import { buttonClasses } from"@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
+import { InfiniteScrollArea } from"@/components/ui/scrollable-table";
 import { ConfirmSubmit } from"@/components/ui/confirm-submit";
 import { Flash } from"@/components/ui/flash";
 import { SplitWorkspace } from"@/components/ui/split-workspace";
@@ -69,7 +70,7 @@ export default async function GroupsPage({
  </div>
  </CardBody>
  ) : (
- <div className="divide-y divide-[var(--border)]">
+ <InfiniteScrollArea total={groups.length} className="divide-y divide-[var(--border)]">
  {groups.map((group) => {
  const memberCount =
  group.domain ==="ITEM"
@@ -120,7 +121,7 @@ export default async function GroupsPage({
  </div>
  );
  })}
- </div>
+ </InfiniteScrollArea>
  )}
  </Card>
 

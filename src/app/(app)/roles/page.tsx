@@ -4,6 +4,7 @@ import { Trash2, Plus } from"lucide-react";
 import { Badge } from"@/components/ui/badge";
 import { buttonClasses } from"@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
+import { InfiniteScrollArea } from"@/components/ui/scrollable-table";
 import { ConfirmSubmit } from"@/components/ui/confirm-submit";
 import { Flash } from"@/components/ui/flash";
 import { AccessGridForm } from "./access-grid-form";
@@ -69,7 +70,7 @@ className={buttonClasses(shop.id === shopId ? "primary" : "outline", "px-3 py-2 
  <div className="space-y-4">
  <Card data-guide="roles-list">
  <CardHeader><CardTitle>{shopName} roles</CardTitle></CardHeader>
- <div className="divide-y divide-[var(--border)]">
+ <InfiniteScrollArea total={roles.length} className="divide-y divide-[var(--border)]">
  {roles.map((role) => (
  <div key={role.id} className="flex items-center justify-between px-5 py-3">
  <a href={`/roles?shopId=${shopId}&id=${role.id}`} className="min-w-0 flex-1 hover:underline">
@@ -86,7 +87,7 @@ className={buttonClasses(shop.id === shopId ? "primary" : "outline", "px-3 py-2 
  </div>
  ))}
  {roles.length === 0 ? <p className="px-5 py-4 text-sm text-[var(--text-muted)]">No roles yet.</p> : null}
- </div>
+ </InfiniteScrollArea>
  </Card>
 
  <Card>

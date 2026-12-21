@@ -60,9 +60,9 @@ export function AuditPanel({ rows }: { rows: AuditRow[] }) {
  <p className="py-6 text-center text-sm text-[var(--text-muted)]">No changes recorded yet.</p>
  </CardBody>
  ) : (
- <div className="overflow-x-auto">
+ <div className="max-h-[calc(100vh-280px)] overflow-y-auto overflow-x-auto">
  <table className="w-full text-sm">
- <thead>
+ <thead className="sticky top-0 z-10">
  <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
  <th className="px-5 py-3 font-semibold">When</th>
  <th className="px-3 py-3 font-semibold">User</th>

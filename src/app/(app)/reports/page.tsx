@@ -108,10 +108,10 @@ const qty = (value: unknown) => Number(value ?? 0);
 
 function ReportTable({ head, children }: { head: string[]; children: React.ReactNode }) {
  return (
- <div className="overflow-x-auto">
+ <div className="max-h-[calc(100vh-320px)] overflow-y-auto overflow-x-auto">
  <table className="w-full text-sm">
- <thead>
- <tr className="border-b border-[var(--border)] text-left text-[11px] uppercase tracking-[0.08em] text-[var(--text-muted)]">
+ <thead className="sticky top-0 z-10">
+ <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-[11px] uppercase tracking-[0.08em] text-[var(--text-muted)]">
  {head.map((label, index) => (
  <th key={label} className={index === 0 ?"px-4 py-2 font-semibold" : index === head.length - 1 || index > 0 ?"px-4 py-2 text-right font-semibold" :"px-4 py-2 font-semibold"}>
  {label}

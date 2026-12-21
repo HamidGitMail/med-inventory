@@ -4,6 +4,7 @@ import { Trash2, UserPlus } from"lucide-react";
 import { Badge } from"@/components/ui/badge";
 import { Button } from"@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
+import { ScrollableTable } from"@/components/ui/scrollable-table";
 import { AddUserForm, ChangeIdForm, ShopProfileForm } from "./settings-forms";
 import { GlobalSettingsForm } from "./global-settings-form";
 import { ConfirmSubmit } from"@/components/ui/confirm-submit";
@@ -136,12 +137,12 @@ export default async function SettingsPage({
  <AboutPanel roleName={session.isSuperAdmin ? "Super Admin" : (roles.find((r) => r.id === session.roleId)?.name ?? "—")} />
  ) : (
  <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
- <Card className="overflow-hidden">
- <CardHeader><CardTitle>Users</CardTitle></CardHeader>
- <div className="overflow-x-auto">
- <table className="w-full text-sm">
- <thead><tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]"><th className="px-5 py-3 font-semibold">User</th><th className="px-3 py-3 font-semibold">Role</th><th className="px-3 py-3 font-semibold">Status</th><th className="px-5 py-3 text-right font-semibold">Action</th></tr></thead>
- <tbody className="divide-y divide-[var(--border)]">
+ <ScrollableTable
+ total={users.length}
+ header={<CardHeader><CardTitle>Users</CardTitle></CardHeader>}
+ className="overflow-hidden"
+ head={<tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]"><th className="px-5 py-3 font-semibold">User</th><th className="px-3 py-3 font-semibold">Role</th><th className="px-3 py-3 font-semibold">Status</th><th className="px-5 py-3 text-right font-semibold">Action</th></tr>}
+ >
  {users.map((user) => (
  <tr key={user.id}>
  <td className="px-5 py-3"><p className="font-medium text-[var(--text)]">{user.display_name || user.login_name}</p><p className="text-xs text-[var(--text-muted)]">{user.login_name}</p></td>
@@ -154,10 +155,7 @@ export default async function SettingsPage({
  <td className="px-5 py-3"><div className="flex justify-end"><form action={deleteUser.bind(null, user.id)}><ConfirmSubmit message="Delete this user?" className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></ConfirmSubmit></form></div></td>
  </tr>
  ))}
- </tbody>
- </table>
- </div>
- </Card>
+ </ScrollableTable>
 
  <Card className="h-fit">
  <CardHeader><CardTitle className="flex items-center gap-2"><UserPlus size={16} /> Add user</CardTitle></CardHeader>
