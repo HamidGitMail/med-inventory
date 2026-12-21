@@ -89,7 +89,8 @@ export function SplitWorkspace({
  data-panel="form"
  className={cn(
  mode ==="list" &&"hidden",
- mode ==="form" &&"mx-auto w-[98%]"
+ mode ==="form" &&"mx-auto w-[98%]",
+ mode ==="split" &&"self-start sticky top-20 max-h-[calc(100vh-120px)] overflow-y-auto"
  )}
  >
  {form}

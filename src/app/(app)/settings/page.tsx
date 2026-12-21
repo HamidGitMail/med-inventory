@@ -157,7 +157,7 @@ export default async function SettingsPage({
  ))}
  </ScrollableTable>
 
- <Card className="h-fit">
+ <Card className="h-fit self-start sticky top-20 max-h-[calc(100vh-120px)] overflow-y-auto">
  <CardHeader><CardTitle className="flex items-center gap-2"><UserPlus size={16} /> Add user</CardTitle></CardHeader>
  <CardBody>
  <AddUserForm roles={roles.map(r=>({id:r.id,name:r.name}))} />

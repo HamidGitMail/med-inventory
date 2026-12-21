@@ -67,7 +67,7 @@ className={buttonClasses(shop.id === shopId ? "primary" : "outline", "px-3 py-2 
 
 <div className="grid gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
  {/* Role list + add form */}
- <div className="space-y-4">
+ <div className="space-y-4 self-start sticky top-20 max-h-[calc(100vh-120px)] overflow-y-auto">
  <Card data-guide="roles-list">
  <CardHeader><CardTitle>{shopName} roles</CardTitle></CardHeader>
  <InfiniteScrollArea total={roles.length} className="divide-y divide-[var(--border)]">

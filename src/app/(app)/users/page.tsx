@@ -130,7 +130,7 @@ export default async function UsersPage({
   ))}
   </ScrollableTable>
 
-  <Card className="h-fit" data-guide="users-form">
+  <Card className="h-fit self-start sticky top-20 max-h-[calc(100vh-120px)] overflow-y-auto" data-guide="users-form">
   <CardHeader>
   <CardTitle className="flex items-center gap-2">
   {editing ? <Pencil size={16} /> : <UserPlus size={16} />}

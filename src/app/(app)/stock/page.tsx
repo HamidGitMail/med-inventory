@@ -23,31 +23,48 @@ function daysUntil(value: Date | null) {
 export default async function StockPage({
  searchParams,
 }: {
- searchParams: Promise<{ q?: string; flash?: string; history?: string }>;
+ searchParams: Promise<{ tab?: string; q?: string; flash?: string; history?: string }>;
 }) {
  const session = await requireSession();
- const { q ="", flash, history } = await searchParams;
+ const { tab, q ="", flash, history } = await searchParams;
+ const activeTab = tab === "returnable" ? "returnable" : tab === "reconciliations" ? "reconciliations" : "stock";
+
  const [stock, reconciliations, items, movements, returnable] = await Promise.all([
- listStock(session.shopId, q),
- listReconciliations(session.shopId, q),
- listItems(session.shopId,""),
- history ? getItemHistory(session.shopId, history) : Promise.resolve([]),
- nearExpiryReturnable(session.shopId, 180),
+ activeTab === "stock" ? listStock(session.shopId, q) : Promise.resolve([]),
+ activeTab === "stock" || activeTab === "reconciliations" ? listReconciliations(session.shopId, q) : Promise.resolve([]),
+ activeTab === "stock" ? listItems(session.shopId,"") : Promise.resolve([]),
+ activeTab === "stock" && history ? getItemHistory(session.shopId, history) : Promise.resolve([]),
+ activeTab === "returnable" ? nearExpiryReturnable(session.shopId, 180) : Promise.resolve([]),
  ]);
 
+ const tabs = [
+ { key: "stock", label: "Stock" },
+ { key: "returnable", label: "Near-expiry returnable" },
+ { key: "reconciliations", label: "Reconciliation history" },
+ ] as const;
+
  return (
- <div className=" space-y-6">
+ <div className="">
+ <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
  <div>
  <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">Stock</h1>
  <p className="mt-1 text-sm text-[var(--text-muted)]">On-hand stock from received bills, plus manual reconciliations.</p>
  </div>
+ <div className="flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5" data-guide="stock-tabs">
+ {tabs.map((t) => (
+ <Link key={t.key} href={`/stock?tab=${t.key}`} className={activeTab === t.key ?"rounded-md bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] shadow-card" :"rounded-md px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)]"}>{t.label}</Link>
+ ))}
+ </div>
+ </div>
  <Flash message={flash} />
 
+ {activeTab === "stock" ? (
  <SplitWorkspace
  gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]"
  toolbar={
  <form method="get" className="relative w-full sm:w-56" data-guide="stock-search">
  <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+ <input type="hidden" name="tab" value="stock" />
  <Input name="q" defaultValue={q} placeholder="Item or batch..." className="pl-9" />
  </form>
  }
@@ -127,21 +144,29 @@ export default async function StockPage({
  );
  })}
  </ScrollableTable>
+ </div>
 
- <Card className="overflow-hidden">
- <CardHeader><CardTitle>Recent reconciliations</CardTitle></CardHeader>
- <CardBody className="p-0">
- {reconciliations.length === 0 ? <p className="px-5 py-8 text-sm text-[var(--text-muted)]">No reconciliations yet.</p> : (
- <ul className="divide-y divide-[var(--border)]">{reconciliations.map((r) => (<li key={r.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm"><div><p className="font-medium text-[var(--text)]">{r.item_name ??"Item"} {r.batch ? <span className="text-[var(--text-muted)]">· {r.batch}</span> : null}</p><p className="text-xs text-[var(--text-muted)]">{formatDate(r.created_at)}</p></div><Badge tone={r.is_up ?"emerald" :"slate"}>{r.is_up ?"+" :"-"}{Number(r.qty)}</Badge></li>))}</ul>
- )}
- </CardBody>
- </Card>
-
- {returnable.length > 0 ? (
- <Card className="overflow-hidden" data-guide="stock-returnable">
- <CardHeader><CardTitle>Near-expiry returnable</CardTitle><p className="mt-0.5 text-xs text-[var(--text-muted)]">Items expiring within 180 days with a known last distributor</p></CardHeader>
- <div className="max-h-[calc(100vh-320px)] overflow-y-auto overflow-x-auto"><table className="w-full text-sm"><thead className="sticky top-0 z-10"><tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]"><th className="px-5 py-3 font-semibold">Item</th><th className="px-3 py-3 font-semibold">Batch</th><th className="px-3 py-3 text-right font-semibold">Qty</th><th className="px-3 py-3 text-right font-semibold">Value</th><th className="px-3 py-3 font-semibold">Expiry</th><th className="px-3 py-3 font-semibold">Days left</th><th className="px-5 py-3 font-semibold">Distributor</th></tr></thead>
- <tbody className="divide-y divide-[var(--border)]">{returnable.map((row, i) => (
+ <Card className="h-fit" data-guide="stock-reconcile-form"><CardHeader><CardTitle>Reconcile stock</CardTitle></CardHeader><CardBody><ReconcileForm items={items.map((i) => ({ id: i.id, name: i.name, pack: i.pack }))} /></CardBody></Card>
+ </SplitWorkspace>
+ ) : activeTab === "returnable" ? (
+ <ScrollableTable
+ total={returnable.length}
+ empty={<div className="rounded-[var(--radius-sm)] border border-dashed border-[var(--border)] px-6 py-12 text-center"><Package className="mx-auto mb-3 text-[var(--text-muted)]" size={28} /><p className="text-sm font-medium text-[var(--text)]">No near-expiry returnable items.</p><p className="mt-1 text-sm text-[var(--text-muted)]">Items expiring within 180 days with a known distributor will appear here.</p></div>}
+ className="overflow-hidden"
+ data-guide="stock-returnable"
+ head={
+ <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
+ <th className="px-5 py-3 font-semibold">Item</th>
+ <th className="px-3 py-3 font-semibold">Batch</th>
+ <th className="px-3 py-3 text-right font-semibold">Qty</th>
+ <th className="px-3 py-3 text-right font-semibold">Value</th>
+ <th className="px-3 py-3 font-semibold">Expiry</th>
+ <th className="px-3 py-3 font-semibold">Days left</th>
+ <th className="px-5 py-3 font-semibold">Distributor</th>
+ </tr>
+ }
+ >
+ {returnable.map((row, i) => (
  <tr key={`${row.item_id}-${row.batch}-${i}`}>
  <td className="px-5 py-3 font-medium text-[var(--text)]">{row.item_name}</td>
  <td className="px-3 py-3 text-[var(--text)]">{row.batch ?? "—"}</td>
@@ -151,13 +176,40 @@ export default async function StockPage({
  <td className={`px-3 py-3 ${Number(row.days_left) <= 30 ? "font-medium text-rose-600" : Number(row.days_left) <= 90 ? "font-medium text-amber-600" : "text-[var(--text)]"}`}>{row.days_left}</td>
  <td className="px-5 py-3 text-[var(--text)]">{row.last_distributor_name ?? "—"}</td>
  </tr>
- ))}</tbody></table></div>
- </Card>
- ) : null}
+ ))}
+ </ScrollableTable>
+ ) : (
+ <div className="space-y-4">
+ <form method="get" className="relative w-full sm:w-56" data-guide="stock-search">
+ <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+ <input type="hidden" name="tab" value="reconciliations" />
+ <Input name="q" defaultValue={q} placeholder="Search…" className="pl-9" />
+ </form>
+ <ScrollableTable
+ total={reconciliations.length}
+ empty={<div className="rounded-[var(--radius-sm)] border border-dashed border-[var(--border)] px-6 py-12 text-center"><Package className="mx-auto mb-3 text-[var(--text-muted)]" size={28} /><p className="text-sm font-medium text-[var(--text)]">No reconciliations yet.</p><p className="mt-1 text-sm text-[var(--text-muted)]">Reconcile stock from the Stock tab to see history here.</p></div>}
+ className="overflow-hidden"
+ data-guide="stock-reconciliations"
+ head={
+ <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
+ <th className="px-5 py-3 font-semibold">Date</th>
+ <th className="px-3 py-3 font-semibold">Item</th>
+ <th className="px-3 py-3 font-semibold">Batch</th>
+ <th className="px-5 py-3 text-right font-semibold">Adjustment</th>
+ </tr>
+ }
+ >
+ {reconciliations.map((r) => (
+ <tr key={r.id}>
+ <td className="whitespace-nowrap px-5 py-3 text-[var(--text)]">{formatDate(r.created_at)}</td>
+ <td className="px-3 py-3 font-medium text-[var(--text)]">{r.item_name ?? "Item"}</td>
+ <td className="px-3 py-3 text-[var(--text)]">{r.batch ?? "—"}</td>
+ <td className="px-5 py-3 text-right"><Badge tone={r.is_up ?"emerald" :"slate"}>{r.is_up ?"+" :"-"}{Number(r.qty)}</Badge></td>
+ </tr>
+ ))}
+ </ScrollableTable>
  </div>
-
- <Card className="h-fit" data-guide="stock-reconcile-form"><CardHeader><CardTitle>Reconcile stock</CardTitle></CardHeader><CardBody><ReconcileForm items={items.map((i) => ({ id: i.id, name: i.name, pack: i.pack }))} /></CardBody></Card>
- </SplitWorkspace>
+ )}
  </div>
  );
 }

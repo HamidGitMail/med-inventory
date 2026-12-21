@@ -91,7 +91,7 @@ export default async function AdminPage({
           </ScrollableTable>
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-6 self-start sticky top-20 max-h-[calc(100vh-120px)] overflow-y-auto">
           {editing ? (
             <Card className="h-fit">
               <CardHeader>
