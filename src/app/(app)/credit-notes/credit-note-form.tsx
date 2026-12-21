@@ -9,6 +9,7 @@ import * as yup from "yup";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
+import { useLabels } from"@/components/labels-context";
 import { formatMoney } from "@/lib/utils";
 import { saveCustomerCreditNoteAction, type FormState } from "./actions";
 
@@ -41,6 +42,7 @@ const schema = yup.object({
 type Values = yup.InferType<typeof schema>;
 
 export function CustomerCreditNoteForm({ note, lines, accounts, items, restrictions, history, nextNumber }: { note: NoteDefaults; lines: LineDraft[]; accounts: { id: string; name: string; code: string }[]; items: { name: string; pack: string | null }[]; restrictions: Record<string, string[]>; history: Record<string, string[]>; nextNumber: number }) {
+  const labels = useLabels();
   const [state, formAction] = useActionState<FormState, FormData>(saveCustomerCreditNoteAction, { status: "idle" });
   const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines : [{ ...empty }]);
   const [quick, setQuick] = useState(Boolean(note?.quick));
@@ -90,7 +92,7 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
 
   const lineIssues = rows.map((r) => {
     const issues: string[] = [];
-    if (!r.itemName.trim()) issues.push("Item is required.");
+    if (!r.itemName.trim()) issues.push(`${labels.ITEM} is required.`);
     if (num(r.qty) <= 0) issues.push("Qty must be greater than 0.");
     if (num(r.rate || r.mrp) < 0) issues.push("Rate cannot be negative.");
     return issues;
@@ -147,7 +149,7 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
             <thead>
               <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
                 <th className="px-2 py-2 font-semibold">#</th>
-                <th className="px-2 py-2 font-semibold min-w-[180px]">Item *</th>
+                <th className="px-2 py-2 font-semibold min-w-[180px]">{labels.ITEM} *</th>
                 <th className="px-2 py-2 font-semibold text-right w-[120px]">Qty *</th>
                 <th className="px-2 py-2 font-semibold text-right w-[140px]">Rate / MRP</th>
                 <th className="px-2 py-2 font-semibold text-right w-[120px]">Disc%</th>
@@ -165,7 +167,7 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
                     <tr className={issues.length > 0 ? "bg-rose-50/50" : ""}>
                       <td className="px-2 py-1.5 text-center text-[var(--text-muted)] font-medium">{index + 1}</td>
                       <td className="px-1 py-1">
-                        <Input list="cn-item-options" value={row.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder="Item name" className="h-8 px-2 text-xs" />
+                        <Input list="cn-item-options" value={row.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder={labels.ITEM} className="h-8 px-2 text-xs" />
                       </td>
                       <td className="px-1 py-1">
                         <Input type="number" min="0" step="0.001" value={row.qty} onChange={(e) => updateRow(index, { qty: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} className="h-8 w-full px-2 text-xs text-right" />

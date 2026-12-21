@@ -9,6 +9,7 @@ import * as yup from "yup";
 import { Button, buttonClasses } from"@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
 import { AppForm, bind, defaultFormData, fieldError, useServerForm } from "@/components/ui/app-form";
+import { useLabels } from"@/components/labels-context";
 import { formatMoney } from"@/lib/utils";
 
 import { lookupItemDefaults } from"../items/actions";
@@ -166,6 +167,7 @@ export function InvoiceForm({
 }) {
  const [state, formAction] = useActionState<FormState, FormData>(saveInvoice, { status: "idle" });
  const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines : [{ ...emptyLine }]);
+ const labels = useLabels();
  const [linesTouched, setLinesTouched] = useState(false);
  const [submitAttempted, setSubmitAttempted] = useState(false);
 
@@ -349,7 +351,7 @@ export function InvoiceForm({
 
  const lineIssues = rows.map((line) => {
    const issues: string[] = [];
-   if (!line.itemName.trim()) issues.push("Item is required.");
+   if (!line.itemName.trim()) issues.push(`${labels.ITEM} is required.`);
    if (num(line.qty) <= 0) issues.push("Qty must be greater than 0.");
    if (line.pack && !PACK_RE.test(line.pack.trim())) issues.push("Pack must be like 10*10 (numbers and * only).");
    if (num(line.rate) < 0) issues.push("Rate cannot be negative.");
@@ -432,7 +434,7 @@ export function InvoiceForm({
  {isManual ? (
  <div className="grid gap-4 sm:grid-cols-3">
  <Field label="Amount" htmlFor="amount" error={fieldError(form, "amount")} required hint="Must be greater than 0"><Input {...bind(form, "amount")} type="number" step="0.01" min="0" placeholder="0.00" /></Field>
- <Field label="Markup %" htmlFor="markup" error={fieldError(form, "markup")}><Input {...bind(form, "markup")} type="number" step="0.01" min="0" /></Field>
+ <Field label={`${labels.MARKUP} %`} htmlFor="markup" error={fieldError(form, "markup")}><Input {...bind(form, "markup")} type="number" step="0.01" min="0" /></Field>
  <Field label="Discount %" htmlFor="discountPct" error={fieldError(form, "discountPct")}><Input {...bind(form, "discountPct")} type="number" step="0.01" min="0" max="100" /></Field>
  <p className="text-xs text-[var(--text-muted)] sm:col-span-3">
  Manual invoices carry an amount, a markup percentage and a discount percentage
@@ -460,8 +462,8 @@ export function InvoiceForm({
  <thead>
  <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
  <th className="px-2 py-2 font-semibold">#</th>
- <th className="px-2 py-2 font-semibold min-w-[160px]">Item *</th>
- <th className="px-2 py-2 font-semibold w-[100px]">Batch</th>
+ <th className="px-2 py-2 font-semibold min-w-[160px]">{labels.ITEM} *</th>
+ <th className="px-2 py-2 font-semibold w-[100px]">{labels.CODE}</th>
  <th className="px-2 py-2 font-semibold text-right w-[150px]">Qty *</th>
  <th className="px-2 py-2 font-semibold text-right w-[65px]">Pack</th>
  <th className="px-2 py-2 font-semibold text-right w-[65px]">Units</th>
@@ -484,7 +486,7 @@ export function InvoiceForm({
  <tr className={issues.length > 0 ? "bg-rose-50/50" : ""}>
  <td className="px-2 py-1.5 text-center text-[var(--text-muted)] font-medium">{index + 1}</td>
  <td className="px-1 py-1">
- <Input list="invoice-items" value={line.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder="Item" className="h-8 px-2 text-xs" />
+ <Input list="invoice-items" value={line.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder={labels.ITEM} className="h-8 px-2 text-xs" />
  </td>
  <td className="px-1 py-1">
  <Select value={line.batch} onChange={(e) => pickBatch(index, line.itemName, e.currentTarget.value)} disabled={!line.itemName} className="h-8 w-[100px] pl-2 pr-6 text-xs">

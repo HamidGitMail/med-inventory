@@ -1393,6 +1393,12 @@ export async function listCustomLabels(shopId: string) {
 export async function saveCustomLabel(input: { shopId: string; id?: string | null; key: string; value: string }) {
  return write(Prisma.sql`select hb_custom_label_save(${input.shopId}::text, ${text(input.id)}::text, ${input.key}::text, ${text(input.value)}::text) as result`);
 }
+export async function getLabelMap(shopId: string): Promise<Record<string, string>> {
+ const rows = await listCustomLabels(shopId);
+ const map: Record<string, string> = {};
+ for (const r of rows) if (r.label_value) map[r.label_key] = r.label_value;
+ return map;
+}
 // ---------------------------------------------------------------------------
 // Users, sessions and login throttling
 // ---------------------------------------------------------------------------
