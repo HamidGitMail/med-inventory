@@ -150,6 +150,7 @@ export default async function PaymentsPage({
  <td className="px-5 py-3 text-right">
  <div className="inline-flex items-center gap-1">
  <Link href={`/payments?kind=${activeKind}&view=${row.id}${from ? `&from=${from}` :""}${to ? `&to=${to}` :""}`} className="rounded-md px-2 py-1.5 text-xs font-medium text-[var(--text)] hover:bg-[var(--surface-alt)]">View</Link>
+ <a href={`/api/print/receipt?id=${row.id}&kind=${activeKind}`} target="_blank" className="rounded-md px-2 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--row-hover)] hover:text-[var(--text)]" title="Print">Print</a>
  <form action={deletePayment.bind(null, activeKind, row.id)}>
  <ConfirmSubmit message="Delete this payment? Its allocations will be reversed and the affected documents reopened." className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600">
  <Trash2 size={15} />
