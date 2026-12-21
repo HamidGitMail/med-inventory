@@ -7,6 +7,7 @@ import { ConfirmSubmit } from"@/components/ui/confirm-submit";
 import { DateRangeFilter, validDateParam } from"@/components/ui/date-range";
 import { Flash } from"@/components/ui/flash";
 import { Input } from"@/components/ui/form-controls";
+import { ScrollableTable } from"@/components/ui/scrollable-table";
 import { SplitWorkspace } from"@/components/ui/split-workspace";
 import { requireSession } from"@/lib/auth";
 import {
@@ -120,13 +121,12 @@ export default async function PaymentsPage({
  </>
  }
  >
- <Card className="overflow-hidden" data-guide="payments-list">
- {paymentRows.length === 0 ? (
- <CardBody><p className="py-8 text-center text-sm text-[var(--text-muted)]">No payments yet.</p></CardBody>
- ) : (
- <div className="overflow-x-auto">
- <table className="w-full text-sm">
- <thead>
+ <ScrollableTable
+ total={paymentRows.length}
+ empty={<p className="py-8 text-center text-sm text-[var(--text-muted)]">No payments yet.</p>}
+ className="overflow-hidden"
+ data-guide="payments-list"
+ head={
  <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
  <th className="px-5 py-3 font-semibold">Date</th>
  <th className="px-3 py-3 font-semibold">Account</th>
@@ -135,8 +135,8 @@ export default async function PaymentsPage({
  <th className="px-3 py-3 text-right font-semibold">Unused</th>
  <th className="px-5 py-3 text-right font-semibold">Actions</th>
  </tr>
- </thead>
- <tbody className="divide-y divide-[var(--border)]">
+ }
+ >
  {paymentRows.map((row) => (
  <tr key={row.id} className="hover:bg-[var(--surface)]">
  <td className="whitespace-nowrap px-5 py-3 text-[var(--text)]">{formatDate(row.payment_date)}</td>
@@ -159,11 +159,7 @@ export default async function PaymentsPage({
  </td>
  </tr>
  ))}
- </tbody>
- </table>
- </div>
- )}
- </Card>
+ </ScrollableTable>
 
  <div className="space-y-6">
  {view ? (
@@ -203,4 +199,3 @@ export default async function PaymentsPage({
  </div>
  );
 }
-

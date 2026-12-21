@@ -8,6 +8,7 @@ import { ConfirmSubmit } from"@/components/ui/confirm-submit";
 import { DateRangeFilter, validDateParam } from"@/components/ui/date-range";
 import { Flash } from"@/components/ui/flash";
 import { Input } from"@/components/ui/form-controls";
+import { ScrollableTable } from"@/components/ui/scrollable-table";
 import { SplitWorkspace } from"@/components/ui/split-workspace";
 import { requireSession } from"@/lib/auth";
 import { accountDisplayName } from"@/lib/accounts";
@@ -94,13 +95,8 @@ export default async function CreditsPage({
  </Link>
  }
  >
- <Card className="overflow-hidden" data-guide="credits-list">
- {rows.length === 0 ? (
- <CardBody><p className="py-8 text-center text-sm text-[var(--text-muted)]">No credit transactions yet. Receive, apply, or refund distributor credit from the editor.</p></CardBody>
- ) : (
- <div className="overflow-x-auto">
- <table className="w-full text-sm">
- <thead>
+ <ScrollableTable
+ head={
  <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
  <th className="px-5 py-3 font-semibold">Date</th>
  <th className="px-3 py-3 font-semibold">Distributor</th>
@@ -111,8 +107,12 @@ export default async function CreditsPage({
  <th className="px-3 py-3 font-semibold">Ref / memo</th>
  <th className="px-5 py-3 text-right font-semibold">Actions</th>
  </tr>
- </thead>
- <tbody className="divide-y divide-[var(--border)]">
+ }
+ total={rows.length}
+ empty={<p className="py-8 text-center text-sm text-[var(--text-muted)]">No credit transactions yet. Receive, apply, or refund distributor credit from the editor.</p>}
+ className="overflow-hidden"
+ data-guide="credits-list"
+ >
  {rows.map((row) => {
  const meta = KIND[row.kind] ?? { label: row.kind, tone:"slate" as const };
  const effect = Number(row.balance_effect);
@@ -150,11 +150,7 @@ export default async function CreditsPage({
  </tr>
  );
  })}
- </tbody>
- </table>
- </div>
- )}
- </Card>
+ </ScrollableTable>
 
  <Card>
  <CardHeader className="flex-row items-center justify-between gap-3">
@@ -175,5 +171,3 @@ export default async function CreditsPage({
  </div>
  );
 }
-
-

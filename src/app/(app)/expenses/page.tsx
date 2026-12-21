@@ -5,6 +5,7 @@ import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
 import { ConfirmSubmit } from"@/components/ui/confirm-submit";
 import { Flash } from"@/components/ui/flash";
 import { Input } from"@/components/ui/form-controls";
+import { ScrollableTable } from"@/components/ui/scrollable-table";
 import { SplitWorkspace } from"@/components/ui/split-workspace";
 import { requireSession } from"@/lib/auth";
 import { getExpenseCode, getExpenseLog, listExpenseCodes, listExpenseLogs } from"@/lib/procedures";
@@ -56,19 +57,28 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
  </form>
  }
  >
- <Card className="overflow-hidden" data-guide="expenses-list">
- <div className="overflow-x-auto">
  {activeTab ==="codes" ? (
- <table className="w-full text-sm"><thead><tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]"><th className="px-5 py-3 font-semibold">Expense</th><th className="px-3 py-3 font-semibold">Rate</th><th className="px-5 py-3 text-right font-semibold">Actions</th></tr></thead><tbody className="divide-y divide-[var(--border)]">{codes.map((code) => (<tr key={code.id}><td className="px-5 py-3"><Link href={`/expenses?tab=codes&edit=${code.id}`} className="font-medium text-[var(--text)] hover:text-[var(--color-teal)]">{code.expense}</Link><p className="text-xs text-[var(--text-muted)]">{code.description ??"—"}</p></td><td className="px-3 py-3 text-[var(--text)]">{formatMoney(code.rate)}</td><td className="px-5 py-3"><div className="flex justify-end gap-1"><Link href={`/expenses?tab=codes&edit=${code.id}`} className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-alt)]"><Pencil size={15} /></Link><form action={deleteExpenseCode.bind(null, code.id)}><ConfirmSubmit message="Delete this expense code?" className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></ConfirmSubmit></form></div></td></tr>))}</tbody></table>
+ <ScrollableTable
+ head={<tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]"><th className="px-5 py-3 font-semibold">Expense</th><th className="px-3 py-3 font-semibold">Rate</th><th className="px-5 py-3 text-right font-semibold">Actions</th></tr>}
+ total={codes.length}
+ className="overflow-hidden"
+ data-guide="expenses-list"
+ >
+ {codes.map((code) => (<tr key={code.id}><td className="px-5 py-3"><Link href={`/expenses?tab=codes&edit=${code.id}`} className="font-medium text-[var(--text)] hover:text-[var(--color-teal)]">{code.expense}</Link><p className="text-xs text-[var(--text-muted)]">{code.description ??"—"}</p></td><td className="px-3 py-3 text-[var(--text)]">{formatMoney(code.rate)}</td><td className="px-5 py-3"><div className="flex justify-end gap-1"><Link href={`/expenses?tab=codes&edit=${code.id}`} className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-alt)]"><Pencil size={15} /></Link><form action={deleteExpenseCode.bind(null, code.id)}><ConfirmSubmit message="Delete this expense code?" className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></ConfirmSubmit></form></div></td></tr>))}
+ </ScrollableTable>
  ) : (
- <table className="w-full text-sm"><thead><tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]"><th className="px-5 py-3 font-semibold">Date</th><th className="px-3 py-3 font-semibold">Expense</th><th className="px-3 py-3 text-right font-semibold">Amount</th><th className="px-5 py-3 text-right font-semibold">Actions</th></tr></thead><tbody className="divide-y divide-[var(--border)]">{logs.map((log) => (<tr key={log.id}><td className="px-5 py-3 text-[var(--text)]">{formatDate(log.entry_date)}</td><td className="px-3 py-3"><Link href={`/expenses?tab=logs&edit=${log.id}`} className="font-medium text-[var(--text)] hover:text-[var(--color-teal)]">{log.expense}</Link><p className="text-xs text-[var(--text-muted)]">{log.description ??"—"}</p></td><td className="px-3 py-3 text-right font-medium text-[var(--text)]">{formatMoney(log.amount)}</td><td className="px-5 py-3"><div className="flex justify-end gap-1"><Link href={`/expenses?tab=logs&edit=${log.id}`} className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-alt)]"><Pencil size={15} /></Link><form action={deleteExpenseLog.bind(null, log.id)}><ConfirmSubmit message="Delete this expense log?" className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></ConfirmSubmit></form></div></td></tr>))}</tbody></table>
+ <ScrollableTable
+ head={<tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]"><th className="px-5 py-3 font-semibold">Date</th><th className="px-3 py-3 font-semibold">Expense</th><th className="px-3 py-3 text-right font-semibold">Amount</th><th className="px-5 py-3 text-right font-semibold">Actions</th></tr>}
+ total={logs.length}
+ className="overflow-hidden"
+ data-guide="expenses-list"
+ >
+ {logs.map((log) => (<tr key={log.id}><td className="px-5 py-3 text-[var(--text)]">{formatDate(log.entry_date)}</td><td className="px-3 py-3"><Link href={`/expenses?tab=logs&edit=${log.id}`} className="font-medium text-[var(--text)] hover:text-[var(--color-teal)]">{log.expense}</Link><p className="text-xs text-[var(--text-muted)]">{log.description ??"—"}</p></td><td className="px-3 py-3 text-right font-medium text-[var(--text)]">{formatMoney(log.amount)}</td><td className="px-5 py-3"><div className="flex justify-end gap-1"><Link href={`/expenses?tab=logs&edit=${log.id}`} className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-alt)]"><Pencil size={15} /></Link><form action={deleteExpenseLog.bind(null, log.id)}><ConfirmSubmit message="Delete this expense log?" className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></ConfirmSubmit></form></div></td></tr>))}
+ </ScrollableTable>
  )}
- </div>
- </Card>
 
  <Card className="h-fit"><CardHeader><CardTitle>{activeTab ==="codes" ? (editingCode ?"Edit expense" :"New expense") : (editingLog ?"Edit log" :"New log")}</CardTitle></CardHeader><CardBody>{activeTab ==="codes" ? <ExpenseCodeForm key={editingCode?.id ??"new-code"} item={editingCode ? { id: editingCode.id, expense: editingCode.expense, description: editingCode.description, rate: String(editingCode.rate) } : null} /> : <ExpenseLogForm key={editingLog?.id ??"new-log"} item={editingLog ? { id: editingLog.id, expense_code: (editingLog as any).expense_code ?? codes.find(c => c.expense === editingLog.expense)?.id ?? "", date: new Date(editingLog.entry_date), method: (editingLog as any).method ?? "CASH", amount: String(editingLog.amount ?? ""), description: editingLog.description } : null} codes={codes.map(c=>({ id: c.id, expense: c.expense, rate: String(c.rate) }))} />}</CardBody></Card>
  </SplitWorkspace>
  </div>
  );
 }
-

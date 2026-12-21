@@ -10,6 +10,7 @@ import { DateRangeFilter, validDateParam } from"@/components/ui/date-range";
 import { Flash } from"@/components/ui/flash";
 import { Input } from"@/components/ui/form-controls";
 import { LineItemsDialog } from"@/components/ui/line-items-dialog";
+import { ScrollableTable } from"@/components/ui/scrollable-table";
 import { SplitWorkspace } from"@/components/ui/split-workspace";
 import { accountDisplayName } from"@/lib/accounts";
 import { requireSession } from"@/lib/auth";
@@ -171,7 +172,7 @@ export default async function BillsPage({
  </h1>
  <p className="mt-1 text-sm text-[var(--text-muted)]">
  {bills.length} bill{bills.length === 1 ?"" :"s"}
- {q ? ` matching “${q}”` :""} · open balance {formatMoney(openTotal)}
+ {q ? ` matching "${q}"` :""} · open balance {formatMoney(openTotal)}
  </p>
  </div>
  </div>
@@ -251,10 +252,11 @@ export default async function BillsPage({
  </>
  }
  >
- <Card className="overflow-hidden" data-guide="bills-list">
-
- {bills.length === 0 ? (
- <CardBody>
+ <ScrollableTable
+ className="overflow-hidden"
+ data-guide="bills-list"
+ total={bills.length}
+ empty={
  <div className="rounded-[var(--radius-sm)] border border-dashed border-[var(--border)] px-6 py-12 text-center">
  <Truck className="mx-auto mb-3 text-[var(--text-muted)]" size={28} />
  <p className="text-sm font-medium text-[var(--text)]">
@@ -274,11 +276,8 @@ export default async function BillsPage({
  :"Create your first purchase bill using the form on the right."}
  </p>
  </div>
- </CardBody>
- ) : (
- <div className="overflow-x-auto">
- <table className="w-full text-sm">
- <thead>
+ }
+ head={
  <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
  <th className="px-5 py-3 font-semibold">#</th>
  <th className="px-3 py-3 font-semibold">Date</th>
@@ -289,8 +288,8 @@ export default async function BillsPage({
  <th className="px-3 py-3 font-semibold">Status</th>
  <th className="px-5 py-3 text-right font-semibold">Actions</th>
  </tr>
- </thead>
- <tbody className="divide-y divide-[var(--border)]">
+ }
+ >
  {bills.map((bill) => (
  <tr key={bill.id} className="hover:bg-[var(--surface)]">
  <td className="whitespace-nowrap px-5 py-3 font-mono text-xs text-[var(--text-muted)]">
@@ -364,11 +363,7 @@ export default async function BillsPage({
  </td>
  </tr>
  ))}
- </tbody>
- </table>
- </div>
- )}
- </Card>
+ </ScrollableTable>
 
  <Card className="h-fit">
  <CardHeader>
@@ -395,4 +390,3 @@ export default async function BillsPage({
  </div>
  );
 }
-

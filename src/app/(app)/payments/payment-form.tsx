@@ -116,7 +116,9 @@ export function PaymentForm({
     [docs, applied]
   );
   const allocated = allocations.reduce((sum, line) => sum + line.amount, 0);
-  const unused = Math.max(Number(form.values.amount || 0) - allocated, 0);
+  const paymentAmount = Number(form.values.amount || 0);
+  const unused = Math.max(paymentAmount - allocated, 0);
+  const overAllocated = allocated > paymentAmount + 0.01;
 
   return (
     <AppForm form={form} className="space-y-4">
@@ -235,9 +237,10 @@ export function PaymentForm({
         <div className="flex justify-between"><span className="text-[var(--text-muted)]">Unallocated (must be 0 - use Retainers/Credits for balance)</span><span className={unused > 0 ? "font-semibold text-amber-700" : "font-medium"}>{formatMoney(unused)}</span></div>
       </div>
 
+      {overAllocated ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">Allocation exceeds the payment amount</p> : null}
       {state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
 
-      <Button type="submit" disabled={form.isSubmitting || !form.isValid}>
+      <Button type="submit" disabled={form.isSubmitting || !form.isValid || overAllocated}>
         <Save size={16} /> {form.isSubmitting ? "Saving..." : "Save payment"}
       </Button>
     </AppForm>

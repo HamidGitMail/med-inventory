@@ -6,6 +6,7 @@ import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
 import { ExportMenu } from"@/components/ui/export-menu";
 import { Flash } from"@/components/ui/flash";
 import { Input } from"@/components/ui/form-controls";
+import { ScrollableTable } from"@/components/ui/scrollable-table";
 import { SplitWorkspace } from"@/components/ui/split-workspace";
 import { requireSession } from"@/lib/auth";
 import { getItemHistory, listItems, listReconciliations, listStock, nearExpiryReturnable } from"@/lib/procedures";
@@ -81,7 +82,7 @@ export default async function StockPage({
  <p className="font-medium text-[var(--text)]">{m.move_type} #{m.reference}</p>
  <p className="text-xs text-[var(--text-muted)]">{m.party}</p>
  </td>
- <td className="px-3 py-3 text-[var(--text)]">{m.batch ??""}</td>
+ <td className="px-3 py-3 text-[var(--text)]">{m.batch ??""}</td>
  <td className={`px-3 py-3 text-right font-medium ${Number(m.qty) < 0 ?"text-rose-600" :"text-[var(--color-teal)]"}`}>
  {Number(m.qty) > 0 ?"+" :""}{Number(m.qty)}
  </td>
@@ -95,26 +96,37 @@ export default async function StockPage({
  </Card>
  ) : null}
 
- <Card className="overflow-hidden" data-guide="stock-onhand">
- {stock.length === 0 ? (
- <CardBody><div className="rounded-[var(--radius-sm)] border border-dashed border-[var(--border)] px-6 py-12 text-center"><Package className="mx-auto mb-3 text-[var(--text-muted)]" size={28} /><p className="text-sm font-medium text-[var(--text)]">No stock yet.</p><p className="mt-1 text-sm text-[var(--text-muted)]">Saving a bill will add its lines to stock.</p></div></CardBody>
- ) : (
- <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]"><th className="px-5 py-3 font-semibold">Item</th><th className="px-3 py-3 font-semibold">Batch</th><th className="px-3 py-3 text-right font-semibold">Qty</th><th className="px-3 py-3 text-right font-semibold">Units</th><th className="px-3 py-3 font-semibold">Expiry</th><th className="px-5 py-3 text-right font-semibold">MRP</th></tr></thead><tbody className="divide-y divide-[var(--border)]">{stock.map((row) => {
+ <ScrollableTable
+ total={stock.length}
+ empty={<div className="rounded-[var(--radius-sm)] border border-dashed border-[var(--border)] px-6 py-12 text-center"><Package className="mx-auto mb-3 text-[var(--text-muted)]" size={28} /><p className="text-sm font-medium text-[var(--text)]">No stock yet.</p><p className="mt-1 text-sm text-[var(--text-muted)]">Saving a bill will add its lines to stock.</p></div>}
+ className="overflow-hidden"
+ data-guide="stock-onhand"
+ head={
+ <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
+ <th className="px-5 py-3 font-semibold">Item</th>
+ <th className="px-3 py-3 font-semibold">Batch</th>
+ <th className="px-3 py-3 text-right font-semibold">Qty</th>
+ <th className="px-3 py-3 text-right font-semibold">Units</th>
+ <th className="px-3 py-3 font-semibold">Expiry</th>
+ <th className="px-5 py-3 text-right font-semibold">MRP</th>
+ </tr>
+ }
+ >
+ {stock.map((row) => {
  const daysLeft = daysUntil(row.exp_date);
  const tone = daysLeft === null ?"text-[var(--text)]" : daysLeft < 0 ?"text-rose-600 font-medium" : daysLeft <= 30 ?"text-amber-600 font-medium" :"text-[var(--text)]";
  return (
  <tr key={row.id}>
- <td className="px-5 py-3"><Link href={`/stock?history=${encodeURIComponent(row.item_name)}`} className="font-medium text-[var(--text)] hover:text-[var(--color-teal)]">{row.item_name}</Link><p className="text-xs text-[var(--text-muted)]">{row.pack ??""}</p></td>
- <td className="px-3 py-3 text-[var(--text)]">{row.batch ??""}</td>
+ <td className="px-5 py-3"><Link href={`/stock?history=${encodeURIComponent(row.item_name)}`} className="font-medium text-[var(--text)] hover:text-[var(--color-teal)]">{row.item_name}</Link><p className="text-xs text-[var(--text-muted)]">{row.pack ??""}</p></td>
+ <td className="px-3 py-3 text-[var(--text)]">{row.batch ??""}</td>
  <td className="px-3 py-3 text-right font-medium text-[var(--text)]">{Number(row.qty)}</td>
  <td className="px-3 py-3 text-right text-[var(--text)]">{row.units}</td>
  <td className={`whitespace-nowrap px-3 py-3 ${tone}`}>{formatDate(row.exp_date)}{daysLeft !== null ? <p className="text-xs">{daysLeft < 0 ? `Expired ${Math.abs(daysLeft)}d ago` : `${daysLeft}d left`}</p> : null}</td>
  <td className="px-5 py-3 text-right text-[var(--text)]">{formatMoney(row.mrp)}</td>
  </tr>
  );
- })}</tbody></table></div>
- )}
- </Card>
+ })}
+ </ScrollableTable>
 
  <Card className="overflow-hidden">
  <CardHeader><CardTitle>Recent reconciliations</CardTitle></CardHeader>

@@ -9,6 +9,7 @@ import { ItemDefaultForm } from "./item-default-form";
 import { ConfirmSubmit } from"@/components/ui/confirm-submit";
 import { Flash } from"@/components/ui/flash";
 import { Field, Input } from"@/components/ui/form-controls";
+import { ScrollableTable } from"@/components/ui/scrollable-table";
 import { SplitWorkspace } from"@/components/ui/split-workspace";
 import { requireSession } from"@/lib/auth";
 import { getItem, listGroups, listItemDefaults, listItems } from"@/lib/procedures";
@@ -64,7 +65,7 @@ export default async function ItemsPage({
  </h1>
  <p className="mt-1 text-sm text-[var(--text-muted)]">
  {items.length} item{items.length === 1 ?"" :"s"} in your catalogue
- {q ? ` matching “${q}”` :""}.
+ {q ? ` matching "${q}"` :""}.
  </p>
  </div>
  </div>
@@ -103,10 +104,19 @@ export default async function ItemsPage({
  </div>
  }
  >
- <Card className="overflow-hidden" data-guide="items-table">
-
- {items.length === 0 ? (
- <CardBody>
+ <ScrollableTable
+ head={
+ <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
+ <th className="px-5 py-3 font-semibold">Item</th>
+ <th className="px-3 py-3 font-semibold">Pack</th>
+ <th className="px-3 py-3 font-semibold">Group</th>
+ <th className="px-3 py-3 font-semibold">Location</th>
+ <th className="px-3 py-3 font-semibold">Updated</th>
+ <th className="px-5 py-3 text-right font-semibold">Actions</th>
+ </tr>
+ }
+ total={items.length}
+ empty={
  <div className="rounded-[var(--radius-sm)] border border-dashed border-[var(--border)] px-6 py-12 text-center">
  <p className="text-sm font-medium text-[var(--text)]">
  {q ?"No items match your search." :"No items yet."}
@@ -117,23 +127,10 @@ export default async function ItemsPage({
  :"Add your first item using the form on the right."}
  </p>
  </div>
- </CardBody>
- ) : (
- <div className="overflow-x-auto">
- <table className="w-full text-sm">
- <thead>
- <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
- <th className="px-5 py-3 font-semibold">Item</th>
- <th className="px-3 py-3 font-semibold">Pack</th>
- <th className="px-3 py-3 font-semibold">Group</th>
- <th className="px-3 py-3 font-semibold">Location</th>
- <th className="px-3 py-3 font-semibold">Updated</th>
- <th className="px-5 py-3 text-right font-semibold">
- Actions
- </th>
- </tr>
- </thead>
- <tbody className="divide-y divide-[var(--border)]">
+ }
+ className="overflow-hidden"
+ data-guide="items-table"
+ >
  {items.map((item) => (
  <tr key={item.id} className="hover:bg-[var(--surface)]">
  <td className="px-5 py-3">
@@ -188,7 +185,7 @@ export default async function ItemsPage({
  <form action={deleteItem.bind(null, item.id)}>
  <ConfirmSubmit
  ariaLabel={`Delete ${item.name}`}
- message={`Delete “${item.name}”? This cannot be undone.`}
+ message={`Delete "${item.name}"? This cannot be undone.`}
  className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600"
  >
  <Trash2 size={15} />
@@ -198,11 +195,7 @@ export default async function ItemsPage({
  </td>
  </tr>
  ))}
- </tbody>
- </table>
- </div>
- )}
- </Card>
+ </ScrollableTable>
 
  <div className="space-y-6">
  {defaultsItem ? (
