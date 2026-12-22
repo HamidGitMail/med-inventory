@@ -224,6 +224,12 @@ export function DistributorCreditNoteForm({ note, lines, accounts, items, restri
         <div className="mt-2 flex justify-between border-t border-[var(--border)] pt-2 font-semibold text-[var(--text)]"><span>Credit note amount</span><span>{formatMoney(totals.amount)}</span></div>
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Amount received now" htmlFor="amountPaid"><Input name="amountPaid" type="number" step="0.01" min="0" max={totals.amount} defaultValue="" placeholder="0" /></Field>
+        <Field label="Receipt no." htmlFor="receiptNo"><Input name="receiptNo" placeholder="If money received" /></Field>
+      </div>
+      <p className="text-xs text-[var(--text-muted)]">Any amount not received now will be automatically credited to the distributor&apos;s credit balance.</p>
+
       {state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
       <div className="flex items-center gap-2">
         <Button type="submit" disabled={form.isSubmitting || !form.isValid || hasLineErrors}><Save size={16} /> {form.isSubmitting ? "Saving..." : note ? "Update credit note" : "Save credit note"}</Button>

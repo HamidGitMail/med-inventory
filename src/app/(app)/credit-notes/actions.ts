@@ -59,7 +59,9 @@ export async function saveCustomerCreditNoteAction(_prev: FormState = idle, form
  }
  }
 
- const result = await saveCustomerCreditNote({ shopId: session.shopId, id, accountId, noteDate, memo, client, lines });
+ const amountPaid = Number(field(formData, "amountPaid") || "0") || 0;
+ const receiptNo = field(formData, "receiptNo");
+ const result = await saveCustomerCreditNote({ shopId: session.shopId, id, accountId, noteDate, memo, client, lines, amountPaid, receiptNo, userId: session.userId });
  if (!result.ok) {
  const msg = result.code ==="account_required" ?"Choose a customer." : result.code ==="no_items" ?"Add at least one line." :"Credit note could not be saved.";
  return fail(msg);

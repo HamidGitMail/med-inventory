@@ -1444,8 +1444,8 @@ export async function nextCustomerCreditNoteNumber(shopId: string) {
  const rows = await prisma.$queryRaw<{ hb_next_customer_credit_note_number: number }[]>(Prisma.sql`select hb_next_customer_credit_note_number(${shopId}::text)`);
  return rows[0]?.hb_next_customer_credit_note_number ?? 1;
 }
-export async function saveCustomerCreditNote(input: { shopId: string; id?: string | null; accountId: string; noteDate: string; memo: string; client: string; lines: unknown[] }) {
- return write(Prisma.sql`select hb_customer_credit_note_save(${input.shopId}::text, ${text(input.id)}::text, ${input.accountId}::text, ${input.noteDate}::timestamp, ${text(input.memo)}::text, ${text(input.client)}::text, ${JSON.stringify(input.lines)}::jsonb) as result`);
+export async function saveCustomerCreditNote(input: { shopId: string; id?: string | null; accountId: string; noteDate: string; memo: string; client: string; lines: unknown[]; amountPaid?: number; receiptNo?: string; userId?: string }) {
+ return write(Prisma.sql`select hb_customer_credit_note_save(${input.shopId}::text, ${text(input.id)}::text, ${input.accountId}::text, ${input.noteDate}::timestamp, ${text(input.memo)}::text, ${text(input.client)}::text, ${JSON.stringify(input.lines)}::jsonb, ${input.amountPaid ?? 0}::numeric, ${text(input.receiptNo)}::text, ${text(input.userId)}::text) as result`);
 }
 export async function deleteCustomerCreditNote(shopId: string, id: string) {
  return write(Prisma.sql`select hb_customer_credit_note_delete(${shopId}::text, ${id}::text) as result`);
@@ -1461,8 +1461,8 @@ export async function getDistributorCreditNote(shopId: string, id: string) {
 export async function getDistributorCreditNoteDetails(shopId: string, noteId: string) {
  return prisma.$queryRaw<CreditNoteDetailRow[]>(Prisma.sql`select * from hb_distributor_credit_note_details(${shopId}::text, ${noteId}::text)`);
 }
-export async function saveDistributorCreditNote(input: { shopId: string; id?: string | null; accountId: string; noteNumber: string; noteDate: string; memo: string; lines: unknown[] }) {
- return write(Prisma.sql`select hb_distributor_credit_note_save(${input.shopId}::text, ${text(input.id)}::text, ${input.accountId}::text, ${input.noteNumber}::text, ${input.noteDate}::timestamp, ${text(input.memo)}::text, ${JSON.stringify(input.lines)}::jsonb) as result`);
+export async function saveDistributorCreditNote(input: { shopId: string; id?: string | null; accountId: string; noteNumber: string; noteDate: string; memo: string; lines: unknown[]; amountPaid?: number; receiptNo?: string; userId?: string }) {
+ return write(Prisma.sql`select hb_distributor_credit_note_save(${input.shopId}::text, ${text(input.id)}::text, ${input.accountId}::text, ${input.noteNumber}::text, ${input.noteDate}::timestamp, ${text(input.memo)}::text, ${JSON.stringify(input.lines)}::jsonb, ${input.amountPaid ?? 0}::numeric, ${text(input.receiptNo)}::text, ${text(input.userId)}::text) as result`);
 }
 export async function deleteDistributorCreditNote(shopId: string, id: string) {
  return write(Prisma.sql`select hb_distributor_credit_note_delete(${shopId}::text, ${id}::text) as result`);
