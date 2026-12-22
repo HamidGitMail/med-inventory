@@ -24,6 +24,8 @@ import {
  UserRound,
  Users,
  Wallet,
+ BookOpen,
+ HelpCircle,
  type LucideIcon,
 } from"lucide-react";
 
@@ -33,6 +35,7 @@ import { Badge } from"@/components/ui/badge";
 import { KeyboardShortcuts, ShortcutHint } from"@/components/ui/keyboard-shortcuts";
 import { MobileDrawer } from"@/components/ui/mobile-drawer";
 import { NotificationBell, type Alert } from"@/components/ui/notification-bell";
+import { useHelp } from"@/components/help/help-context";
 import { useLabels } from"@/components/labels-context";
 import { cn } from"@/lib/utils";
 
@@ -96,6 +99,7 @@ const sections: NavSection[] = [
  { href:"/data-transfer", label:"Data Transfer", icon: ArrowLeftRight, module:"DATA_TRANSFER" },
  { href:"/users", label:"Users", icon: UserRound, module:"USERS" },
  { href:"/settings", label:"Settings", icon: Settings, module:"SETTINGS" },
+ { href:"/help", label:"Help Center", icon: BookOpen },
  ],
  },
 ];
@@ -410,6 +414,7 @@ function AppNav({
  >
  <Search size={16} />
  </Link>
+ <HelpButton />
  <NotificationBell alerts={alerts} />
  <MobileDrawer>
  <div className="space-y-5">
@@ -449,6 +454,21 @@ function AppNav({
  );
 }
 
+function HelpButton() {
+ const { toggle } = useHelp();
+ return (
+ <button
+ type="button"
+ onClick={toggle}
+ aria-label="Help (F1)"
+ title="Help (F1)"
+ className="grid h-8 w-8 place-items-center rounded-[10px] text-[var(--text-muted)] transition-colors hover:bg-[var(--row-hover)] hover:text-[var(--color-teal)]"
+ >
+ <HelpCircle size={16} />
+ </button>
+ );
+}
+
 function TopBar({
  crumbs,
  userName,
@@ -481,6 +501,7 @@ function TopBar({
  />
  <ShortcutHint />
  </form>
+ <HelpButton />
  <NotificationBell alerts={alerts} />
  <Link
  href="/account"

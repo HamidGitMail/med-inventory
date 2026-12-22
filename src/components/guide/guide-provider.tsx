@@ -19,6 +19,22 @@ import { globalTour, guideForPath } from"./guide-data";
 type Mode ="screen" |"global";
 type Highlight = { top: number; left: number; width: number; height: number };
 
+const DISMISSED_KEY = "hb-guide-dismissed";
+
+function getDismissed(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(DISMISSED_KEY) ?? "[]"));
+  } catch {
+    return new Set();
+  }
+}
+
+function setDismissed(path: string) {
+  const set = getDismissed();
+  set.add(path);
+  localStorage.setItem(DISMISSED_KEY, JSON.stringify([...set]));
+}
+
 export function GuideProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -26,6 +42,7 @@ export function GuideProvider({ children }: { children: React.ReactNode }) {
   const [mode, setMode] = useState<Mode>("screen");
   const [stepIndex, setStepIndex] = useState(0);
   const [highlight, setHighlight] = useState<Highlight | null>(null);
+  const [autoOffered, setAutoOffered] = useState(false);
 
   const screenGuide = useMemo(() => guideForPath(pathname), [pathname]);
   const steps = mode ==="global" ? globalTour : screenGuide.steps;
@@ -43,6 +60,19 @@ export function GuideProvider({ children }: { children: React.ReactNode }) {
   window.addEventListener("keydown", onKey);
   return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  useEffect(() => {
+  if (open || autoOffered) return;
+  const root = `/${pathname.split("/").filter(Boolean)[0] ?? ""}`;
+  if (getDismissed().has(root)) return;
+  const timer = window.setTimeout(() => {
+  setMode("screen");
+  setStepIndex(0);
+  setOpen(true);
+  setAutoOffered(true);
+  }, 800);
+  return () => window.clearTimeout(timer);
+  }, [pathname, open, autoOffered]);
 
   useEffect(() => {
   if (!open || !step?.target) return;
@@ -262,6 +292,19 @@ export function GuideProvider({ children }: { children: React.ReactNode }) {
   <button
   type="button"
   onClick={() => {
+  const root = `/${pathname.split("/").filter(Boolean)[0] ?? ""}`;
+  setDismissed(root);
+  setOpen(false);
+  launchRef.current?.focus();
+  }}
+  className="px-2 py-2 text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text)]"
+  title="Don't auto-show tour on this screen again"
+  >
+  Don&apos;t show again
+  </button>
+  <button
+  type="button"
+  onClick={() => {
   setOpen(false);
   launchRef.current?.focus();
   }}
@@ -271,7 +314,13 @@ export function GuideProvider({ children }: { children: React.ReactNode }) {
   </button>
   <button
   type="button"
-  onClick={next}
+  onClick={() => {
+  if (current >= total) {
+  const root = `/${pathname.split("/").filter(Boolean)[0] ?? ""}`;
+  setDismissed(root);
+  }
+  next();
+  }}
   className="inline-flex items-center gap-1 rounded-lg bg-[var(--color-teal)] px-3 py-2 text-[12px] font-semibold text-white shadow-glow hover:bg-[var(--color-teal-light)]"
   >
   {current >= total ? <Check size={13} /> : null}
