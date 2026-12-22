@@ -137,6 +137,8 @@ export default async function RetainersPage({
  {row.kind ==="OPENING" ? (
  <Link href={`/accounts?edit=${row.account_id}`} className="text-xs font-medium text-[var(--color-teal)] hover:text-[var(--color-teal)]">Edit account</Link>
  ) : (
+ <div className="flex items-center justify-end gap-1">
+ <a href={`/api/print/receipt?id=${row.id}&kind=customer`} target="_blank" className="rounded-md px-2 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--row-hover)] hover:text-[var(--text)]" title="Print">Print</a>
  <form action={deleteRetainer.bind(null, row.id)}>
  <ConfirmSubmit
  message="Delete this retainer transaction? The retainer balance and any applied invoices will be reversed."
@@ -145,6 +147,7 @@ export default async function RetainersPage({
  <Trash2 size={15} />
  </ConfirmSubmit>
  </form>
+ </div>
  )}
  </td>
  </tr>

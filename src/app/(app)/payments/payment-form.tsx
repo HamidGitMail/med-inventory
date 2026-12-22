@@ -11,11 +11,10 @@ import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-fo
 import { formatMoney } from "@/lib/utils";
 import { paymentMethodLabel } from "@/lib/validation";
 
-import { paymentOpenDocuments, savePayment, type FormState } from "./actions";
+
+import { paymentAccountBalance, paymentOpenDocuments, savePayment, type FormState } from "./actions";
 
 type Doc = { doc_id: string; doc_number: string; doc_date: string; doc_amount: number; balance: number };
-
-type SplitMode = { method: string; amount: string };
 
 const schema = yup.object({
   kind: yup.string().oneOf(["customer", "distributor"]).required(),
@@ -26,7 +25,6 @@ const schema = yup.object({
   receiptNo: yup.string().max(50, "Receipt no. is too long"),
   memo: yup.string().max(500, "Memo is too long"),
   allocations: yup.string(),
-  paymentModes: yup.string(),
 });
 
 type Values = yup.InferType<typeof schema>;
@@ -57,31 +55,18 @@ export function PaymentForm({
       receiptNo: "",
       memo: "",
       allocations: "[]",
-      paymentModes: "[]",
     },
     validationSchema: schema,
     action: formAction,
     state,
   });
 
-  const selectedAccount = accounts.find((a) => a.id === form.values.accountId);
-  const availableCredit = selectedAccount?.creditBalance ?? 0;
+  const [availableCredit, setAvailableCredit] = useState(() => {
+    const sel = accounts.find((a) => a.id === (initialAccountId || accounts[0]?.id));
+    return sel?.creditBalance ?? 0;
+  });
   const isRefund = form.values.payMethod === "3";
   const refundExceedsCredit = isRefund && Number(form.values.amount || 0) > availableCredit + 0.005;
-
-  const [splitEnabled, setSplitEnabled] = useState(false);
-  const [splits, setSplits] = useState<SplitMode[]>([{ method: "1", amount: "" }]);
-
-  const splitModes = useMemo(
-    () => splits.map((s) => ({ method: Number(s.method), amount: Number(s.amount || 0) })).filter((s) => s.amount > 0),
-    [splits]
-  );
-  const splitTotal = splitModes.reduce((s, m) => s + m.amount, 0);
-
-  useEffect(() => {
-    form.setFieldValue("paymentModes", splitEnabled ? JSON.stringify(splitModes) : "[]");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [splitEnabled, splitModes]);
 
   const [docs, setDocs] = useState<Doc[]>(initialDocs);
   const [applied, setApplied] = useState<Record<string, string>>(
@@ -96,7 +81,11 @@ export function PaymentForm({
     if (loadedAccount.current === accountId) return;
     loadedAccount.current = accountId;
     startDocs(async () => {
-      const rows = await paymentOpenDocuments(kind, accountId);
+      const [rows, bal] = await Promise.all([
+        paymentOpenDocuments(kind, accountId),
+        paymentAccountBalance(kind, accountId),
+      ]);
+      setAvailableCredit(bal);
       const mapped = rows.map((row) => ({
         doc_id: row.doc_id,
         doc_number: row.doc_number,
@@ -136,7 +125,6 @@ export function PaymentForm({
       <RequiredFieldsNote />
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="allocations" value={JSON.stringify(allocations)} />
-      <input type="hidden" name="paymentModes" value={splitEnabled ? JSON.stringify(splitModes) : "[]"} />
 
       <Field label={kind === "customer" ? "Customer" : "Distributor"} htmlFor="accountId" error={fieldError(form, "accountId")} required data-guide="payments-form-account">
         <SearchableSelect
@@ -171,34 +159,6 @@ export function PaymentForm({
           <Input {...bind(form, "receiptNo")} placeholder="Optional" maxLength={50} />
         </Field>
       </div>
-
-      <label className="flex items-center gap-2 text-sm text-[var(--text)]">
-        <input type="checkbox" checked={splitEnabled} onChange={(e) => setSplitEnabled(e.currentTarget.checked)} className="rounded border-[var(--border)]" />
-        Split across payment methods
-      </label>
-
-      {splitEnabled ? (
-        <div className="space-y-2 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] p-3">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Split breakdown</p>
-          {splits.map((split, i) => (
-            <div key={i} className="flex items-center gap-2">
-              <Select value={split.method} onChange={(e) => { const v = e.currentTarget.value; setSplits((p) => p.map((s, j) => j === i ? { ...s, method: v } : s)); }} className="w-36">
-                {Object.entries(paymentMethodLabel).map(([value, label]) => (
-                  <option key={value} value={value}>{label}</option>
-                ))}
-              </Select>
-              <Input type="number" step="0.01" min="0" value={split.amount} onChange={(e) => { const v = e.currentTarget.value; setSplits((p) => p.map((s, j) => j === i ? { ...s, amount: v } : s)); }} placeholder="Amount" className="w-28" />
-              {splits.length > 1 ? (
-                <button type="button" onClick={() => setSplits((p) => p.filter((_, j) => j !== i))} className="text-xs text-rose-600 hover:underline">Remove</button>
-              ) : null}
-            </div>
-          ))}
-          <button type="button" onClick={() => setSplits((p) => [...p, { method: "1", amount: "" }])} className="text-xs font-medium text-[var(--color-teal)] hover:underline">+ Add method</button>
-          {splitTotal > 0 && Math.abs(splitTotal - Number(form.values.amount || 0)) > 0.01 ? (
-            <p className="text-xs font-medium text-amber-700">Split total ({formatMoney(splitTotal)}) does not match payment amount ({formatMoney(form.values.amount)})</p>
-          ) : null}
-        </div>
-      ) : null}
 
       <Field label="Memo" htmlFor="memo" error={fieldError(form, "memo")}>
         <Textarea {...bind(form, "memo")} placeholder="Optional notes" maxLength={500} />

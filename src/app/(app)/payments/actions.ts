@@ -5,7 +5,6 @@ import { redirect } from"next/navigation";
 
 import { requireAccess, requireSession } from"@/lib/auth";
 import { ACCESS, MODULE } from"@/lib/modules";
-import { prisma } from"@/lib/db";
 import {
  deletePayment as deletePaymentProcedure,
  openPaymentDocuments,
@@ -139,13 +138,6 @@ export async function savePayment(
    return mapPaymentError(result.code);
  }
 
- // Store split payment modes on the payment row
- let rawModes: unknown = [];
- try { rawModes = JSON.parse(field(formData,"paymentModes") ||"[]"); } catch { /* ignore */ }
- if (Array.isArray(rawModes) && rawModes.length > 0 && result.id) {
-   await prisma.$executeRaw`UPDATE "Payment" SET "paymentModes" = ${JSON.stringify(rawModes)}::jsonb WHERE id = ${result.id}`;
- }
-
  revalidatePath("/payments");
  revalidatePath("/retainers");
  revalidatePath("/credits");
@@ -176,6 +168,15 @@ export async function paymentOpenDocuments(
  doc_amount: Number(row.doc_amount),
  balance: Number(row.balance),
  }));
+}
+
+export async function paymentAccountBalance(kind: PaymentKind, accountId: string): Promise<number> {
+ const session = await requireSession();
+ if (!accountId) return 0;
+ const { getAccountBalances } = await import("@/lib/procedures");
+ const row = await getAccountBalances(session.shopId, accountId);
+ if (!row) return 0;
+ return kind === "customer" ? Number(row.retainer_available ?? 0) : Number(row.credit_available ?? 0);
 }
 
 export async function deletePayment(kind: PaymentKind, id: string) {
