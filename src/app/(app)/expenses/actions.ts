@@ -53,7 +53,10 @@ export async function saveExpenseLog(_prev: FormState = idle, formData: FormData
  code: field(formData,"code"),
  date: field(formData,"date"),
  method: field(formData,"method") || "CASH",
- amount: field(formData,"amount"),
+ rate: field(formData,"rate"),
+ qty: field(formData,"qty") || "1",
+ markup: field(formData,"markup") || "0",
+ discount: field(formData,"discount") || "0",
  description: field(formData,"description"),
  });
  if (!parsed.success) {
@@ -63,7 +66,6 @@ export async function saveExpenseLog(_prev: FormState = idle, formData: FormData
  if (!code) {
  return { status:"error", message:"That expense no longer exists.", errors: { code: ["Select a valid expense."] } };
  }
- // ExpenseLog stores a single amount (rate * qty); keep the payment method in the description.
  const tag = parsed.data.method && parsed.data.method !=="CASH" ? `[${parsed.data.method}] ` : "";
  const result = await saveLog({
  shopId: session.shopId,
@@ -71,10 +73,10 @@ export async function saveExpenseLog(_prev: FormState = idle, formData: FormData
  expense: code.expense,
  description: `${tag}${parsed.data.description}`,
  entryDate: parsed.data.date,
- discount: 0,
- markup: 0,
- rate: parsed.data.amount,
- qty: 1,
+ discount: parsed.data.discount,
+ markup: parsed.data.markup,
+ rate: parsed.data.rate,
+ qty: parsed.data.qty,
  });
  if (!result.ok) return { status:"error", message:"The expense log could not be saved." };
  revalidatePath("/expenses");

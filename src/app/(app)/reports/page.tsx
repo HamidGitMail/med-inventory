@@ -228,7 +228,7 @@ export default async function ReportsPage({
  <input type="hidden" name="range" value="custom" />
  <label className="flex flex-col gap-1">From<input type="date" name="from" defaultValue={bounds.from ??""} className="rounded-md border border-[var(--border)] px-2 py-1.5 text-sm" /></label>
  <label className="flex flex-col gap-1">To<input type="date" name="to" defaultValue={bounds.to ??""} className="rounded-md border border-[var(--border)] px-2 py-1.5 text-sm" /></label>
- <button type="submit" className="rounded-md bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--row-hover)]">Apply</button>
+ <button type="submit" className="rounded-md bg-[var(--color-teal)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">Apply</button>
  </form>
  </div>
 
@@ -333,7 +333,7 @@ export default async function ReportsPage({
  <input type="hidden" name="from" value={bounds.from ??""} />
  <input type="hidden" name="to" value={bounds.to ??""} />
  <label className="flex flex-col gap-1">As on<input type="date" name="asOf" defaultValue={asOf} className="rounded-md border border-[var(--border)] px-2 py-1.5 text-sm" /></label>
- <button type="submit" className="rounded-md bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--row-hover)]">Apply</button>
+ <button type="submit" className="rounded-md bg-[var(--color-teal)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">Apply</button>
  </form>
  </div>
  </CardHeader>

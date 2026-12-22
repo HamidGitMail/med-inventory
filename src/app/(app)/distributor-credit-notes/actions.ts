@@ -73,13 +73,13 @@ export async function saveDistributorCreditNoteAction(_prev: FormState = idle, f
  });
  }
 
- revalidatePath("/distributor-credit-notes"); revalidatePath("/accounts"); revalidatePath("/reports");
+ revalidatePath("/distributor-credit-notes"); revalidatePath("/accounts"); revalidatePath("/reports"); revalidatePath("/stock");
  redirect(`/distributor-credit-notes?flash=${encodeURIComponent(id ?"Credit note updated" : `Credit note ${result.credit_note_number} saved`)}`);
 }
 
 export async function deleteDistributorCreditNoteAction(id: string) {
  const session = await requireAccess(MODULE.DIST_CREDIT_NOTES, ACCESS.DELETE);
  const result = await deleteDistributorCreditNote(session.shopId, id);
- revalidatePath("/distributor-credit-notes"); revalidatePath("/accounts"); revalidatePath("/reports");
+ revalidatePath("/distributor-credit-notes"); revalidatePath("/accounts"); revalidatePath("/reports"); revalidatePath("/stock");
  redirect(result.ok ?"/distributor-credit-notes?flash=Credit%20note%20deleted" :"/distributor-credit-notes?error=Credit%20note%20could%20not%20be%20deleted");
 }

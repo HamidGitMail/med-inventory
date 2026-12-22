@@ -1,22 +1,26 @@
 ﻿"use client";
-import { useActionState } from "react";
+import { useActionState, useMemo } from "react";
 import { Save } from "lucide-react";
 import * as yup from "yup";
 
 import { Button } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
+import { formatMoney } from "@/lib/utils";
 import { saveExpenseLog, type FormState } from "./actions";
+
+const num = (v: string | undefined) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+const round2 = (v: number) => Math.round(v * 100) / 100;
 
 const schema = yup.object({
   id: yup.string(),
   code: yup.string().trim().required("Select an expense"),
   date: yup.string().required("Date is required"),
   method: yup.string(),
-  amount: yup
-    .string()
-    .required("Amount is required")
-    .test("positive", "Amount must be greater than 0", (v) => Number(v) > 0),
+  rate: yup.string().required("Rate is required").test("positive", "Rate must be greater than 0", (v) => Number(v) > 0),
+  qty: yup.string().required("Qty is required").test("positive", "Qty must be greater than 0", (v) => Number(v) > 0),
+  markup: yup.string(),
+  discount: yup.string(),
   description: yup.string().max(500, "Description is too long"),
 });
 
@@ -27,7 +31,7 @@ export function ExpenseLogForm({
   item,
 }: {
   codes: { id: string; expense: string; rate: unknown }[];
-  item: { id: string; expense_code: string | null; date: Date; method: string | null; amount: unknown; description: string | null } | null;
+  item: { id: string; expense_code: string | null; date: Date; method: string | null; rate: unknown; qty: unknown; markup: unknown; discount: unknown; description: string | null } | null;
 }) {
   const [state, formAction] = useActionState<FormState, FormData>(saveExpenseLog, { status: "idle" });
 
@@ -37,7 +41,10 @@ export function ExpenseLogForm({
       code: item?.expense_code ?? "",
       date: item ? new Date(item.date).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
       method: item?.method ?? "CASH",
-      amount: String(item?.amount ?? ""),
+      rate: item?.rate != null ? String(item.rate) : "",
+      qty: item?.qty != null ? String(item.qty) : "1",
+      markup: item?.markup ? String(item.markup) : "0",
+      discount: item?.discount ? String(item.discount) : "0",
       description: item?.description ?? "",
     },
     validationSchema: schema,
@@ -45,11 +52,15 @@ export function ExpenseLogForm({
     state,
   });
 
+  const amount = useMemo(() => {
+    return round2(num(form.values.rate) * num(form.values.qty) + num(form.values.markup) - num(form.values.discount));
+  }, [form.values.rate, form.values.qty, form.values.markup, form.values.discount]);
+
   function onCodeChange(e: React.ChangeEvent<HTMLSelectElement>) {
     form.handleChange(e);
     const code = codes.find((c) => c.id === e.target.value);
-    if (code && !form.values.amount) {
-      form.setFieldValue("amount", code.rate == null || code.rate === "" ? "" : Number(code.rate).toFixed(2));
+    if (code && !form.values.rate) {
+      form.setFieldValue("rate", code.rate == null || code.rate === "" ? "" : Number(code.rate).toFixed(2));
     }
   }
 
@@ -80,9 +91,25 @@ export function ExpenseLogForm({
           </Select>
         </Field>
       </div>
-      <Field label="Amount" htmlFor="amount" error={fieldError(form, "amount")} required hint="Must be greater than 0">
-        <Input {...bind(form, "amount")} type="number" step="0.01" min="0.01" />
-      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Rate" htmlFor="rate" error={fieldError(form, "rate")} required>
+          <Input {...bind(form, "rate")} type="number" step="0.01" min="0.01" />
+        </Field>
+        <Field label="Qty" htmlFor="qty" error={fieldError(form, "qty")} required>
+          <Input {...bind(form, "qty")} type="number" step="1" min="1" />
+        </Field>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Markup" htmlFor="markup" error={fieldError(form, "markup")}>
+          <Input {...bind(form, "markup")} type="number" step="0.01" min="0" />
+        </Field>
+        <Field label="Discount" htmlFor="discount" error={fieldError(form, "discount")}>
+          <Input {...bind(form, "discount")} type="number" step="0.01" min="0" />
+        </Field>
+      </div>
+      <div className="rounded-md bg-[var(--surface)] px-3 py-2 text-sm font-medium text-[var(--text)]">
+        Amount: <span className="font-bold">{formatMoney(amount)}</span>
+      </div>
       <Field label="Description" htmlFor="description" error={fieldError(form, "description")}>
         <Textarea {...bind(form, "description")} maxLength={500} />
       </Field>

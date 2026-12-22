@@ -8,6 +8,7 @@ import * as yup from "yup";
 
 import { Button, buttonClasses } from"@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { AppForm, bind, defaultFormData, fieldError, useServerForm } from "@/components/ui/app-form";
 import { useLabels } from"@/components/labels-context";
 import { formatMoney } from"@/lib/utils";
@@ -124,12 +125,14 @@ const schema = yup.object({
   markup: yup.string().test("num", "Markup cannot be negative", (v) => !v || Number(v) >= 0),
   discountPct: yup.string().test("num", "Discount must be 0-100", (v) => !v || (Number(v) >= 0 && Number(v) <= 100)),
   amountPaid: yup.string().test("num", "Amount paid cannot be negative", (v) => !v || Number(v) >= 0),
+  receiptNo: yup.string().max(50, "Receipt number is too long"),
   memo: yup.string().max(500, "Memo is too long"),
   lines: yup.string(),
 });
 
 function lineAmounts(line: LineDraft) {
- const amount = round2(num(line.qty) * num(line.rate));
+ const billableQty = Math.max(num(line.qty) - num(line.free), 0);
+ const amount = round2(billableQty * num(line.rate));
  const vat = round2((amount * num(line.vat)) / 100);
  const discount = round2(((amount + vat) * num(line.discount)) / 100);
  return { amount, vat, discount };
@@ -185,6 +188,7 @@ export function InvoiceForm({
      markup: invoice?.markup ? String(Math.round(invoice.markup * 100) / 100) : "0",
      discountPct: invoice?.discountPct ? String(Math.round(invoice.discountPct * 100) / 100) : "0",
      amountPaid: "0",
+     receiptNo: "",
      memo: invoice?.memo ?? "",
      lines: "[]",
    },
@@ -351,9 +355,12 @@ export function InvoiceForm({
    return warnings;
  }
 
+ const itemCounts = new Map<string, number>();
+ rows.forEach((r) => { const k = r.itemName.trim().toLowerCase(); if (k) itemCounts.set(k, (itemCounts.get(k) ?? 0) + 1); });
  const lineIssues = rows.map((line) => {
    const issues: string[] = [];
    if (!line.itemName.trim()) issues.push(`${labels.ITEM} is required.`);
+   else if ((itemCounts.get(line.itemName.trim().toLowerCase()) ?? 0) > 1) issues.push("Duplicate item — consider merging lines.");
    if (num(line.qty) <= 0) issues.push("Qty must be greater than 0.");
    if (line.pack && !PACK_RE.test(line.pack.trim())) issues.push("Pack must be like 10*10 (numbers and * only).");
    if (num(line.rate) < 0) issues.push("Rate cannot be negative.");
@@ -395,14 +402,7 @@ export function InvoiceForm({
  </div>
  ) : (
  <Field label="Billed to" htmlFor="accountId" error={fieldError(form, "accountId")} required>
- <Select {...bind(form, "accountId")}>
- <option value="">Choose an accountâ€¦</option>
- {accounts.map((account) => (
- <option key={account.id} value={account.id}>
- {account.name} ({account.code})
- </option>
- ))}
- </Select>
+ <SearchableSelect {...bind(form, "accountId")} placeholder="Search customer..." options={accounts.map((a) => ({ value: a.id, label: a.name, detail: a.code }))} />
  </Field>
  )}
 
@@ -471,6 +471,7 @@ export function InvoiceForm({
  <th className="px-2 py-2 font-semibold text-right w-[65px]">Units</th>
  <th className="px-2 py-2 font-semibold text-right w-[150px]">MRP</th>
  <th className="px-2 py-2 font-semibold text-right w-[150px]">Rate</th>
+ <th className="px-2 py-2 font-semibold text-right w-[60px]">Free</th>
  <th className="px-2 py-2 font-semibold text-right w-[150px]">Disc%</th>
  <th className="px-2 py-2 font-semibold text-right w-[150px]">GST%</th>
  <th className="px-2 py-2 font-semibold text-right w-[90px]">Amount</th>
@@ -500,6 +501,7 @@ export function InvoiceForm({
  <td className="px-2 py-1.5 text-right text-[var(--text-muted)]">{line.totalUnits || (packFactor(line.pack) ? String(Math.trunc(num(line.qty) * (packFactor(line.pack) ?? 0))) : "—")}</td>
  <td className="px-2 py-1.5 text-right text-[var(--text-muted)]">{line.mrp ? formatMoney(line.mrp) : "—"}</td>
  <td className="px-1 py-1"><Input type="number" step="0.01" min="0" value={line.rate} onChange={(e) => updateRow(index, { rate: e.currentTarget.value })} className="h-8 w-[150px] px-2 text-xs text-right" /></td>
+ <td className="px-1 py-1"><Input type="number" step="1" min="0" value={line.free} onChange={(e) => updateRow(index, { free: e.currentTarget.value })} className="h-8 w-[60px] px-2 text-xs text-right" /></td>
  <td className="px-1 py-1"><Input type="number" step="0.01" min="0" max="100" value={line.discount} onChange={(e) => updateRow(index, { discount: e.currentTarget.value })} className="h-8 w-[150px] px-2 text-xs text-right" /></td>
  <td className="px-1 py-1"><Input type="number" step="0.01" min="0" max="100" value={line.vat} onChange={(e) => updateRow(index, { vat: e.currentTarget.value })} className="h-8 w-[150px] px-2 text-xs text-right" /></td>
  <td className="px-2 py-1.5 text-right font-medium text-[var(--text)]">{formatMoney(amounts.amount + amounts.vat - amounts.discount)}</td>
@@ -547,7 +549,7 @@ export function InvoiceForm({
  <div className="grid gap-4 sm:grid-cols-2">
  <div className="space-y-4">
  <Field label="Amount received now" htmlFor="amountPaid" error={fieldError(form, "amountPaid")} hint="0 or more"><Input {...bind(form, "amountPaid")} type="number" step="0.01" min="0" /></Field>
- <Field label="Receipt no." htmlFor="receiptNo"><Input id="receiptNo" name="receiptNo" placeholder="If money received" /></Field>
+ <Field label="Receipt no." htmlFor="receiptNo"><Input {...bind(form, "receiptNo")} placeholder="If money received" /></Field>
  <Field label="Memo" htmlFor="memo" error={fieldError(form, "memo")}><Textarea {...bind(form, "memo")} placeholder="Optional notes for this invoice" /></Field>
  </div>
 

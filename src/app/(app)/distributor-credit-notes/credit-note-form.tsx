@@ -8,6 +8,7 @@ import * as yup from "yup";
 
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { useLabels } from"@/components/labels-context";
 import { formatMoney } from "@/lib/utils";
@@ -109,7 +110,7 @@ export function DistributorCreditNoteForm({ note, lines, accounts, items, restri
       </div>
 
       <Field label="Distributor" htmlFor="accountId" error={fieldError(form, "accountId")} required>
-        <Select {...bind(form, "accountId")}><option value="">Choose a distributor...</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.code})</option>)}</Select>
+        <SearchableSelect {...bind(form, "accountId")} placeholder="Search distributor..." options={accounts.map((a) => ({ value: a.id, label: a.name, detail: a.code }))} />
       </Field>
 
       <div className="space-y-3" data-guide="dcn-lines-totals">

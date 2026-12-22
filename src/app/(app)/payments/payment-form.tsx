@@ -6,6 +6,7 @@ import * as yup from "yup";
 
 import { Button } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { formatMoney } from "@/lib/utils";
 import { paymentMethodLabel } from "@/lib/validation";
@@ -165,20 +166,16 @@ export function PaymentForm({
       <input type="hidden" name="creditAmount" value={String(creditAmount)} />
 
       <Field label={kind === "customer" ? "Customer" : "Distributor"} htmlFor="accountId" error={fieldError(form, "accountId")} required data-guide="payments-form-account">
-        <Select
+        <SearchableSelect
           {...bind(form, "accountId")}
+          placeholder="Search account..."
+          options={accounts.map((a) => ({ value: a.id, label: a.name, detail: a.code }))}
           onChange={(e) => {
             form.handleChange(e);
-            const value = e.currentTarget.value;
-            if (!value) { setDocs([]); setApplied({}); }
+            if (!e.target.value) { setDocs([]); setApplied({}); }
             setUseCredit(false);
           }}
-        >
-          <option value="">Choose an account...</option>
-          {accounts.map((account) => (
-            <option key={account.id} value={account.id}>{account.name} ({account.code})</option>
-          ))}
-        </Select>
+        />
       </Field>
 
       <div className="grid gap-4 sm:grid-cols-2">

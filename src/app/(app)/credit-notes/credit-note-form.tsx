@@ -8,6 +8,7 @@ import * as yup from "yup";
 
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { useLabels } from"@/components/labels-context";
 import { formatMoney } from "@/lib/utils";
@@ -127,7 +128,7 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
       ) : (
         <>
           <Field label="Customer" htmlFor="accountId" error={fieldError(form, "accountId")} required>
-            <Select {...bind(form, "accountId")}><option value="">Choose a customer...</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.code})</option>)}</Select>
+            <SearchableSelect {...bind(form, "accountId")} placeholder="Search customer..." options={accounts.map((a) => ({ value: a.id, label: a.name, detail: a.code }))} />
           </Field>
           <Field label="Client / reference name" htmlFor="client" error={fieldError(form, "client")}><Input {...bind(form, "client")} /></Field>
         </>

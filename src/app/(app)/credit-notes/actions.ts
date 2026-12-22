@@ -71,13 +71,13 @@ export async function saveCustomerCreditNoteAction(_prev: FormState = idle, form
  });
  }
 
- revalidatePath("/credit-notes"); revalidatePath("/accounts"); revalidatePath("/reports");
+ revalidatePath("/credit-notes"); revalidatePath("/accounts"); revalidatePath("/reports"); revalidatePath("/stock");
  redirect(`/credit-notes?flash=${encodeURIComponent(id ?"Credit note updated" : `Credit note #${result.credit_note_number} saved`)}`);
 }
 
 export async function deleteCustomerCreditNoteAction(id: string) {
  const session = await requireAccess(MODULE.CREDIT_NOTES, ACCESS.DELETE);
  const result = await deleteCustomerCreditNote(session.shopId, id);
- revalidatePath("/credit-notes"); revalidatePath("/accounts"); revalidatePath("/reports");
+ revalidatePath("/credit-notes"); revalidatePath("/accounts"); revalidatePath("/reports"); revalidatePath("/stock");
  redirect(result.ok ?"/credit-notes?flash=Credit%20note%20deleted" :"/credit-notes?error=Credit%20note%20could%20not%20be%20deleted");
 }

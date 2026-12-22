@@ -48,7 +48,7 @@ export default async function DayClosePage({
            Date
            <input type="date" name="date" defaultValue={activeDate} className="rounded-md border border-[var(--border)] px-2 py-1.5 text-sm" />
          </label>
-         <button type="submit" className="rounded-md bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--row-hover)]">View</button>
+         <button type="submit" className="rounded-md bg-[var(--color-teal)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">View</button>
        </form>
      </div>
 

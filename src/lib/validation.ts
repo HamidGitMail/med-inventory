@@ -450,7 +450,10 @@ export const expenseLogSchema = z.object({
  code: z.string().trim().min(1,"Choose or enter an expense."),
  date: z.string().trim().min(1,"Choose a date."),
  method: z.string().trim().default("CASH"),
- amount: z.coerce.number().positive("Amount must be greater than zero."),
+ rate: z.coerce.number().positive("Rate must be greater than zero."),
+ qty: z.coerce.number().positive("Qty must be greater than zero.").default(1),
+ markup: z.coerce.number().min(0).default(0),
+ discount: z.coerce.number().min(0).default(0),
  description: z.string().trim().max(2000).default(""),
 });
 

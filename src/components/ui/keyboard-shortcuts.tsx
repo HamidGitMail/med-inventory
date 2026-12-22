@@ -14,7 +14,10 @@ const shortcuts = [
  { key:"n", label:"New invoice", href:"/invoices" },
  { key:"b", label:"Bills", href:"/bills" },
  { key:"p", label:"Payments", href:"/payments" },
+ { key:"e", label:"Expenses", href:"/expenses" },
+ { key:"s", label:"Stock", href:"/stock" },
  { key:"r", label:"Reports", href:"/reports" },
+ { key:"t", label:"Retainers", href:"/retainers" },
 ] as const;
 
 export function KeyboardShortcuts() {

@@ -6,6 +6,7 @@ import * as yup from "yup";
 
 import { Button } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select } from "@/components/ui/form-controls";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { formatMoney } from "@/lib/utils";
 import { creditAccountBalance, creditOpenDocuments, saveCreditAction, type FormState } from "./actions";
@@ -83,10 +84,7 @@ export function CreditForm({ accounts, initialDocs }: { accounts: { id: string; 
         </Select>
       </Field>
       <Field label="Distributor" htmlFor="accountId" error={fieldError(form, "accountId")} required>
-        <Select {...bind(form, "accountId")} onChange={(e) => { form.handleChange(e); const value = e.currentTarget.value; if (!value) { setDocs([]); setApplied({}); setAvailable(0); } }}>
-          <option value="">Choose a distributor...</option>
-          {accounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.code})</option>)}
-        </Select>
+        <SearchableSelect {...bind(form, "accountId")} placeholder="Search distributor..." options={accounts.map((a) => ({ value: a.id, label: a.name, detail: a.code }))} onChange={(e) => { form.handleChange(e); if (!e.target.value) { setDocs([]); setApplied({}); setAvailable(0); } }} />
       </Field>
       <div className="rounded-[var(--radius-sm)] border border-[var(--color-teal)]/30 bg-[var(--color-teal)]/10 px-4 py-3 text-sm">
         <div className="flex items-center justify-between"><span className="font-medium text-[var(--text)]">Available distributor credit balance</span><span className="text-lg font-semibold tabular-nums text-[var(--color-teal)]">{formatMoney(available)}</span></div>

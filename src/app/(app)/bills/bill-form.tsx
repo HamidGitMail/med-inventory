@@ -8,6 +8,7 @@ import * as yup from "yup";
 
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { AppForm, bind, defaultFormData, fieldError, useServerForm } from "@/components/ui/app-form";
 import { useLabels } from"@/components/labels-context";
 import { formatMoney } from "@/lib/utils";
@@ -158,9 +159,12 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
     if (item) applyDefaults(index, name, rows[index]?.batch ?? "");
   }
 
+  const itemCounts = new Map<string, number>();
+  rows.forEach((r) => { const k = r.itemName.trim().toLowerCase(); if (k) itemCounts.set(k, (itemCounts.get(k) ?? 0) + 1); });
   const lineIssues = rows.map((l) => {
     const issues: string[] = [];
     if (!l.itemName.trim()) issues.push(`${labels.ITEM} is required.`);
+    else if ((itemCounts.get(l.itemName.trim().toLowerCase()) ?? 0) > 1) issues.push("Duplicate item — consider merging lines.");
     if (num(l.qty) <= 0) issues.push("Qty must be greater than 0.");
     if (l.pack && !PACK_RE.test(l.pack.trim())) issues.push("Pack must be like 10*10 (numbers and * only).");
     if (num(l.rate) < 0) issues.push("Rate cannot be negative.");
@@ -181,7 +185,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
           <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Quick bills are posted to the built-in <strong>QuickBill</strong> account, so no distributor needs to be created. Fill in the supplier details below.</div>
         ) : (
           <Field label="Distributor" htmlFor="accountId" error={fieldError(form, "accountId")} required>
-            <Select {...bind(form, "accountId")}><option value="">Choose a distributor...</option>{accounts.map((account) => (<option key={account.id} value={account.id}>{account.name} ({account.code})</option>))}</Select>
+            <SearchableSelect {...bind(form, "accountId")} placeholder="Search distributor..." options={accounts.map((a) => ({ value: a.id, label: a.name, detail: a.code }))} />
           </Field>
         )}
 
