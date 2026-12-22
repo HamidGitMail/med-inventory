@@ -67,12 +67,9 @@ export function RetainerForm({ accounts, initialDocs }: { accounts: { id: string
   const allocated = allocations.reduce((s, l) => s + l.amount, 0);
   const showDocs = kind !== "REFUND";
   const canAllocate = kind === "APPLY" || kind === "RECEIVE";
-  const effectiveAmount = kind === "APPLY" ? String(allocated || 0) : form.values.amount;
-
-  useEffect(() => {
-    if (kind === "APPLY") form.setFieldValue("amount", String(allocated || 0), true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind, allocated]);
+  const payAmount = Number(form.values.amount || 0);
+  const overAllocated = allocated > payAmount + 0.01;
+  const exceedsAvailable = kind !== "RECEIVE" && payAmount > available + 0.005;
 
   return (
     <AppForm form={form} className="space-y-4">
@@ -91,8 +88,8 @@ export function RetainerForm({ accounts, initialDocs }: { accounts: { id: string
         <p className="mt-1 text-xs text-[var(--color-teal)]">Receive credits (+). Apply/Refund debits (-) and cannot exceed available balance.</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={kind === "APPLY" ? "Amount to apply (from retainer)" : kind === "REFUND" ? "Amount to refund" : "Amount received as retainer"} htmlFor="amount" error={fieldError(form, "amount")} hint={kind === "APPLY" ? "Calculated from allocations below" : "Required, greater than 0"}>
-          <Input {...bind(form, "amount")} type="number" step="0.01" min="0.01" readOnly={kind === "APPLY"} />
+        <Field label={kind === "APPLY" ? "Amount to apply (from retainer)" : kind === "REFUND" ? "Amount to refund" : "Amount received as retainer"} htmlFor="amount" error={fieldError(form, "amount")}>
+          <Input {...bind(form, "amount")} type="number" step="0.01" min="0.01" />
         </Field>
         <Field label="Date" htmlFor="date" error={fieldError(form, "date")} required>
           <Input {...bind(form, "date")} type="date" />
@@ -124,14 +121,17 @@ export function RetainerForm({ accounts, initialDocs }: { accounts: { id: string
       ) : <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Refund pays retainer back to the customer and reduces the available retainer balance. It does not apply to invoices.</p>}
 
       <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm" data-guide="retainers-save">
-        <div className="flex justify-between"><span className="text-[var(--text-muted)]">Amount</span><span className="font-medium">{formatMoney(Number(effectiveAmount || 0))}</span></div>
+        <div className="flex justify-between"><span className="text-[var(--text-muted)]">Amount</span><span className="font-medium">{formatMoney(payAmount)}</span></div>
         {showDocs ? <div className="flex justify-between"><span className="text-[var(--text-muted)]">Applied to invoices</span><span className="font-medium">{formatMoney(allocated)}</span></div> : null}
+        {showDocs && kind === "RECEIVE" ? <div className="flex justify-between"><span className="text-[var(--text-muted)]">To retainer</span><span className="font-medium">{formatMoney(Math.max(payAmount - allocated, 0))}</span></div> : null}
         <div className="flex justify-between"><span className="text-[var(--text-muted)]">Balance effect</span><span className={kind === "RECEIVE" ? "font-semibold text-[var(--color-teal)]" : "font-semibold text-rose-700"}>
-          {kind === "RECEIVE" ? `+${formatMoney(Math.max(Number(effectiveAmount || 0) - allocated, 0))} credited` : `-${formatMoney(Number(effectiveAmount || 0))} debited`}
+          {kind === "RECEIVE" ? `+${formatMoney(Math.max(payAmount - allocated, 0))} credited` : `-${formatMoney(payAmount)} debited`}
         </span></div>
       </div>
+      {overAllocated ? <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">Allocated amount exceeds the transaction amount.</p> : null}
+      {exceedsAvailable ? <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">Amount exceeds available retainer balance.</p> : null}
       {state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
-      <Button type="submit" disabled={form.isSubmitting || !form.isValid}><Save size={16} /> {form.isSubmitting ? "Saving..." : "Save retainer transaction"}</Button>
+      <Button type="submit" disabled={form.isSubmitting || !form.isValid || overAllocated || exceedsAvailable}><Save size={16} /> {form.isSubmitting ? "Saving..." : "Save retainer transaction"}</Button>
     </AppForm>
   );
 }
