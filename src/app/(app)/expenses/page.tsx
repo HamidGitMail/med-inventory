@@ -30,6 +30,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
  ]);
 
  const total = logs.reduce((sum, row) => sum + Number(row.amount), 0);
+ const editingLogMeta = splitLogMethod(editingLog?.description ?? null);
 
  return (
  <div className="">
@@ -77,8 +78,16 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
  </ScrollableTable>
  )}
 
- <Card className="h-fit"><CardHeader><CardTitle>{activeTab ==="codes" ? (editingCode ?"Edit expense" :"New expense") : (editingLog ?"Edit log" :"New log")}</CardTitle></CardHeader><CardBody>{activeTab ==="codes" ? <ExpenseCodeForm key={editingCode?.id ??"new-code"} item={editingCode ? { id: editingCode.id, expense: editingCode.expense, description: editingCode.description, rate: String(editingCode.rate) } : null} /> : <ExpenseLogForm key={editingLog?.id ??"new-log"} item={editingLog ? { id: editingLog.id, expense_code: (editingLog as any).expense_code ?? codes.find(c => c.expense === editingLog.expense)?.id ?? "", date: new Date(editingLog.entry_date), method: (editingLog as any).method ?? "CASH", amount: String(editingLog.amount ?? ""), description: editingLog.description } : null} codes={codes.map(c=>({ id: c.id, expense: c.expense, rate: String(c.rate) }))} />}</CardBody></Card>
+ <Card className="h-fit"><CardHeader><CardTitle>{activeTab ==="codes" ? (editingCode ?"Edit expense" :"New expense") : (editingLog ?"Edit log" :"New log")}</CardTitle></CardHeader><CardBody>{activeTab ==="codes" ? <ExpenseCodeForm key={editingCode?.id ??"new-code"} item={editingCode ? { id: editingCode.id, expense: editingCode.expense, description: editingCode.description, rate: String(editingCode.rate) } : null} /> : <ExpenseLogForm key={editingLog?.id ??"new-log"} item={editingLog ? { id: editingLog.id, expense_code: (editingLog as any).expense_code ?? codes.find(c => c.expense === editingLog.expense)?.id ?? "", date: new Date(editingLog.entry_date), method: editingLogMeta.method, amount: String(editingLog.amount ?? ""), description: editingLogMeta.description } : null} codes={codes.map(c=>({ id: c.id, expense: c.expense, rate: String(c.rate) }))} />}</CardBody></Card>
  </SplitWorkspace>
  </div>
  );
+}
+
+function splitLogMethod(description: string | null) {
+ const match = /^\[(CASH|CHEQUE|TRANSFER|OTHER)\]\s*/.exec(description ?? "");
+ return {
+ method: match?.[1] ?? "CASH",
+ description: (description ?? "").replace(/^\[(CASH|CHEQUE|TRANSFER|OTHER)\]\s*/, ""),
+ };
 }

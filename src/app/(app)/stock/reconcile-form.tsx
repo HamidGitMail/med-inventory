@@ -7,6 +7,7 @@ import * as yup from "yup";
 import { Button } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select } from "@/components/ui/form-controls";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
+import { useLabels } from"@/components/labels-context";
 import { reconcileStock, type FormState } from "./actions";
 
 function packFactor(pack: string | null | undefined) {
@@ -29,6 +30,7 @@ const schema = yup.object({
 type Values = yup.InferType<typeof schema>;
 
 export function ReconcileForm({ items }: { items: { id: string; name: string; pack?: string | null }[] }) {
+  const labels = useLabels();
   const [state, formAction] = useActionState<FormState, FormData>(reconcileStock, { status: "idle" });
 
   const form = useServerForm<Values>({
@@ -54,7 +56,7 @@ export function ReconcileForm({ items }: { items: { id: string; name: string; pa
   return (
     <AppForm form={form} className="space-y-4">
       <RequiredFieldsNote />
-      <Field label="Item" htmlFor="itemId" error={fieldError(form, "itemId")} required>
+      <Field label={labels.ITEM} htmlFor="itemId" error={fieldError(form, "itemId")} required>
         <Select {...bind(form, "itemId")}>
           <option value="">Choose item...</option>
           {items.map((item) => (
@@ -62,7 +64,7 @@ export function ReconcileForm({ items }: { items: { id: string; name: string; pa
           ))}
         </Select>
       </Field>
-      <Field label="Batch" htmlFor="batch" error={fieldError(form, "batch")} hint="Optional (leave blank for default batch)">
+      <Field label={labels.CODE} htmlFor="batch" error={fieldError(form, "batch")} hint="Optional (leave blank for default batch)">
         <Input {...bind(form, "batch")} placeholder="Optional batch" className="uppercase" />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">

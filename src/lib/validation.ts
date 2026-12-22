@@ -425,13 +425,11 @@ export const expenseCodeSchema = z.object({
 
 export const expenseLogSchema = z.object({
  id: z.string().trim().optional(),
- expense: z.string().trim().min(1,"Choose or enter an expense."),
+ code: z.string().trim().min(1,"Choose or enter an expense."),
+ date: z.string().trim().min(1,"Choose a date."),
+ method: z.string().trim().default("CASH"),
+ amount: z.coerce.number().positive("Amount must be greater than zero."),
  description: z.string().trim().max(2000).default(""),
- entryDate: z.string().trim().min(1,"Choose a date."),
- discount: z.coerce.number().min(0).default(0),
- markup: z.coerce.number().min(0).default(0),
- rate: z.coerce.number().min(0).default(0),
- qty: z.coerce.number().positive("Quantity must be more than zero.").default(1),
 });
 
 export const stockReconcileSchema = z.object({

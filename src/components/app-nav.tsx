@@ -33,6 +33,7 @@ import { Badge } from"@/components/ui/badge";
 import { KeyboardShortcuts, ShortcutHint } from"@/components/ui/keyboard-shortcuts";
 import { MobileDrawer } from"@/components/ui/mobile-drawer";
 import { NotificationBell, type Alert } from"@/components/ui/notification-bell";
+import { useLabels } from"@/components/labels-context";
 import { cn } from"@/lib/utils";
 
 type NavItem = {
@@ -99,10 +100,11 @@ const sections: NavSection[] = [
  },
 ];
 
-function navSectionsFor(access: Record<string, number>, isSuperAdmin: boolean): NavSection[] {
+function navSectionsFor(access: Record<string, number>, isSuperAdmin: boolean, labelOverrides?: Record<string, string>): NavSection[] {
  const canRead = (mod?: string) => !mod || isSuperAdmin || ((access[mod] ?? 0) & 1) === 1;
+ const applyLabel = (item: NavItem) => labelOverrides?.[item.href] ? { ...item, label: labelOverrides[item.href] } : item;
  const shopSections = sections
- .map((section) => ({ ...section, items: section.items.filter((item) => canRead(item.module)) }))
+ .map((section) => ({ ...section, items: section.items.filter((item) => canRead(item.module)).map(applyLabel) }))
  .filter((section) => section.items.length > 0);
 
  return isSuperAdmin
@@ -257,7 +259,9 @@ function AppNav({
  alerts?: Alert[];
 }) {
  const pathname = usePathname();
- const navSections = navSectionsFor(moduleAccess, isSuperAdmin);
+ const labels = useLabels();
+ const labelOverrides = { "/items": labels.ITEM + "s" };
+ const navSections = navSectionsFor(moduleAccess, isSuperAdmin, labelOverrides);
  const allItems = navSections.flatMap((section) => section.items);
  const initials = userName.slice(0, 2).toUpperCase();
  const toggleLabel = collapsed ?"Expand sidebar" :"Collapse sidebar";
@@ -511,7 +515,9 @@ export function AppShell({
 }) {
  const pathname = usePathname();
  const [collapsed, setCollapsed] = useState(false);
- const crumbs = breadcrumbsFor(pathname, navSectionsFor(moduleAccess, isSuperAdmin));
+ const labels = useLabels();
+ const labelOverrides = { "/items": labels.ITEM + "s" };
+ const crumbs = breadcrumbsFor(pathname, navSectionsFor(moduleAccess, isSuperAdmin, labelOverrides));
 
  return (
  <>

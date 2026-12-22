@@ -6,6 +6,8 @@ export const creds = {
 };
 
 export async function login(page: Page, loginName = creds.login, password = creds.password) {
+  // /login redirects an existing session to /dashboard, so clear it when switching users.
+  await page.context().clearCookies();
   await page.goto("/login");
   await page.locator("#loginName").fill(loginName);
   await page.locator("#password").fill(password);
@@ -44,12 +46,17 @@ export async function gotoAndExpectHeading(page: Page, path: string, heading: st
   await expect(page.getByRole("heading", { name: heading }).first()).toBeVisible();
 }
 
+// Item pickers are identified by their datalist, not by placeholder text,
+// because the shop's custom ITEM label changes the placeholder.
+const itemPicker =
+  'input[list="invoice-items"], input[list="bill-items"], input[list="cn-item-options"], input[list="dcn-item-options"]';
+
 export function gridLineItemsTable(page: Page) {
   // Lists share the page with the editor, so scope grid assertions to the
   // table that actually contains the item picker.
   return page
     .locator("table")
-    .filter({ has: page.locator('input[placeholder="Item"], input[placeholder="Item name"]') })
+    .filter({ has: page.locator(itemPicker) })
     .first();
 }
 
@@ -57,19 +64,29 @@ export function gridRows(page: Page) {
   // Issue/warning rows are also <tr> elements; only data rows own an item picker.
   return gridLineItemsTable(page)
     .locator("tbody tr")
-    .filter({ has: page.locator('input[placeholder="Item"], input[placeholder="Item name"]') });
+    .filter({ has: page.locator(itemPicker) });
 }
 
 export async function expectGridLine(page: Page) {
   const table = gridLineItemsTable(page);
-  await expectGridColumns(page, ["#", "Item *"], table);
+  await expect(table.locator("thead th").first()).toHaveText("#");
+  await expect(table.locator("thead th").nth(1)).toContainText(" *");
   await expect(table.locator("p", { hasText: /^Line 1$/ })).toHaveCount(0);
 }
 
-export async function expectGridColumns(page: Page, columns: string[], table = gridLineItemsTable(page)) {
+export async function customItemLabel(page: Page) {
+  const header = await gridLineItemsTable(page).locator("thead th").nth(1).textContent();
+  return (header ?? "Item *").replace(/\s*\*\s*$/, "").trim() || "Item";
+}
+
+export async function expectGridColumns(
+  page: Page,
+  columns: (string | RegExp)[],
+  table = gridLineItemsTable(page),
+) {
   for (const column of columns) {
-    const escaped = column.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    await expect(table.locator("thead th").filter({ hasText: new RegExp(`^${escaped}$`) })).toBeVisible();
+    const pattern = typeof column === "string" ? new RegExp(`^${column.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) : column;
+    await expect(table.locator("thead th").filter({ hasText: pattern })).toBeVisible();
   }
 }
 

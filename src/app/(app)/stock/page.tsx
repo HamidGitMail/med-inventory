@@ -8,8 +8,9 @@ import { Flash } from"@/components/ui/flash";
 import { Input } from"@/components/ui/form-controls";
 import { ScrollableTable } from"@/components/ui/scrollable-table";
 import { SplitWorkspace } from"@/components/ui/split-workspace";
+import { labelDefaults, type LabelMap } from"@/components/labels-context";
 import { requireSession } from"@/lib/auth";
-import { getItemHistory, listItems, listReconciliations, listStock, nearExpiryReturnable } from"@/lib/procedures";
+import { getItemHistory, getLabelMap, listItems, listReconciliations, listStock, nearExpiryReturnable } from"@/lib/procedures";
 import { formatDate, formatMoney } from"@/lib/utils";
 
 import { ReconcileForm } from"./reconcile-form";
@@ -29,13 +30,15 @@ export default async function StockPage({
  const { tab, q ="", flash, history } = await searchParams;
  const activeTab = tab === "returnable" ? "returnable" : tab === "reconciliations" ? "reconciliations" : "stock";
 
- const [stock, reconciliations, items, movements, returnable] = await Promise.all([
+ const [stock, reconciliations, items, movements, returnable, rawLabels] = await Promise.all([
  activeTab === "stock" ? listStock(session.shopId, q) : Promise.resolve([]),
  activeTab === "stock" || activeTab === "reconciliations" ? listReconciliations(session.shopId, q) : Promise.resolve([]),
  activeTab === "stock" ? listItems(session.shopId,"") : Promise.resolve([]),
  activeTab === "stock" && history ? getItemHistory(session.shopId, history) : Promise.resolve([]),
  activeTab === "returnable" ? nearExpiryReturnable(session.shopId, 180) : Promise.resolve([]),
+ getLabelMap(session.shopId),
  ]);
+ const cl = { ...labelDefaults, ...rawLabels } as LabelMap;
 
  const tabs = [
  { key: "stock", label: "Stock" },
@@ -65,7 +68,7 @@ export default async function StockPage({
  <form method="get" className="relative w-full sm:w-56" data-guide="stock-search">
  <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
  <input type="hidden" name="tab" value="stock" />
- <Input name="q" defaultValue={q} placeholder="Item or batch..." className="pl-9" />
+ <Input name="q" defaultValue={q} placeholder={`${cl.ITEM} or ${cl.CODE.toLowerCase()}...`} className="pl-9" />
  </form>
  }
  actions={<ExportMenu view="stock" />}
@@ -86,7 +89,7 @@ export default async function StockPage({
  <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
  <th className="px-5 py-3 font-semibold">Date</th>
  <th className="px-3 py-3 font-semibold">Movement</th>
- <th className="px-3 py-3 font-semibold">Batch</th>
+ <th className="px-3 py-3 font-semibold">{cl.CODE}</th>
  <th className="px-3 py-3 text-right font-semibold">Qty</th>
  <th className="px-5 py-3 text-right font-semibold">Amount</th>
  </tr>
@@ -120,8 +123,8 @@ export default async function StockPage({
  data-guide="stock-onhand"
  head={
  <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
- <th className="px-5 py-3 font-semibold">Item</th>
- <th className="px-3 py-3 font-semibold">Batch</th>
+ <th className="px-5 py-3 font-semibold">{cl.ITEM}</th>
+ <th className="px-3 py-3 font-semibold">{cl.CODE}</th>
  <th className="px-3 py-3 text-right font-semibold">Qty</th>
  <th className="px-3 py-3 text-right font-semibold">Units</th>
  <th className="px-3 py-3 font-semibold">Expiry</th>
@@ -156,8 +159,8 @@ export default async function StockPage({
  data-guide="stock-returnable"
  head={
  <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
- <th className="px-5 py-3 font-semibold">Item</th>
- <th className="px-3 py-3 font-semibold">Batch</th>
+ <th className="px-5 py-3 font-semibold">{cl.ITEM}</th>
+ <th className="px-3 py-3 font-semibold">{cl.CODE}</th>
  <th className="px-3 py-3 text-right font-semibold">Qty</th>
  <th className="px-3 py-3 text-right font-semibold">Value</th>
  <th className="px-3 py-3 font-semibold">Expiry</th>
@@ -193,8 +196,8 @@ export default async function StockPage({
  head={
  <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
  <th className="px-5 py-3 font-semibold">Date</th>
- <th className="px-3 py-3 font-semibold">Item</th>
- <th className="px-3 py-3 font-semibold">Batch</th>
+ <th className="px-3 py-3 font-semibold">{cl.ITEM}</th>
+ <th className="px-3 py-3 font-semibold">{cl.CODE}</th>
  <th className="px-5 py-3 text-right font-semibold">Adjustment</th>
  </tr>
  }

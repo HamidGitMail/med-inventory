@@ -3,6 +3,7 @@
 import { Prisma } from"@prisma/client";
 
 import { prisma } from"@/lib/db";
+import { DEFAULT_LABELS } from"@/lib/labels";
 import { getSession } from"@/lib/session";
 
 /**
@@ -204,7 +205,8 @@ async function recordWrite(sql: string, result: WriteResult) {
  const match = WRITE_FUNCTION.exec(sql);
  if (!match) return;
  const session = await getSession();
- if (!session) return;
+ // Super-admin writes have no tenant shop; AuditLog.shopId requires a real shop row.
+ if (!session || session.isSuperAdmin || !session.shopId) return;
 
  const name = match[1];
  const cut = name.lastIndexOf("_");
@@ -1395,7 +1397,7 @@ export async function saveCustomLabel(input: { shopId: string; id?: string | nul
 }
 export async function getLabelMap(shopId: string): Promise<Record<string, string>> {
  const rows = await listCustomLabels(shopId);
- const map: Record<string, string> = {};
+ const map: Record<string, string> = { ...DEFAULT_LABELS };
  for (const r of rows) if (r.label_value) map[r.label_key] = r.label_value;
  return map;
 }

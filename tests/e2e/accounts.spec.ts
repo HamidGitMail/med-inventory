@@ -15,6 +15,9 @@ test.describe("accounts", () => {
     await page.getByRole("button", { name: "Add account" }).click();
 
     await expect(page.getByText("Account added")).toBeVisible();
+    const search = page.locator('[data-guide="accounts-search"] input[name="q"]');
+    await search.fill(first);
+    await search.press("Enter");
     await expect(page.getByRole("link", { name: new RegExp(first) }).first()).toBeVisible();
   });
 

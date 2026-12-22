@@ -10,7 +10,8 @@ test.describe("dashboard and search", () => {
     await expect(page.getByRole("link", { name: "Add item" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Record payment" })).toBeVisible();
     const kpis = page.locator('[data-guide="dashboard-kpis"]');
-    await expect(kpis.getByText("Items", { exact: true })).toBeVisible();
+    const itemNavLabel = (await page.locator('a[href="/items"]').first().textContent())?.trim() || "Items";
+    await expect(kpis.getByText(itemNavLabel, { exact: true })).toBeVisible();
     await expect(kpis.getByText("Accounts", { exact: true })).toBeVisible();
   });
 

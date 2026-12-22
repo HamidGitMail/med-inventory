@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { login, expectGridLine, expectGridColumns, gridLineItemsTable, gridRows } from "./helpers";
+import { login, customItemLabel, expectGridLine, expectGridColumns, gridLineItemsTable, gridRows } from "./helpers";
 
 test.describe("credit note forms - line items grid", () => {
   test.beforeEach(async ({ page }) => {
@@ -14,11 +14,12 @@ test.describe("credit note forms - line items grid", () => {
     await expectGridLine(page);
 
     const table = gridLineItemsTable(page);
-    await expectGridColumns(page, ["#", "Item *", "Qty *", "Rate / MRP", "Disc%", "GST%", "Amount"], table);
+    const itemLabel = await customItemLabel(page);
+    await expectGridColumns(page, ["#", `${itemLabel} *`, "Qty *", "Rate / MRP", "Disc%", "GST%", "Amount"], table);
 
     const rows = gridRows(page);
     await expect(rows.first()).toBeVisible();
-    await expect(rows.first().locator('input[placeholder="Item name"]')).toBeVisible();
+    await expect(rows.first().locator('input[list="cn-item-options"]')).toBeVisible();
 
     await page.getByRole("button", { name: "Add line" }).click();
     await expect(rows).toHaveCount(2);
@@ -46,7 +47,8 @@ test.describe("credit note forms - line items grid", () => {
     await itemInput.blur();
 
     // form is invalid when required fields/lines are invalid
-    await expect(page.getByText("Item is required.")).toBeVisible();
+    const itemLabel = await customItemLabel(page);
+    await expect(page.getByText(`${itemLabel} is required.`)).toBeVisible();
     await expect(page.getByRole("button", { name: /Save credit note/ })).toBeDisabled();
   });
 
@@ -58,7 +60,8 @@ test.describe("credit note forms - line items grid", () => {
     await expectGridLine(page);
 
     const table = gridLineItemsTable(page);
-    await expectGridColumns(page, ["#", "Item *", "Batch", "Qty *", "Pack", "Expiry", "Rate", "Disc%", "GST%", "Amount"], table);
+    const itemLabel = await customItemLabel(page);
+    await expectGridColumns(page, ["#", `${itemLabel} *`, "Batch", "Qty *", "Pack", "Expiry", "Rate", "Disc%", "GST%", "Amount"], table);
 
     const row = gridRows(page).first();
     await expect(row).toBeVisible();
@@ -87,7 +90,8 @@ test.describe("credit note forms - line items grid", () => {
     const itemInput = row.locator('input[list="dcn-item-options"]');
     await itemInput.click();
     await itemInput.blur();
-    await expect(page.getByText("Item is required.")).toBeVisible();
+    const itemLabel = await customItemLabel(page);
+    await expect(page.getByText(`${itemLabel} is required.`)).toBeVisible();
 
     // required form fields show errors (validateOnMount + touched after interaction)
     const noteNumber = page.locator('input[name="noteNumber"]');

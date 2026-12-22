@@ -8,6 +8,7 @@ import { ACCESS, MODULE } from"@/lib/modules";
 import {
  deleteExpenseCode as deleteCode,
  deleteExpenseLog as deleteLog,
+ getExpenseCode as getCode,
  saveExpenseCode as saveCode,
  saveExpenseLog as saveLog,
 } from"@/lib/procedures";
@@ -49,18 +50,32 @@ export async function saveExpenseLog(_prev: FormState = idle, formData: FormData
  const session = await requireSession();
  const parsed = expenseLogSchema.safeParse({
  id: field(formData,"id") || undefined,
- expense: field(formData,"expense"),
+ code: field(formData,"code"),
+ date: field(formData,"date"),
+ method: field(formData,"method") || "CASH",
+ amount: field(formData,"amount"),
  description: field(formData,"description"),
- entryDate: field(formData,"entryDate"),
- discount: field(formData,"discount") ||"0",
- markup: field(formData,"markup") ||"0",
- rate: field(formData,"rate") ||"0",
- qty: field(formData,"qty") ||"1",
  });
  if (!parsed.success) {
  return { status:"error", message:"Please fix the fields below.", errors: issuesToErrors(parsed.error.issues) };
  }
- const result = await saveLog({ shopId: session.shopId, ...parsed.data });
+ const code = await getCode(session.shopId, parsed.data.code);
+ if (!code) {
+ return { status:"error", message:"That expense no longer exists.", errors: { code: ["Select a valid expense."] } };
+ }
+ // ExpenseLog stores a single amount (rate * qty); keep the payment method in the description.
+ const tag = parsed.data.method && parsed.data.method !=="CASH" ? `[${parsed.data.method}] ` : "";
+ const result = await saveLog({
+ shopId: session.shopId,
+ id: parsed.data.id,
+ expense: code.expense,
+ description: `${tag}${parsed.data.description}`,
+ entryDate: parsed.data.date,
+ discount: 0,
+ markup: 0,
+ rate: parsed.data.amount,
+ qty: 1,
+ });
  if (!result.ok) return { status:"error", message:"The expense log could not be saved." };
  revalidatePath("/expenses");
  redirect(`/expenses?tab=logs&flash=${encodeURIComponent(parsed.data.id ?"Log updated" :"Log added")}`);

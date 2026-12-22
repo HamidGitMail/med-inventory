@@ -7,7 +7,8 @@ test.describe("items", () => {
   test("create, edit and delete an item", async ({ page }) => {
     const name = uniqueName("E2E Item");
     await page.goto("/items");
-    await expect(page.getByRole("heading", { name: "Items" })).toBeVisible();
+    const itemLabel = (await page.locator("h1").textContent())?.replace(/s$/i, "").trim() || "Item";
+    await expect(page.getByRole("heading", { name: `${itemLabel}s` })).toBeVisible();
 
     await page.locator("#name").fill(name);
     await page.locator("#pack").fill("10*10");
@@ -21,7 +22,7 @@ test.describe("items", () => {
 
     // edit
     await page.getByRole("link", { name: `Edit ${name}` }).click();
-    await expect(page.getByRole("heading", { name: "Edit item" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: `Edit ${itemLabel.toLowerCase()}` })).toBeVisible();
     await page.locator("#manufacturer").fill("E2E Pharma Updated");
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByText("Item updated")).toBeVisible();
@@ -38,7 +39,8 @@ test.describe("items", () => {
     // required
     await page.locator("#name").fill("");
     await page.locator("#name").blur();
-    await expect(page.getByText("Item name is required")).toBeVisible();
+    const itemLabel = (await page.locator("h1").textContent())?.replace(/s$/i, "").trim() || "Item";
+    await expect(page.getByText(`${itemLabel} name is required`)).toBeVisible();
 
     // duplicate (seeded item)
     await page.locator("#name").fill("Paracetamol 500mg");

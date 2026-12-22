@@ -2,6 +2,8 @@
 
 import { createContext, useContext, type ReactNode } from"react";
 
+import { DEFAULT_LABELS } from"@/lib/labels";
+
 export type LabelMap = {
  ITEM: string;
  CODE: string;
@@ -10,13 +12,7 @@ export type LabelMap = {
  HSNCODE: string;
 };
 
-const defaults: LabelMap = {
- ITEM: "Item",
- CODE: "Batch",
- MARKUP: "Markup",
- MARKUPAMOUNT: "Markup Amount",
- HSNCODE: "HSN Code",
-};
+const defaults: LabelMap = DEFAULT_LABELS;
 
 const LabelsCtx = createContext<LabelMap>(defaults);
 

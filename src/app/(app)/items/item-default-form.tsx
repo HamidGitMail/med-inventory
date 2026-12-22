@@ -7,6 +7,7 @@ import * as yup from "yup";
 import { Button } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote } from "@/components/ui/form-controls";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
+import { useLabels } from"@/components/labels-context";
 import type { SimpleFormState } from "@/lib/form-state";
 import { saveItemDefault } from "./actions";
 
@@ -26,6 +27,7 @@ const schema = yup.object({
 type Values = yup.InferType<typeof schema>;
 
 export function ItemDefaultForm({ itemId }: { itemId: string }) {
+  const labels = useLabels();
   const [state, formAction] = useActionState<SimpleFormState, FormData>(saveItemDefault, { status: "idle" });
   const form = useServerForm<Values>({
     initialValues: { itemId, batch: "", defaultRate: "", defaultMrp: "", billDiscount: "", billVat: "", invoiceDiscount: "", invoiceMarkup: "" },
@@ -38,7 +40,7 @@ export function ItemDefaultForm({ itemId }: { itemId: string }) {
   return (
     <AppForm form={form} className="grid gap-3 sm:grid-cols-2">
       <input type="hidden" name="itemId" value={itemId} />
-      <Field label="Batch" htmlFor="batch" error={fieldError(form, "batch")} hint="Blank = all batches">
+      <Field label={labels.CODE} htmlFor="batch" error={fieldError(form, "batch")} hint="Blank = all batches">
         <Input {...bind(form, "batch")} placeholder="Blank = all batches" maxLength={60} />
       </Field>
       <Field label="Default rate" htmlFor="defaultRate" error={fieldError(form, "defaultRate")} hint="0 or more">
@@ -56,7 +58,7 @@ export function ItemDefaultForm({ itemId }: { itemId: string }) {
       <Field label="Invoice discount %" htmlFor="invoiceDiscount" error={fieldError(form, "invoiceDiscount")} hint="0 or more">
         <Input {...bind(form, "invoiceDiscount")} type="number" step="0.01" min="0" />
       </Field>
-      <Field label="Invoice markup % (applied as GST)" htmlFor="invoiceMarkup" error={fieldError(form, "invoiceMarkup")} hint="0 or more">
+      <Field label={`Invoice ${labels.MARKUP.toLowerCase()} % (applied as GST)`} htmlFor="invoiceMarkup" error={fieldError(form, "invoiceMarkup")} hint="0 or more">
         <Input {...bind(form, "invoiceMarkup")} type="number" step="0.01" min="0" />
       </Field>
       <div className="sm:col-span-2 flex items-center justify-between gap-3">

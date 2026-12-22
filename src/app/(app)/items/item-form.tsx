@@ -8,6 +8,7 @@ import * as yup from "yup";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
+import { useLabels } from"@/components/labels-context";
 
 import { saveItem, type FormState } from "./actions";
 
@@ -29,13 +30,13 @@ function normalizeLookup(value: string) {
   return value.trim().toLocaleLowerCase();
 }
 
-function makeSchema(existingItems: ExistingItem[], currentId: string) {
+function makeSchema(existingItems: ExistingItem[], currentId: string, itemLabel = "Item") {
   return yup.object({
     id: yup.string(),
     name: yup
       .string()
       .trim()
-      .required("Item name is required")
+      .required(`${itemLabel} name is required`)
       .max(120, "Name is too long")
       .test("unique-name", "An item with that name already exists", (value) => {
         const name = normalizeLookup(value ?? "");
@@ -76,10 +77,11 @@ export function ItemForm({
   groups: { id: string; name: string }[];
   existingItems: ExistingItem[];
 }) {
+  const labels = useLabels();
   const [state, formAction] = useActionState<FormState, FormData>(saveItem, { status: "idle" });
   const schema = useMemo(
-    () => makeSchema(existingItems, item?.id ?? ""),
-    [existingItems, item?.id]
+    () => makeSchema(existingItems, item?.id ?? "", labels.ITEM),
+    [existingItems, item?.id, labels.ITEM]
   );
 
   const form = useServerForm<Values>({
@@ -104,7 +106,7 @@ export function ItemForm({
       <RequiredFieldsNote />
       {item ? <input type="hidden" name="id" value={item.id} /> : null}
 
-      <Field label="Item name" htmlFor="name" error={fieldError(form, "name")} required>
+      <Field label={`${labels.ITEM} name`} htmlFor="name" error={fieldError(form, "name")} required>
         <Input {...bind(form, "name")} placeholder="e.g. Paracetamol 500mg" maxLength={120} />
       </Field>
 

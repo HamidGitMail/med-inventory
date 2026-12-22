@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+﻿import { test, expect } from "@playwright/test";
 import { login, gridRows } from "./helpers";
 
 test.describe("calculations and data scenarios", () => {
@@ -97,7 +97,7 @@ test.describe("calculations and data scenarios", () => {
     await expect(page.getByRole("heading", { name: "Customer credit notes" })).toBeVisible();
 
     const row = gridRows(page).first();
-    await row.locator('input[placeholder="Item name"]').fill("Cetirizine 10mg");
+    await row.locator('input[list="cn-item-options"]').fill("Cetirizine 10mg");
     await page.waitForTimeout(200);
     const nums = row.locator('input[type="number"]');
     await nums.nth(0).fill("4");
@@ -113,7 +113,7 @@ test.describe("calculations and data scenarios", () => {
 
     await page.getByRole("button", { name: "Add line" }).click();
     const row2 = gridRows(page).nth(1);
-    await row2.locator('input[placeholder="Item name"]').fill("ORS Powder");
+    await row2.locator('input[list="cn-item-options"]').fill("ORS Powder");
     const nums2 = row2.locator('input[type="number"]');
     await nums2.nth(0).fill("2");
     await nums2.nth(1).fill("50");
@@ -235,6 +235,30 @@ test.describe("calculations and data scenarios", () => {
     await expect(page.locator("#newUnits")).toHaveValue("30");
     await page.locator("#newQty").fill("1.5");
     await expect(page.locator("#newUnits")).toHaveValue("15");
+  });
+
+  test("invoice: zero-tax discount-only, full payment, overpayment and discount validation", async ({ page }) => {
+    await page.goto("/invoices");
+    await page.locator("#accountId").selectOption({ index: 1 });
+    await page.locator("#invoiceType").selectOption("3");
+    await page.locator("#amount").fill("1000");
+    await page.locator("#markup").fill("0");
+    await page.locator("#discountPct").fill("10");
+
+    const totals = page.locator("dl").filter({ hasText: "Invoice amount" });
+    await expect(totals).toContainText("1,000.00");
+    await expect(totals).toContainText("100.00");
+    await expect(totals).toContainText("900.00");
+
+    await page.locator("#amountPaid").fill("900");
+    await expect(totals.locator("dd").last()).toContainText("0.00");
+    await page.locator("#amountPaid").fill("1000");
+    await expect(totals.locator("dd").last()).toContainText("-100.00");
+
+    await page.locator("#discountPct").fill("101");
+    await page.locator("#discountPct").blur();
+    await expect(page.getByText("Discount must be 0-100")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save invoice" })).toBeDisabled();
   });
 });
 

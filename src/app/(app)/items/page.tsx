@@ -11,8 +11,9 @@ import { Flash } from"@/components/ui/flash";
 import { Field, Input } from"@/components/ui/form-controls";
 import { ScrollableTable } from"@/components/ui/scrollable-table";
 import { SplitWorkspace } from"@/components/ui/split-workspace";
+import { labelDefaults, type LabelMap } from"@/components/labels-context";
 import { requireSession } from"@/lib/auth";
-import { getItem, listGroups, listItemDefaults, listItems } from"@/lib/procedures";
+import { getItem, getLabelMap, listGroups, listItemDefaults, listItems } from"@/lib/procedures";
 import { formatDate } from"@/lib/utils";
 
 import { ItemHistoryDialog } from"@/components/ui/item-history-dialog";
@@ -28,14 +29,16 @@ export default async function ItemsPage({
  const session = await requireSession();
  const { q ="", edit, defaults, flash, error } = await searchParams;
 
- const [items, catalogItems, groups, editingItem, defaultsItem, defaultRows] = await Promise.all([
+ const [items, catalogItems, groups, editingItem, defaultsItem, defaultRows, rawLabels] = await Promise.all([
  listItems(session.shopId, q),
  listItems(session.shopId, ""),
  listGroups(session.shopId),
  edit ? getItem(session.shopId, edit) : Promise.resolve(null),
  defaults ? getItem(session.shopId, defaults) : Promise.resolve(null),
  defaults ? listItemDefaults(session.shopId) : Promise.resolve([]),
+ getLabelMap(session.shopId),
  ]);
+ const cl = { ...labelDefaults, ...rawLabels } as LabelMap;
  const defaultsForItem = defaultRows.filter((row) => row.item_id === defaults);
 
  const itemGroups = groups
@@ -61,10 +64,10 @@ export default async function ItemsPage({
  <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
  <div>
  <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
- Items
+ {cl.ITEM}s
  </h1>
  <p className="mt-1 text-sm text-[var(--text-muted)]">
- {items.length} item{items.length === 1 ?"" :"s"} in your catalogue
+ {items.length} {cl.ITEM.toLowerCase()}{items.length === 1 ?"" :"s"} in your catalogue
  {q ? ` matching "${q}"` :""}.
  </p>
  </div>
@@ -99,7 +102,7 @@ export default async function ItemsPage({
  <ExportMenu view="items" />
  <Link href="/items" className={buttonClasses("primary")}>
  <Plus size={16} />
- New item
+ New {cl.ITEM.toLowerCase()}
  </Link>
  </div>
  }
@@ -107,7 +110,7 @@ export default async function ItemsPage({
  <ScrollableTable
  head={
  <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
- <th className="px-5 py-3 font-semibold">Item</th>
+ <th className="px-5 py-3 font-semibold">{cl.ITEM}</th>
  <th className="px-3 py-3 font-semibold">Pack</th>
  <th className="px-3 py-3 font-semibold">Group</th>
  <th className="px-3 py-3 font-semibold">Location</th>
@@ -119,7 +122,7 @@ export default async function ItemsPage({
  empty={
  <div className="rounded-[var(--radius-sm)] border border-dashed border-[var(--border)] px-6 py-12 text-center">
  <p className="text-sm font-medium text-[var(--text)]">
- {q ?"No items match your search." :"No items yet."}
+ {q ? `No ${cl.ITEM.toLowerCase()}s match your search.` : `No ${cl.ITEM.toLowerCase()}s yet.`}
  </p>
  <p className="mt-1 text-sm text-[var(--text-muted)]">
  {q
@@ -212,13 +215,13 @@ export default async function ItemsPage({
  <table className="w-full text-xs">
  <thead className="sticky top-0 z-10">
  <tr className="border-b border-[var(--border)] text-left uppercase tracking-wider text-[var(--text-muted)]">
- <th className="py-2 pr-3 font-semibold">Batch</th>
+ <th className="py-2 pr-3 font-semibold">{cl.CODE}</th>
  <th className="py-2 pr-3 text-right font-semibold">Rate</th>
  <th className="py-2 pr-3 text-right font-semibold">MRP</th>
  <th className="py-2 pr-3 text-right font-semibold">Bill disc %</th>
  <th className="py-2 pr-3 text-right font-semibold">Bill GST %</th>
  <th className="py-2 pr-3 text-right font-semibold">Inv disc %</th>
- <th className="py-2 pr-3 text-right font-semibold">Inv markup %</th>
+ <th className="py-2 pr-3 text-right font-semibold">Inv {cl.MARKUP.toLowerCase()} %</th>
  <th className="py-2 text-right font-semibold"><span className="sr-only">Actions</span></th>
  </tr>
  </thead>
@@ -253,7 +256,7 @@ export default async function ItemsPage({
 
  <Card className="h-fit" data-guide="items-form">
  <CardHeader>
- <CardTitle>{editing ?"Edit item" :"New item"}</CardTitle>
+ <CardTitle>{editing ? `Edit ${cl.ITEM.toLowerCase()}` : `New ${cl.ITEM.toLowerCase()}`}</CardTitle>
  </CardHeader>
  <CardBody>
  <ItemForm

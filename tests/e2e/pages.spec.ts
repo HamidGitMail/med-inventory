@@ -5,7 +5,7 @@ type Route = { path: string; heading: string | RegExp };
 
 const routes: Route[] = [
   { path: "/dashboard", heading: /Welcome back|Good (morning|afternoon|evening)/i },
-  { path: "/items", heading: "Items" },
+  { path: "/items", heading: /Items|Medicines/ },
   { path: "/groups", heading: "Groups" },
   { path: "/accounts", heading: "Accounts" },
   { path: "/invoices", heading: "Invoices" },

@@ -20,11 +20,13 @@ import {
  CardHeader,
  CardTitle,
 } from"@/components/ui/card";
+import { labelDefaults, type LabelMap } from"@/components/labels-context";
 import { requireSession } from"@/lib/auth";
 import {
  getDashboard,
  getDashboardCharts,
  expiryValueAtRisk,
+ getLabelMap,
  listGlobalSettings,
  listRecentItems,
  listStockAlerts,
@@ -58,12 +60,14 @@ const quickActions = [
 export default async function DashboardPage() {
  const session = await requireSession();
 
- const [summary, recentItems, charts, globalRows] = await Promise.all([
+ const [summary, recentItems, charts, globalRows, rawLabels] = await Promise.all([
  getDashboard(session.shopId),
  listRecentItems(session.shopId, 5),
  getDashboardCharts(session.shopId, 6),
  listGlobalSettings(session.shopId),
+ getLabelMap(session.shopId),
  ]);
+ const cl = { ...labelDefaults, ...rawLabels } as LabelMap;
 
  const globalSettings = new Map(globalRows.map((row) => [row.param_name, row.param_value ??""]));
  const expiryDays = Number(globalSettings.get("ExpiryAlertBefore") ?? 30);
@@ -80,7 +84,7 @@ export default async function DashboardPage() {
  const topAlerts = [...expired, ...nearExpiry, ...lowStock].slice(0, 6);
 
  const stats = [
- { label:"Items", value: summary?.item_count ?? 0, icon: Package, accent:"teal" as const, href:"/items" },
+ { label: cl.ITEM + "s", value: summary?.item_count ?? 0, icon: Package, accent:"teal" as const, href:"/items" },
  { label:"Groups", value: summary?.group_count ?? 0, icon: FolderTree, accent:"violet" as const, href:"/groups" },
  { label:"Accounts", value: summary?.account_count ?? 0, icon: Users, accent:"success" as const, href:"/accounts" },
  { label:"Invoices", value: summary?.invoice_count ?? 0, icon: FileText, accent:"navy" as const, href:"/invoices" },

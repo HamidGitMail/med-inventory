@@ -10,11 +10,11 @@ import { LabelsForm } from"./label-form";
 export const instant = false;
 
 const LABEL_KEYS = [
- { key: "ITEM", description: "Column header for item/product name" },
- { key: "CODE", description: "Column header for batch/code" },
- { key: "MARKUP", description: "Column header for markup percentage" },
- { key: "MARKUPAMOUNT", description: "Column header for markup amount" },
- { key: "HSNCODE", description: "Column header for HSN/SAC code" },
+ { key: "ITEM", description: "Replaces \"Item\" everywhere — e.g. Medicine, Product" },
+ { key: "CODE", description: "Replaces \"Batch\" everywhere — e.g. Code, Lot" },
+ { key: "MARKUP", description: "Replaces \"Markup\" — e.g. GST, Tax" },
+ { key: "MARKUPAMOUNT", description: "Replaces \"Markup Amount\" — e.g. GST Amount" },
+ { key: "HSNCODE", description: "Replaces \"HSN Code\" — e.g. SAC Code" },
 ] as const;
 
 export default async function LabelsPage({ searchParams }: { searchParams: Promise<{ flash?: string; error?: string }> }) {

@@ -49,7 +49,7 @@ export function ExpenseLogForm({
     form.handleChange(e);
     const code = codes.find((c) => c.id === e.target.value);
     if (code && !form.values.amount) {
-      form.setFieldValue("amount", String(code.rate ?? ""));
+      form.setFieldValue("amount", code.rate == null || code.rate === "" ? "" : Number(code.rate).toFixed(2));
     }
   }
 
