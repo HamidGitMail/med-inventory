@@ -39,13 +39,14 @@ export const defaultGroupName: Record<AccountType, string> = {
 
 export function accountDisplayName(account: {
  salutation?: string | null;
+ name?: string | null;
  firstName?: string | null;
  middleName?: string | null;
  lastName?: string | null;
  parent?: string | null;
 }) {
- const name = [account.salutation, account.firstName, account.middleName, account.lastName]
- .filter((part) => part && part.trim().length > 0)
- .join("");
- return name || account.parent ||"Unnamed account";
+ const fullName = account.name
+  || [account.firstName, account.middleName, account.lastName].filter((p) => p && p.trim().length > 0).join(" ");
+ const display = [account.salutation, fullName].filter((p) => p && p.trim().length > 0).join(" ");
+ return display || account.parent || "Unnamed account";
 }

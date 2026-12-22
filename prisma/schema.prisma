@@ -540,6 +540,13 @@ model Payment {
   paymentModes  Json?
   retainer      Boolean  @default(false)
   retainerAmount Decimal @default(0) @db.Decimal(18, 2)
+  creditSource  String   @default("PAYMENT")
+  creditOriginal Decimal @default(0) @db.Decimal(18, 2)
+  creditApplied Decimal @default(0) @db.Decimal(18, 2)
+  creditRefunded Decimal @default(0) @db.Decimal(18, 2)
+  reversalOfId  String?
+  refundMethod  Int?
+  createdBy     String?
   memo          String?
   paymentDate   DateTime @default(now())
   receiptNo     String?
@@ -562,6 +569,9 @@ model PaymentDetail {
   invoiceNumber  Int?
   amountPaid     Decimal @default(0) @db.Decimal(18, 2)
   invoiceBalance Decimal @default(0) @db.Decimal(18, 2)
+  createdAt      DateTime @default(now())
+  createdBy      String?
+  isReversal     Boolean  @default(false)
 
   @@index([shopId])
   @@index([paymentId])
@@ -577,6 +587,13 @@ model BillPayment {
   payMethod     Int      @default(0)
   credit        Boolean  @default(false)
   creditAmount  Decimal  @default(0) @db.Decimal(18, 2)
+  creditSource  String   @default("PAYMENT")
+  creditOriginal Decimal @default(0) @db.Decimal(18, 2)
+  creditApplied Decimal @default(0) @db.Decimal(18, 2)
+  creditRefunded Decimal @default(0) @db.Decimal(18, 2)
+  reversalOfId  String?
+  refundMethod  Int?
+  createdBy     String?
   memo          String?
   paymentDate   DateTime @default(now())
   receiptNo     String?
@@ -599,9 +616,39 @@ model BillPaymentDetail {
   billNumber   String?
   amountPaid   Decimal     @default(0) @db.Decimal(18, 2)
   billBalance  Decimal     @default(0) @db.Decimal(18, 2)
+  createdAt    DateTime    @default(now())
+  createdBy    String?
+  isReversal   Boolean     @default(false)
 
   @@index([shopId])
   @@index([billPaymentId])
+}
+
+model CreditConsumption {
+  id        String   @id
+  shopId    String
+  accountId String
+  kind      String
+  lotId     String
+  targetId  String
+  amount    Decimal  @db.Decimal(18, 2)
+  createdAt DateTime @default(now())
+  createdBy String?
+
+  @@index([shopId, lotId])
+  @@index([targetId])
+}
+
+model CreditBalanceCorrection {
+  id          String   @id
+  shopId      String
+  accountId   String
+  accountCode String?
+  kind        String
+  before      Decimal  @db.Decimal(18, 2)
+  after       Decimal  @db.Decimal(18, 2)
+  reason      String
+  correctedAt DateTime @default(now())
 }
 
 // ---------------------------------------------------------------------------

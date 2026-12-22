@@ -1,7 +1,7 @@
 ﻿import { NextResponse } from"next/server";
 import { requireAccess } from"@/lib/auth";
 import { ACCESS, MODULE } from"@/lib/modules";
-import { getDistributorCreditNote, getDistributorCreditNoteDetails, getShop, getAccount, getSettings, hasShopLogo } from"@/lib/procedures";
+import { getDistributorCreditNote, getDistributorCreditNoteDetails, getLabelMap, getShop, getAccount, getSettings, hasShopLogo } from"@/lib/procedures";
 import { accountDisplayName } from"@/lib/accounts";
 import { dateStr, escapeHtml, money, partyRows, printPage, shopHeader } from"@/lib/print";
 
@@ -9,7 +9,7 @@ export async function GET(request: Request) {
  const session = await requireAccess(MODULE.DIST_CREDIT_NOTES, ACCESS.READ);
  const id = new URL(request.url).searchParams.get("id");
  if (!id) return new NextResponse("Missing id", { status: 400 });
- const [shop, settings, logo, note] = await Promise.all([getShop(session.shopId), getSettings(session.shopId), hasShopLogo(session.shopId), getDistributorCreditNote(session.shopId, id)]);
+ const [shop, settings, logo, note, cl] = await Promise.all([getShop(session.shopId), getSettings(session.shopId), hasShopLogo(session.shopId), getDistributorCreditNote(session.shopId, id), getLabelMap(session.shopId)]);
  if (!note) return new NextResponse("Not found", { status: 404 });
  const [details, account] = await Promise.all([getDistributorCreditNoteDetails(session.shopId, id), getAccount(session.shopId, note.account_id)]);
  const name = account ? accountDisplayName({ salutation: account.salutation, firstName: account.first_name, middleName: account.middle_name, lastName: account.last_name, parent: account.parent }) : note.account_id;
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
  ${partyRows(account)}
  ${note.memo ? `<div><span>Memo:</span> ${escapeHtml(note.memo)}</div>` :""}
  </div>
- <table><thead><tr><th>Item</th><th>Batch</th><th class="right">Qty</th><th class="right">Rate</th><th class="right">Disc%</th><th class="right">GST%</th><th class="right">CGST</th><th class="right">SGST</th><th class="right">IGST</th><th class="right">Amount</th></tr></thead><tbody>
+ <table><thead><tr><th>${escapeHtml(cl.ITEM)}</th><th>${escapeHtml(cl.CODE)}</th><th class="right">Qty</th><th class="right">Rate</th><th class="right">Disc%</th><th class="right">GST%</th><th class="right">CGST</th><th class="right">SGST</th><th class="right">IGST</th><th class="right">Amount</th></tr></thead><tbody>
  ${details.map((l) => `<tr><td>${escapeHtml(l.item_name ??"")}</td><td>${escapeHtml(l.batch ??"—")}</td><td class="right">${Number(l.qty ?? 0)}</td><td class="right">${money(l.rate ?? l.mrp)}</td><td class="right">${Number(l.discount ?? 0)}</td><td class="right">${Number(l.vat ?? 0)}</td><td class="right">${money(l.cgstAmount)}</td><td class="right">${money(l.sgstAmount)}</td><td class="right">${money(l.igstAmount)}</td><td class="right">${money(l.amount)}</td></tr>`).join("")}
  </tbody></table>
  <div class="totals">

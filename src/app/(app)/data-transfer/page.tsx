@@ -4,18 +4,21 @@ import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireAccess } from "@/lib/auth";
 import { ACCESS, MODULE } from "@/lib/modules";
 import { prisma } from "@/lib/db";
+import { getLabelMap } from "@/lib/procedures";
 
 import { ImportHistory, ImportPanel } from "./import-panel";
 
 export const instant = false;
 
-const exportViews = [
-  { view: "items", label: "Items", description: "All items in the catalogue" },
-  { view: "accounts", label: "Accounts", description: "Customers and distributors with balances" },
-  { view: "stock", label: "Stock", description: "On-hand stock batches" },
-  { view: "sales", label: "Sales (Invoices)", description: "All invoices" },
-  { view: "purchases", label: "Purchases (Bills)", description: "All bills" },
-];
+function exportViews(itemLabel: string) {
+  return [
+    { view: "items", label: itemLabel + "s", description: `All ${itemLabel.toLowerCase()}s in the catalogue` },
+    { view: "accounts", label: "Accounts", description: "Customers and distributors with balances" },
+    { view: "stock", label: "Stock", description: `On-hand stock batches` },
+    { view: "sales", label: "Sales (Invoices)", description: "All invoices" },
+    { view: "purchases", label: "Purchases (Bills)", description: "All bills" },
+  ];
+}
 
 function ExportCard({ view, label, description }: { view: string; label: string; description: string }) {
   return (
@@ -45,6 +48,8 @@ function ExportCard({ view, label, description }: { view: string; label: string;
 
 export default async function DataTransferPage() {
   const session = await requireAccess(MODULE.DATA_TRANSFER, ACCESS.WRITE);
+  const cl = await getLabelMap(session.shopId);
+  const views = exportViews(cl.ITEM);
 
   const recentJobs = await prisma.importJob.findMany({
     where: { shopId: session.shopId },
@@ -82,7 +87,7 @@ export default async function DataTransferPage() {
           <h2 className="text-lg font-semibold text-[var(--text)]">Export</h2>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {exportViews.map((v) => (
+          {views.map((v) => (
             <ExportCard key={v.view} {...v} />
           ))}
         </div>
@@ -106,7 +111,7 @@ export default async function DataTransferPage() {
             </p>
           </CardHeader>
           <CardBody>
-            <ImportPanel />
+            <ImportPanel itemLabel={cl.ITEM} />
           </CardBody>
         </Card>
       </section>

@@ -75,7 +75,7 @@ export async function GET(request: Request) {
  rows = (await listAccounts(shopId,"all","")).map((account) => [
  account.code,
  account.is_customer ?"Customer" :"Distributor",
- [account.salutation, account.first_name, account.middle_name, account.last_name].filter(Boolean).join("") || account.parent,
+ [account.salutation, account.first_name, account.middle_name, account.last_name].filter(Boolean).join(" ") || account.parent,
  account.phone,
  account.mobile,
  account.email,

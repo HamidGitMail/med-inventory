@@ -44,7 +44,11 @@ export type WriteCode =
  |"bad_backup"
  |"system_role"
  |"has_users"
- |"bad_assignment";
+ |"bad_assignment"
+ |"bad_method"
+ |"bad_source"
+ |"target_required"
+ |"over_reversed";
 
 export type WriteResult = {
  ok: boolean;
@@ -775,6 +779,11 @@ export type PaymentRow = {
  payment_date: Date;
  memo: string | null;
  detail_count: number;
+ credit_source: string | null;
+ credit_original: unknown;
+ credit_applied: unknown;
+ credit_refunded: unknown;
+ reversal_of: string | null;
 };
 
 export type PaymentDocRow = {
@@ -882,13 +891,17 @@ export async function savePayment(input: {
  memo: string;
  receiptNo: string;
  allocations: PaymentAllocation[];
+ source?: string;
+ userId?: string | null;
 }) {
+ const session = await getSession();
  return write(Prisma.sql`
  select hb_payment_save(
  ${input.shopId}::text, ${input.kind}::text, ${input.accountId}::text,
  ${input.amount}::numeric, ${input.payMethod}::int,
  ${input.paymentDate}::timestamp, ${input.memo}::text,
- ${text(input.receiptNo)}::text, ${JSON.stringify(input.allocations)}::jsonb
+ ${text(input.receiptNo)}::text, ${JSON.stringify(input.allocations)}::jsonb,
+ ${input.source ?? "PAYMENT"}::text, ${text(input.userId ?? session?.userId)}::text
  ) as result
  `);
 }
@@ -1289,10 +1302,20 @@ export async function saveAccountContacts(
 }
 export type RetainerRow = {
  id: string; entry_date: Date; account_id: string; account_code: string; account_name: string;
- kind:"RECEIVE" |"APPLY" |"REFUND" |"OPENING"; amount: unknown; applied: unknown;
+ kind:"RECEIVE" |"APPLY" |"REFUND" |"OPENING" |"REVERSE_APPLY" |"REVERSE_REFUND";
+ amount: unknown; applied: unknown;
  balance_effect: unknown; method: number | null; memo: string | null; reference: string | null;
+ source: string | null; remaining: unknown; reversal_of: string | null; created_by: string | null;
 };
 export type CreditRow = RetainerRow;
+
+export type CreditLotRow = {
+ lot_id: string; entry_date: Date; source: string; original: unknown; applied: unknown;
+ refunded: unknown; remaining: unknown; reference: string | null; memo: string | null;
+};
+
+export type CreditTransactionKind =
+ |"RECEIVE" |"APPLY" |"REFUND" |"REVERSE_APPLY" |"REVERSE_REFUND";
 
 export async function listRetainers(shopId: string, search ="", from: string | null = null, to: string | null = null) {
  return prisma.$queryRaw<RetainerRow[]>(Prisma.sql`select * from hb_retainers_list(${shopId}::text, ${search}::text, ${from}::date, ${to}::date)`);
@@ -1300,18 +1323,44 @@ export async function listRetainers(shopId: string, search ="", from: string | n
 export async function listCredits(shopId: string, search ="", from: string | null = null, to: string | null = null) {
  return prisma.$queryRaw<CreditRow[]>(Prisma.sql`select * from hb_credits_list(${shopId}::text, ${search}::text, ${from}::date, ${to}::date)`);
 }
-
-export async function saveRetainer(input: {
- shopId: string; accountId: string; kind:"RECEIVE" |"APPLY" |"REFUND"; amount: number;
- date: string; memo: string; receiptNo: string; allocations: PaymentAllocation[];
-}) {
- return write(Prisma.sql`select hb_retainer_save(${input.shopId}::text, ${input.accountId}::text, ${input.kind}::text, ${input.amount}::numeric, ${input.date}::timestamp, ${input.memo}::text, ${input.receiptNo}::text, ${JSON.stringify(input.allocations)}::jsonb) as result`);
+export async function listCreditLots(shopId: string, kind: PaymentKind, accountId: string) {
+ return prisma.$queryRaw<CreditLotRow[]>(
+  Prisma.sql`select * from hb_credit_lots(${shopId}::text, ${kind}::text, ${accountId}::text)`
+ );
 }
-export async function saveCredit(input: {
- shopId: string; accountId: string; kind:"RECEIVE" |"APPLY" |"REFUND"; amount: number;
- date: string; memo: string; receiptNo: string; allocations: PaymentAllocation[];
-}) {
- return write(Prisma.sql`select hb_credit_save(${input.shopId}::text, ${input.accountId}::text, ${input.kind}::text, ${input.amount}::numeric, ${input.date}::timestamp, ${input.memo}::text, ${input.receiptNo}::text, ${JSON.stringify(input.allocations)}::jsonb) as result`);
+
+export type CreditTransactionInput = {
+ shopId: string;
+ accountId: string;
+ kind: CreditTransactionKind;
+ amount: number;
+ date: string;
+ memo: string;
+ receiptNo: string;
+ allocations: PaymentAllocation[];
+ source?: string;
+ lotId?: string | null;
+ method?: number;
+ userId?: string | null;
+};
+
+export async function saveRetainer(input: CreditTransactionInput) {
+ const session = await getSession();
+ return write(Prisma.sql`select hb_retainer_save(
+  ${input.shopId}::text, ${input.accountId}::text, ${input.kind}::text, ${input.amount}::numeric,
+  ${input.date}::timestamp, ${input.memo}::text, ${text(input.receiptNo)}::text,
+  ${JSON.stringify(input.allocations)}::jsonb, ${input.source ?? "PAYMENT"}::text,
+  ${text(input.lotId)}::text, ${input.method ?? 1}::int, ${text(input.userId ?? session?.userId)}::text
+ ) as result`);
+}
+export async function saveCredit(input: CreditTransactionInput) {
+ const session = await getSession();
+ return write(Prisma.sql`select hb_credit_save(
+  ${input.shopId}::text, ${input.accountId}::text, ${input.kind}::text, ${input.amount}::numeric,
+  ${input.date}::timestamp, ${input.memo}::text, ${text(input.receiptNo)}::text,
+  ${JSON.stringify(input.allocations)}::jsonb, ${input.source ?? "PAYMENT"}::text,
+  ${text(input.lotId)}::text, ${input.method ?? 1}::int, ${text(input.userId ?? session?.userId)}::text
+ ) as result`);
 }
 
 

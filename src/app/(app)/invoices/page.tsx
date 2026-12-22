@@ -106,6 +106,7 @@ export default async function InvoicesPage({
  batch: row.batch ??"",
  qty: Number(row.qty),
  expDate: dateInput(row.exp_date),
+ mrp: Number(row.mrp ?? 0),
  });
  }
  const quickInvoice =

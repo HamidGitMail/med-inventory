@@ -89,9 +89,7 @@ export default async function AccountsPage({
  id: row.id,
  code: row.code,
  salutation: row.salutation,
- firstName: row.first_name,
- middleName: row.middle_name,
- lastName: row.last_name,
+ name: [row.first_name, row.middle_name, row.last_name].filter((p) => p && p.trim()).join(" "),
  parent: row.parent,
  groupId: row.group_id,
  group: row.group_name ? { name: row.group_name } : null,
@@ -124,9 +122,7 @@ export default async function AccountsPage({
  type: (editingAccount.is_customer ?"CUSTOMER" :"DISTRIBUTOR") as AccountType,
  code: editingAccount.code,
  salutation: editingAccount.salutation,
- firstName: editingAccount.first_name,
- middleName: editingAccount.middle_name,
- lastName: editingAccount.last_name,
+ name: [editingAccount.first_name, editingAccount.middle_name, editingAccount.last_name].filter((p) => p && p.trim()).join(" "),
  parent: editingAccount.parent,
  groupId: editingAccount.group_id,
  status: editingAccount.status,
@@ -327,7 +323,7 @@ export default async function AccountsPage({
  </div>
  {(account.isCustomer ? account.retainerAvailable : account.creditAvailable) > 0 ? (
  <div className="text-xs text-[var(--color-teal)]">
- {account.isCustomer ?"Retainer" :"Credit"}{""}
+ {account.isCustomer ?"Retainer" :"Credit"}{" "}
  {formatMoney(account.isCustomer ? account.retainerAvailable : account.creditAvailable)}
  </div>
  ) : null}
@@ -380,9 +376,7 @@ export default async function AccountsPage({
             <CardTitle>
               Allowed items · {accountDisplayName({
                 salutation: itemsAccount.salutation,
-                firstName: itemsAccount.first_name,
-                middleName: itemsAccount.middle_name,
-                lastName: itemsAccount.last_name,
+                name: [itemsAccount.first_name, itemsAccount.middle_name, itemsAccount.last_name].filter((p) => p && p.trim()).join(" "),
                 parent: itemsAccount.parent,
               })}
             </CardTitle>
@@ -405,9 +399,7 @@ export default async function AccountsPage({
  <CardTitle>
  Statement · {accountDisplayName({
  salutation: statementAccount.salutation,
- firstName: statementAccount.first_name,
- middleName: statementAccount.middle_name,
- lastName: statementAccount.last_name,
+ name: [statementAccount.first_name, statementAccount.middle_name, statementAccount.last_name].filter((p) => p && p.trim()).join(" "),
  parent: statementAccount.parent,
  })}
  </CardTitle>

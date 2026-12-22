@@ -6,6 +6,7 @@ import {
  ageing,
  dayBook,
  deadStockReport,
+ getLabelMap,
  getReports,
  gstr1B2b,
  gstr1B2c,
@@ -160,6 +161,7 @@ export default async function ReportsPage({
  }).toString();
  const exportHref = `/api/export/data?${qs({ view: activeView ==="ageing" ? `ageing-${activeParty}s` : activeView, ...(activeView ==="ageing" ? { asOf } : {}) })}`;
 
+ const cl = await getLabelMap(session.shopId);
  const summary = activeView ==="overview" ? await getReports(session.shopId, bounds.from, bounds.to) : null;
  const itemSales = activeView ==="item-sales" ? await itemSalesReport(session.shopId, bounds.from, bounds.to) : null;
  const valuation = activeView ==="valuation" ? await stockValuation(session.shopId) : null;
@@ -239,9 +241,9 @@ export default async function ReportsPage({
 
  {itemSales ? (
  <Card>
- <CardHeader><CardTitle>Item sales</CardTitle></CardHeader>
+ <CardHeader><CardTitle>{cl.ITEM} sales</CardTitle></CardHeader>
  <CardBody className="p-0">
- <ReportTable head={["Item","Qty","Sales","GST","Discount","Net","Cost","Profit"]}>
+ <ReportTable head={[cl.ITEM,"Qty","Sales","GST","Discount","Net","Cost","Profit"]}>
  {itemSales.length === 0 ? (
  <tr><td className="px-4 py-6 text-sm text-[var(--text-muted)]" colSpan={8}>No sales in this period.</td></tr>
  ) : (
@@ -267,7 +269,7 @@ export default async function ReportsPage({
  <Card>
  <CardHeader><CardTitle>Stock valuation</CardTitle></CardHeader>
  <CardBody className="p-0">
- <ReportTable head={["Item","Batch","Qty","MRP","Cost rate","Cost value","MRP value","Expiry"]}>
+ <ReportTable head={[cl.ITEM,cl.CODE,"Qty","MRP","Cost rate","Cost value","MRP value","Expiry"]}>
  {valuation.length === 0 ? (
  <tr><td className="px-4 py-6 text-sm text-[var(--text-muted)]" colSpan={8}>No stock on hand.</td></tr>
  ) : (
@@ -291,9 +293,9 @@ export default async function ReportsPage({
 
  {hsn ? (
  <Card>
- <CardHeader><CardTitle>GST / HSN summary</CardTitle></CardHeader>
+ <CardHeader><CardTitle>GST / {cl.HSNCODE} summary</CardTitle></CardHeader>
  <CardBody className="p-0">
- <ReportTable head={["HSN","GST %","Taxable","GST","Total"]}>
+ <ReportTable head={[cl.HSNCODE,"GST %","Taxable","GST","Total"]}>
  {hsn.length === 0 ? (
  <tr><td className="px-4 py-6 text-sm text-[var(--text-muted)]" colSpan={5}>No sales in this period.</td></tr>
  ) : (
@@ -407,7 +409,7 @@ export default async function ReportsPage({
  <Card>
  <CardHeader><CardTitle>GSTR-1 — B2B (registered buyers)</CardTitle></CardHeader>
  <CardBody className="p-0">
- <ReportTable head={["Invoice #","Date","Buyer GSTIN","Buyer","HSN","Taxable","CGST","SGST","IGST","Total"]}>
+ <ReportTable head={["Invoice #","Date","Buyer GSTIN","Buyer",cl.HSNCODE,"Taxable","CGST","SGST","IGST","Total"]}>
  {gstr1b2b.length === 0 ? (
  <tr><td className="px-4 py-6 text-sm text-[var(--text-muted)]" colSpan={10}>No B2B invoices in this period.</td></tr>
  ) : (
@@ -435,7 +437,7 @@ export default async function ReportsPage({
  <Card>
  <CardHeader><CardTitle>GSTR-1 — B2C (unregistered buyers)</CardTitle></CardHeader>
  <CardBody className="p-0">
- <ReportTable head={["Invoice #","Date","Place of supply","HSN","Taxable","CGST","SGST","IGST","Total"]}>
+ <ReportTable head={["Invoice #","Date","Place of supply",cl.HSNCODE,"Taxable","CGST","SGST","IGST","Total"]}>
  {gstr1b2c.length === 0 ? (
  <tr><td className="px-4 py-6 text-sm text-[var(--text-muted)]" colSpan={9}>No B2C invoices in this period.</td></tr>
  ) : (
@@ -460,11 +462,11 @@ export default async function ReportsPage({
 
  {gstr1hsn ? (
  <Card>
- <CardHeader><CardTitle>GSTR-1 — HSN summary</CardTitle></CardHeader>
+ <CardHeader><CardTitle>GSTR-1 — {cl.HSNCODE} summary</CardTitle></CardHeader>
  <CardBody className="p-0">
- <ReportTable head={["HSN","Description","UQC","Qty","Taxable","CGST","SGST","IGST","Total"]}>
+ <ReportTable head={[cl.HSNCODE,"Description","UQC","Qty","Taxable","CGST","SGST","IGST","Total"]}>
  {gstr1hsn.length === 0 ? (
- <tr><td className="px-4 py-6 text-sm text-[var(--text-muted)]" colSpan={9}>No HSN data in this period.</td></tr>
+ <tr><td className="px-4 py-6 text-sm text-[var(--text-muted)]" colSpan={9}>No {cl.HSNCODE} data in this period.</td></tr>
  ) : (
  gstr1hsn.map((row) => (
  <tr key={row.hsn_code}>
@@ -487,9 +489,9 @@ export default async function ReportsPage({
 
  {deadStock ? (
  <Card>
- <CardHeader><CardTitle>Dead / slow-moving stock</CardTitle><p className="mt-0.5 text-xs text-[var(--text-muted)]">Items with no sales in last 90 days</p></CardHeader>
+ <CardHeader><CardTitle>Dead / slow-moving stock</CardTitle><p className="mt-0.5 text-xs text-[var(--text-muted)]">{cl.ITEM}s with no sales in last 90 days</p></CardHeader>
  <CardBody className="p-0">
- <ReportTable head={["Item","Batch","Qty","MRP","Stock value","Expiry","Last sale","Days idle"]}>
+ <ReportTable head={[cl.ITEM,cl.CODE,"Qty","MRP","Stock value","Expiry","Last sale","Days idle"]}>
  {deadStock.length === 0 ? (
  <tr><td className="px-4 py-6 text-sm text-[var(--text-muted)]" colSpan={8}>No dead stock found.</td></tr>
  ) : (
@@ -515,7 +517,7 @@ export default async function ReportsPage({
  <Card>
  <CardHeader><CardTitle>Top items by margin</CardTitle></CardHeader>
  <CardBody className="p-0">
- <ReportTable head={["Item","Qty sold","Revenue","Cost","Profit","Margin %"]}>
+ <ReportTable head={[cl.ITEM,"Qty sold","Revenue","Cost","Profit","Margin %"]}>
  {topMargin.length === 0 ? (
  <tr><td className="px-4 py-6 text-sm text-[var(--text-muted)]" colSpan={6}>No sales in this period.</td></tr>
  ) : (

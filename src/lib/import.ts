@@ -102,10 +102,9 @@ export async function importAccountRecords(
 
   for (const [index, row] of records.entries()) {
     const line = index + 2;
-    const firstName = row.first_name ?? "";
-    const lastName = row.last_name ?? "";
-    if (!firstName || !lastName) {
-      skipped.push(`Row ${line}: first and last name are required.`);
+    const name = row.name ?? row.first_name ?? "";
+    if (!name) {
+      skipped.push(`Row ${line}: name is required.`);
       if (onProgress) await onProgress(index + 1, saved, skipped.length);
       continue;
     }
@@ -123,9 +122,9 @@ export async function importAccountRecords(
       type,
       code,
       salutation: row.salutation ?? "",
-      firstName,
-      middleName: row.middle_name ?? "",
-      lastName,
+      firstName: name,
+      middleName: "",
+      lastName: "",
       parent: row.parent ?? "",
       groupId,
       status: statusName === "INACTIVE" ? 2 : statusName === "CLOSED" ? 3 : 1,

@@ -4,7 +4,7 @@ import { accountDisplayName } from"@/lib/accounts";
 import { requireAccess } from"@/lib/auth";
 import { ACCESS, MODULE } from"@/lib/modules";
 import { dateStr, escapeHtml, money, partyRows, printPage, shopHeader } from"@/lib/print";
-import { getAccount, getInvoice, getInvoiceDetails, getQuickInvoice, getSettings, getShop, hasShopLogo } from"@/lib/procedures";
+import { getAccount, getInvoice, getInvoiceDetails, getLabelMap, getQuickInvoice, getSettings, getShop, hasShopLogo } from"@/lib/procedures";
 import { whatsappLink } from"@/lib/share";
 import { invoiceTypeLabel } from"@/lib/validation";
 
@@ -17,11 +17,12 @@ export async function GET(request: Request) {
  if (!id) return new NextResponse("Missing id", { status: 400 });
  const thermal = url.searchParams.get("paper") ==="thermal";
 
- const [shop, settings, invoice, logo] = await Promise.all([
+ const [shop, settings, invoice, logo, cl] = await Promise.all([
  getShop(session.shopId),
  getSettings(session.shopId),
  getInvoice(session.shopId, id),
  hasShopLogo(session.shopId),
+ getLabelMap(session.shopId),
  ]);
  if (!invoice) return new NextResponse("Not found", { status: 404 });
 
@@ -42,8 +43,8 @@ export async function GET(request: Request) {
  const shopName = shop?.name ??"HissaabBook";
 
  const head = thermal
- ? '<tr><th>Item</th><th class="right">Qty</th><th class="right">Rate</th><th class="right">Amount</th></tr>'
- : '<tr><th>Item</th><th>Batch</th><th>Expiry</th><th>HSN</th><th class="right">Qty</th><th class="right">MRP</th><th class="right">Rate</th><th class="right">Disc%</th><th class="right">GST%</th><th class="right">CGST</th><th class="right">SGST</th><th class="right">IGST</th><th class="right">Amount</th></tr>';
+ ? `<tr><th>${escapeHtml(cl.ITEM)}</th><th class="right">Qty</th><th class="right">Rate</th><th class="right">Amount</th></tr>`
+ : `<tr><th>${escapeHtml(cl.ITEM)}</th><th>${escapeHtml(cl.CODE)}</th><th>Expiry</th><th>${escapeHtml(cl.HSNCODE)}</th><th class="right">Qty</th><th class="right">MRP</th><th class="right">Rate</th><th class="right">Disc%</th><th class="right">GST%</th><th class="right">CGST</th><th class="right">SGST</th><th class="right">IGST</th><th class="right">Amount</th></tr>`;
 
  const lines = thermal
  ? details

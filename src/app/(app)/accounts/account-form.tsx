@@ -18,9 +18,7 @@ export type AccountDefaults = {
   type: AccountType;
   code: string;
   salutation: string | null;
-  firstName: string | null;
-  middleName: string | null;
-  lastName: string | null;
+  name: string | null;
   parent: string | null;
   home?: string;
   workContact?: string;
@@ -95,9 +93,7 @@ function makeSchema(existingAccounts: ExistingAccount[], currentId: string) {
   return yup.object({
     id: yup.string(),
     type: yup.string().oneOf(["CUSTOMER", "DISTRIBUTOR"]).required(),
-    firstName: yup.string().trim().required("First name is required").max(60, "First name is too long"),
-    middleName: yup.string().max(60, "Middle name is too long"),
-    lastName: yup.string().trim().required("Last name is required").max(60, "Last name is too long"),
+    firstName: yup.string().trim().required("Name is required").max(200, "Name is too long"),
     salutation: yup.string(),
     parent: yup.string().max(120, "Parent / firm name is too long"),
     groupId: yup.string(),
@@ -167,9 +163,7 @@ export function AccountForm({
       type: account?.type ?? "CUSTOMER",
       code: account?.code ?? "",
       salutation: account?.salutation ?? "",
-      firstName: account?.firstName ?? "",
-      middleName: account?.middleName ?? "",
-      lastName: account?.lastName ?? "",
+      firstName: account?.name ?? "",
       parent: account?.parent ?? "",
       groupId: account?.groupId ?? "",
       status: statusName(account?.status ?? 1),
@@ -262,17 +256,8 @@ export function AccountForm({
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="First name" htmlFor="firstName" error={fieldError(form, "firstName")} required>
-            <Input {...bind(form, "firstName")} autoComplete="off" maxLength={60} />
-          </Field>
-          <Field label="Middle name" htmlFor="middleName" error={fieldError(form, "middleName")}>
-            <Input {...bind(form, "middleName")} maxLength={60} />
-          </Field>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Last name" htmlFor="lastName" error={fieldError(form, "lastName")} required>
-            <Input {...bind(form, "lastName")} maxLength={60} />
+          <Field label="Name" htmlFor="firstName" error={fieldError(form, "firstName")} required>
+            <Input {...bind(form, "firstName")} autoComplete="off" maxLength={200} />
           </Field>
           <Field label="Parent / firm" htmlFor="parent" error={fieldError(form, "parent")}>
             <Input {...bind(form, "parent")} maxLength={120} />

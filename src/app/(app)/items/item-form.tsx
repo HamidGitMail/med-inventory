@@ -88,7 +88,7 @@ export function ItemForm({
     initialValues: {
       id: item?.id ?? "",
       name: item?.name ?? "",
-      pack: item?.pack ?? "",
+      pack: item?.pack ?? "1*1",
       groupId: item?.groupId ?? "",
       manufacturer: item?.manufacturer ?? "",
       location: item?.location ?? "",

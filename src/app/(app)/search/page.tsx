@@ -3,19 +3,18 @@ import { FileText, Package, Receipt, Search, Users } from"lucide-react";
 
 import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
 import { requireSession } from"@/lib/auth";
-import { globalSearch, type SearchRow } from"@/lib/procedures";
+import { getLabelMap, globalSearch, type SearchRow } from"@/lib/procedures";
 
 export const instant = false;
 
-const kindMeta: Record<
- string,
- { label: string; href: (id: string) => string; icon: typeof Package; tone: string }
-> = {
- account: { label:"Accounts", href: (id) => `/accounts?edit=${id}`, icon: Users, tone:"bg-[var(--color-teal)]/10 text-[var(--color-teal)]" },
- item: { label:"Items", href: (id) => `/items?edit=${id}`, icon: Package, tone:"bg-sky-50 text-sky-700" },
- invoice: { label:"Invoices", href: (id) => `/invoices?edit=${id}`, icon: FileText, tone:"bg-teal-50 text-teal-700" },
- bill: { label:"Bills", href: (id) => `/bills?edit=${id}`, icon: Receipt, tone:"bg-amber-50 text-amber-700" },
-};
+function buildKindMeta(itemLabel: string) {
+ return {
+ account: { label:"Accounts", href: (id: string) => `/accounts?edit=${id}`, icon: Users, tone:"bg-[var(--color-teal)]/10 text-[var(--color-teal)]" },
+ item: { label: itemLabel + "s", href: (id: string) => `/items?edit=${id}`, icon: Package, tone:"bg-sky-50 text-sky-700" },
+ invoice: { label:"Invoices", href: (id: string) => `/invoices?edit=${id}`, icon: FileText, tone:"bg-teal-50 text-teal-700" },
+ bill: { label:"Bills", href: (id: string) => `/bills?edit=${id}`, icon: Receipt, tone:"bg-amber-50 text-amber-700" },
+ } as Record<string, { label: string; href: (id: string) => string; icon: typeof Package; tone: string }>;
+}
 
 const order = ["account","item","invoice","bill"];
 
@@ -37,15 +36,19 @@ export default async function SearchPage({
  const session = await requireSession();
  const { q ="" } = await searchParams;
  const query = q.trim();
- const rows = query.length >= 2 ? await globalSearch(session.shopId, query) : [];
+ const [rows, cl] = await Promise.all([
+ query.length >= 2 ? globalSearch(session.shopId, query) : Promise.resolve([]),
+ getLabelMap(session.shopId),
+ ]);
  const groups = groupRows(rows);
+ const kindMeta = buildKindMeta(cl.ITEM);
 
  return (
  <div className="mx-auto max-w-3xl space-y-6">
  <div>
  <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">Search</h1>
  <p className="mt-1 text-sm text-[var(--text-muted)]">
- Find accounts, items, invoices and bills by name, code, number, phone or barcode.
+ Find accounts, {cl.ITEM.toLowerCase()}s, invoices and bills by name, code, number, phone or barcode.
  </p>
  </div>
 

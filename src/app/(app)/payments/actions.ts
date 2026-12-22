@@ -9,7 +9,9 @@ import { prisma } from"@/lib/db";
 import {
  deletePayment as deletePaymentProcedure,
  openPaymentDocuments,
+ saveCredit,
  savePayment as savePaymentProcedure,
+ saveRetainer,
  type PaymentAllocation,
  type PaymentDocRow,
  type PaymentKind,
@@ -28,6 +30,20 @@ export type FormState = {
 };
 
 const idle: FormState = { status:"idle" };
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+function mapPaymentError(code?: string): FormState {
+ const map: Record<string, FormState> = {
+   amount_required: { status: "error", message: "Enter the amount received.", errors: { amount: ["Enter the amount received."] } },
+   account_required: { status: "error", message: "Choose an account for this payment.", errors: { accountId: ["Choose an account."] } },
+   over_allocated: { status: "error", message: "The amounts applied cannot exceed the payment or the open balances.", errors: { allocations: ["Check the applied amounts."] } },
+   bad_document: { status: "error", message: "One of the selected documents is no longer open for this account.", errors: { allocations: ["Select open documents only."] } },
+   bad_type: { status: "error", message: "Choose a valid payment method." },
+   insufficient_credit: { status: "error", message: "Insufficient available balance for this transaction.", errors: { amount: ["Insufficient available balance."] } },
+   allocation_required: { status: "error", message: "Apply an amount to at least one open document.", errors: { allocations: ["Apply an amount to at least one document."] } },
+ };
+ return map[code ?? ""] ?? { status: "error", message: "The payment could not be saved." };
+}
 
 export async function savePayment(
  _prev: FormState = idle,
@@ -70,80 +86,96 @@ export async function savePayment(
  }
 
  const input = header.data;
- const result = await savePaymentProcedure({
- shopId: session.shopId,
- kind: input.kind,
- accountId: input.accountId,
- amount: input.amount,
- payMethod: input.payMethod,
- paymentDate: input.paymentDate,
- memo: input.memo,
- receiptNo: input.receiptNo,
- allocations: allocations.data as PaymentAllocation[],
- });
+ const allAllocs = allocations.data as PaymentAllocation[];
+ const useCredit = field(formData, "useCredit") === "true";
+ const creditAmount = Math.max(round2(Number(field(formData, "creditAmount") || 0)), 0);
+ const cashAmount = input.amount;
+ const effectiveCredit = useCredit ? creditAmount : 0;
+ const totalFunds = cashAmount + effectiveCredit;
+ const totalAllocated = round2(allAllocs.reduce((s, a) => s + a.amount, 0));
+
+ if (totalFunds <= 0) {
+   return { status: "error", message: "Enter a payment amount or use available credit.", errors: { amount: ["Enter an amount or use credit."] } };
+ }
+
+ if (totalAllocated > totalFunds + 0.01) {
+   return { status: "error", message: "Allocations exceed the total funds (payment + credit).", errors: { allocations: ["Check the applied amounts."] } };
+ }
+
+ // Split allocations: cash covers first, credit covers remainder
+ let cashAllocated = 0;
+ const cashAllocs: PaymentAllocation[] = [];
+ const creditAllocs: PaymentAllocation[] = [];
+ for (const alloc of allAllocs) {
+   const cashLeft = round2(cashAmount - cashAllocated);
+   if (cashLeft >= alloc.amount) {
+     cashAllocs.push(alloc);
+     cashAllocated = round2(cashAllocated + alloc.amount);
+   } else if (cashLeft > 0.005) {
+     cashAllocs.push({ docId: alloc.docId, amount: cashLeft });
+     creditAllocs.push({ docId: alloc.docId, amount: round2(alloc.amount - cashLeft) });
+     cashAllocated = round2(cashAllocated + cashLeft);
+   } else {
+     creditAllocs.push(alloc);
+   }
+ }
+
+ let result: { ok: boolean; code?: string; id?: string; unused?: number } = { ok: true };
+
+ // 1. Save cash payment (if amount > 0)
+ if (cashAmount > 0) {
+   result = await savePaymentProcedure({
+     shopId: session.shopId,
+     kind: input.kind,
+     accountId: input.accountId,
+     amount: cashAmount,
+     payMethod: input.payMethod,
+     paymentDate: input.paymentDate,
+     memo: input.memo,
+     receiptNo: input.receiptNo,
+     allocations: cashAllocs,
+   });
+ }
 
  if (!result.ok) {
- if (result.code ==="amount_required") {
- return {
- status:"error",
- message:"Enter the amount received.",
- errors: { amount: ["Enter the amount received."] },
- };
- }
- if (result.code ==="account_required") {
- return {
- status:"error",
- message:"Choose an account for this payment.",
- errors: { accountId: ["Choose an account."] },
- };
- }
- if (result.code ==="over_allocated") {
- return {
- status:"error",
- message:"The amounts applied cannot exceed the payment or the open balances.",
- errors: { allocations: ["Check the applied amounts."] },
- };
- }
- if (result.code ==="bad_document") {
- return {
- status:"error",
- message:"One of the selected documents is no longer open for this account.",
- errors: { allocations: ["Select open documents only."] },
- };
- }
- if (result.code ==="bad_type") {
- return { status:"error", message:"Choose a valid payment method." };
- }
- if (result.code ==="insufficient_credit") {
- return {
- status:"error",
- message:"Insufficient available balance for this transaction.",
- errors: { amount: ["Insufficient available balance."] },
- };
- }
- if (result.code ==="allocation_required") {
- return {
- status:"error",
- message:"Apply an amount to at least one open document.",
- errors: { allocations: ["Apply an amount to at least one document."] },
- };
- }
- return { status:"error", message:"The payment could not be saved." };
+   return mapPaymentError(result.code);
  }
 
+ // Store split payment modes on the cash payment row
  let rawModes: unknown = [];
  try { rawModes = JSON.parse(field(formData,"paymentModes") ||"[]"); } catch { /* ignore */ }
  if (Array.isArray(rawModes) && rawModes.length > 0 && result.id) {
    await prisma.$executeRaw`UPDATE "Payment" SET "paymentModes" = ${JSON.stringify(rawModes)}::jsonb WHERE id = ${result.id}`;
  }
 
+ // 2. Apply credit to documents (if credit used)
+ if (useCredit && creditAmount > 0 && creditAllocs.length > 0) {
+   const creditAllocTotal = round2(creditAllocs.reduce((s, a) => s + a.amount, 0));
+   const saveFn = input.kind === "customer" ? saveRetainer : saveCredit;
+   const creditResult = await saveFn({
+     shopId: session.shopId,
+     accountId: input.accountId,
+     kind: "APPLY",
+     amount: creditAllocTotal,
+     date: input.paymentDate,
+     memo: input.memo ? `Credit applied with payment: ${input.memo}` : "Credit applied with payment",
+     receiptNo: input.receiptNo,
+     allocations: creditAllocs,
+   });
+   if (!creditResult.ok) {
+     return mapPaymentError(creditResult.code);
+   }
+ }
+
  revalidatePath("/payments");
+ revalidatePath("/retainers");
+ revalidatePath("/credits");
  revalidatePath("/invoices");
  revalidatePath("/bills");
  revalidatePath("/accounts");
  revalidatePath("/dashboard");
  const unused = Number(result.unused ?? 0);
- const flash = unused > 0 ?"Payment saved with unused amount" :"Payment saved";
+ const flash = unused > 0 ? "Payment saved with unused amount" : creditAmount > 0 ? "Payment saved (credit applied)" : "Payment saved";
  redirect(
  `/payments?kind=${input.kind}&flash=${encodeURIComponent(flash)}`
  );

@@ -24,9 +24,7 @@ const itemColumns: ColumnDef[] = [
 const accountColumns: ColumnDef[] = [
   { header: "type", required: false, note: "CUSTOMER or DISTRIBUTOR. Defaults to CUSTOMER.", example: "CUSTOMER" },
   { header: "code", required: false, note: "Account code. Used to match existing accounts for update.", example: "C001" },
-  { header: "first_name", required: true, note: "First name", example: "Rahul" },
-  { header: "last_name", required: true, note: "Last name", example: "Sharma" },
-  { header: "middle_name", required: false, note: "Middle name or initial", example: "" },
+  { header: "name", required: true, note: "Account name", example: "Rahul Sharma" },
   { header: "salutation", required: false, note: "Mr, Mrs, Dr, etc.", example: "Mr" },
   { header: "parent", required: false, note: "Parent company or alias", example: "Sharma & Sons" },
   { header: "group", required: false, note: "Account group name (must already exist)", example: "Retailers" },

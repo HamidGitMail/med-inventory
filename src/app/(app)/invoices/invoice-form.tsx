@@ -69,7 +69,7 @@ export type LineDraft = {
  autoFilled?: DefaultField[];
 };
 
-export type StockBatch = { batch: string; qty: number; expDate: string; reorderLevel?: number };
+export type StockBatch = { batch: string; qty: number; expDate: string; mrp: number; reorderLevel?: number };
 
 function todayIso() {
  const now = new Date();
@@ -259,13 +259,15 @@ export function InvoiceForm({
  }
 
  function applyDefaults(index: number, name: string, batch: string) {
+ const stockBatch = (batches[name] ?? []).find((s) => s.batch === batch);
  lookupItemDefaults(name, batch)
  .then((defaults) => {
  if (!defaults) return;
  setRows((current) =>
  current.map((row, rowIndex) => {
  if (rowIndex !== index || row.itemName !== name) return row;
- const mrpNum = defaults.defaultMrp > 0 ? defaults.defaultMrp : (defaults.defaultRate > 0 ? defaults.defaultRate : 0);
+ const batchMrp = stockBatch?.mrp ?? 0;
+ const mrpNum = batchMrp > 0 ? batchMrp : (defaults.defaultMrp > 0 ? defaults.defaultMrp : (defaults.defaultRate > 0 ? defaults.defaultRate : 0));
  const rateNum = mrpNum > 0 ? mrpNum : (defaults.defaultRate > 0 ? defaults.defaultRate : 0);
  const discountNum = defaults.invoiceDiscount > 0 ? defaults.invoiceDiscount : 0;
  const vatNum = defaults.invoiceMarkup > 0 ? defaults.invoiceMarkup : 0;
@@ -317,7 +319,7 @@ export function InvoiceForm({
  function batchChoices(line: LineDraft) {
  const choices = (batches[line.itemName] ?? []).map((stock) => ({
  value: stock.batch,
- label: `${stock.batch ||"No batch"} Â· ${stock.qty} left${stock.expDate ? ` Â· exp ${stock.expDate}` :""}${isExpired(stock.expDate) ?" (expired)" :""}`,
+ label: `${stock.batch || "No batch"} · ${stock.qty} left${stock.mrp > 0 ? ` · MRP ${stock.mrp}` : ""}${stock.expDate ? ` · exp ${stock.expDate}` : ""}${isExpired(stock.expDate) ? " (expired)" : ""}`,
  disabled: isExpired(stock.expDate) && !allowExpiredSale,
  }));
  if (line.batch && !choices.some((choice) => choice.value === line.batch)) {
@@ -489,7 +491,7 @@ export function InvoiceForm({
  <Input list="invoice-items" value={line.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder={labels.ITEM} className="h-8 px-2 text-xs" />
  </td>
  <td className="px-1 py-1">
- <Select value={line.batch} onChange={(e) => pickBatch(index, line.itemName, e.currentTarget.value)} disabled={!line.itemName} className="h-8 w-[100px] pl-2 pr-6 text-xs">
+ <Select value={line.batch} onChange={(e) => pickBatch(index, line.itemName, e.currentTarget.value)} disabled={!line.itemName} className="h-8 min-w-[200px] pl-2 pr-6 text-xs" title={batchChoices(line).find((c) => c.value === line.batch)?.label}>
  {batchChoices(line).map((c) => <option key={c.value} value={c.value} disabled={c.disabled}>{c.label}</option>)}
  </Select>
  </td>

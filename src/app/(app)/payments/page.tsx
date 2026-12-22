@@ -55,6 +55,7 @@ export default async function PaymentsPage({
  lastName: account.last_name,
  parent: account.parent,
  }),
+ creditBalance: activeKind === "customer" ? Number(account.retainer_available ?? 0) : Number(account.credit_available ?? 0),
  }));
 
  // A Pay link from a bill or invoice preselects the account and document.

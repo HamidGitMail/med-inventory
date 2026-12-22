@@ -21,18 +21,20 @@ type ImportJob = {
   createdAt: string;
 };
 
-const ENTITIES = [
-  {
-    key: "items",
-    title: "Items",
-    description: "Import items with optional stock quantities. Existing items (matched by name) are updated.",
-  },
-  {
-    key: "accounts",
-    title: "Accounts",
-    description: "Import customers and distributors. Existing accounts (matched by code) are updated.",
-  },
-] as const;
+function getEntities(itemLabel: string) {
+  return [
+    {
+      key: "items",
+      title: itemLabel + "s",
+      description: `Import ${itemLabel.toLowerCase()}s with optional stock quantities. Existing ${itemLabel.toLowerCase()}s (matched by name) are updated.`,
+    },
+    {
+      key: "accounts",
+      title: "Accounts",
+      description: "Import customers and distributors. Existing accounts (matched by code) are updated.",
+    },
+  ] as const;
+}
 
 function formatSize(bytes: number) {
   return bytes < 1024 * 1024
@@ -64,7 +66,8 @@ function ProgressBar({ value }: { value: number }) {
   );
 }
 
-export function ImportPanel() {
+export function ImportPanel({ itemLabel = "Item" }: { itemLabel?: string }) {
+  const ENTITIES = getEntities(itemLabel);
   const [entity, setEntity] = useState<string>("items");
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);

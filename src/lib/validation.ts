@@ -95,14 +95,10 @@ export const accountSchema = z.object({
  firstName: z
  .string()
  .trim()
- .min(1,"First name is required.")
- .max(100,"First name is too long."),
- middleName: z.string().trim().max(100,"Middle name is too long.").default(""),
- lastName: z
- .string()
- .trim()
- .min(1,"Last name is required.")
- .max(100,"Last name is too long."),
+ .min(1,"Name is required.")
+ .max(200,"Name is too long."),
+ middleName: z.string().trim().max(100).default(""),
+ lastName: z.string().trim().max(100).default(""),
  parent: z.string().trim().max(200,"Parent is too long.").default(""),
  groupId: z.string().trim().default(""),
  status: z.enum(accountStatuses, { message:"Choose a status." }).default("ACTIVE"),
@@ -391,10 +387,35 @@ export const paymentMethodLabel: Record<number, string> = {
  7:"Credit card",
 };
 
+export const creditSources = ["PAYMENT","OVERPAYMENT","CREDIT_NOTE","OPENING"] as const;
+export type CreditSource = (typeof creditSources)[number];
+
+export const creditSourceLabel: Record<CreditSource, string> = {
+ PAYMENT:"Advance payment",
+ OVERPAYMENT:"Overpayment",
+ CREDIT_NOTE:"Credit note",
+ OPENING:"Opening balance",
+};
+
+export const creditTransactionKinds = ["RECEIVE","APPLY","REFUND","REVERSE_APPLY","REVERSE_REFUND"] as const;
+export type CreditTransactionKind = (typeof creditTransactionKinds)[number];
+
+export const creditTransactionSchema = z.object({
+ kind: z.enum(creditTransactionKinds),
+ accountId: z.string().trim().min(1,"Choose an account."),
+ amount: z.coerce.number().positive("Enter an amount greater than zero."),
+ date: z.string().trim().min(1,"Choose a date."),
+ memo: z.string().trim().max(2000,"Memo is too long.").default(""),
+ receiptNo: z.string().trim().max(50,"Reference is too long.").default(""),
+ source: z.enum(creditSources).default("PAYMENT"),
+ lotId: z.string().trim().default(""),
+ method: z.coerce.number().int().refine((v) => paymentMethods.includes(v as 1),"Choose a refund method.").default(1),
+});
+
 export const paymentSchema = z.object({
  kind: z.enum(paymentKinds),
  accountId: z.string().trim().min(1,"Choose an account."),
- amount: z.coerce.number().positive("Enter the amount received."),
+ amount: z.coerce.number().min(0, "Amount cannot be negative."),
  payMethod: z.coerce
  .number()
  .int()
@@ -404,6 +425,7 @@ export const paymentSchema = z.object({
  paymentDate: z.string().trim().min(1,"Choose a payment date."),
  memo: z.string().trim().max(2000,"Memo is too long.").default(""),
  receiptNo: z.string().trim().max(50,"Receipt number is too long.").default(""),
+ source: z.enum(creditSources).default("PAYMENT"),
 });
 
 export const paymentAllocationSchema = z.object({
