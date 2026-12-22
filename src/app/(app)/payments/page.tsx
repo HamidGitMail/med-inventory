@@ -16,7 +16,7 @@ import {
  listPayments,
  openPaymentDocuments,
 } from"@/lib/procedures";
-import { formatDate, formatMoney } from"@/lib/utils";
+import { dateInput, formatDate, formatMoney } from"@/lib/utils";
 import { paymentMethodLabel } from"@/lib/validation";
 import { accountDisplayName } from"@/lib/accounts";
 
@@ -70,7 +70,7 @@ export default async function PaymentsPage({
 
  const initialDocOptions = initialDocs.map((doc) => ({
  ...doc,
- doc_date: new Date(doc.doc_date).toISOString().slice(0, 10),
+ doc_date: dateInput(doc.doc_date),
  doc_amount: Number(doc.doc_amount),
  balance: Number(doc.balance),
  }));

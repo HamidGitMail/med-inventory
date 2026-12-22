@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select } from "@/components/ui/form-controls";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
-import { formatMoney } from "@/lib/utils";
+import { dateInput, formatMoney } from "@/lib/utils";
 import { retainerAccountBalance, retainerOpenDocuments, saveRetainerAction, type FormState } from "./actions";
 
 type Doc = { doc_id: string; doc_number: string; doc_date: string; doc_amount: number; balance: number };
@@ -35,7 +35,7 @@ export function RetainerForm({ accounts, initialDocs }: { accounts: { id: string
       kind: "RECEIVE",
       accountId: accounts[0]?.id ?? "",
       amount: "0",
-      date: new Date().toISOString().slice(0, 10),
+      date: dateInput(new Date()),
       receiptNo: "",
       memo: "",
       allocations: "[]",
@@ -57,7 +57,7 @@ export function RetainerForm({ accounts, initialDocs }: { accounts: { id: string
     if (!accountId) return;
     startDocs(async () => {
       const [rows, bal] = await Promise.all([retainerOpenDocuments(accountId), retainerAccountBalance(accountId)]);
-      setDocs(rows.map((row) => ({ doc_id: row.doc_id, doc_number: row.doc_number, doc_date: new Date(row.doc_date).toISOString().slice(0, 10), doc_amount: Number(row.doc_amount), balance: Number(row.balance) })));
+      setDocs(rows.map((row) => ({ doc_id: row.doc_id, doc_number: row.doc_number, doc_date: dateInput(row.doc_date), doc_amount: Number(row.doc_amount), balance: Number(row.balance) })));
       setApplied({});
       setAvailable(Number(bal || 0));
     });

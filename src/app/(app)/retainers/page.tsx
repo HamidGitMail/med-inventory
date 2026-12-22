@@ -13,7 +13,7 @@ import { SplitWorkspace } from"@/components/ui/split-workspace";
 import { requireSession } from"@/lib/auth";
 import { accountDisplayName } from"@/lib/accounts";
 import { listAccounts, listRetainers, openPaymentDocuments } from"@/lib/procedures";
-import { formatDate, formatMoney } from"@/lib/utils";
+import { dateInput, formatDate, formatMoney } from"@/lib/utils";
 
 import { deleteRetainer } from"./actions";
 import { RetainerForm } from"./retainer-form";
@@ -54,7 +54,7 @@ export default async function RetainersPage({
 
  const initialDocs = accountOptions[0]
  ? (await openPaymentDocuments(session.shopId,"customer", accountOptions[0].id)).map((r) => ({
- ...r, doc_date: new Date(r.doc_date).toISOString().slice(0, 10), doc_amount: Number(r.doc_amount), balance: Number(r.balance),
+ ...r, doc_date: dateInput(r.doc_date), doc_amount: Number(r.doc_amount), balance: Number(r.balance),
  }))
  : [];
 

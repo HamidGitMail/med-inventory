@@ -8,8 +8,10 @@ import {
  deleteCustomerCreditNote,
  ensureQuickAccount,
  listAccountItems,
+ listAccountInvoiceLines,
  saveCustomerCreditNote,
  saveQuickCustomerNote,
+ type AccountDocLine,
 } from"@/lib/procedures";
 import { field } from"@/lib/validation";
 
@@ -73,6 +75,11 @@ export async function saveCustomerCreditNoteAction(_prev: FormState = idle, form
 
  revalidatePath("/credit-notes"); revalidatePath("/accounts"); revalidatePath("/reports"); revalidatePath("/stock");
  redirect(`/credit-notes?flash=${encodeURIComponent(id ?"Credit note updated" : `Credit note #${result.credit_note_number} saved`)}`);
+}
+
+export async function fetchCustomerInvoiceLines(accountId: string): Promise<AccountDocLine[]> {
+ const session = await requireSession();
+ return listAccountInvoiceLines(session.shopId, accountId);
 }
 
 export async function deleteCustomerCreditNoteAction(id: string) {

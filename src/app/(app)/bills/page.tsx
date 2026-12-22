@@ -25,7 +25,7 @@ import {
  listItems,
  nextBillNumber,
 } from"@/lib/procedures";
-import { formatDate, formatMoney } from"@/lib/utils";
+import { dateInput, formatDate, formatMoney } from"@/lib/utils";
 import { billTypeLabel } from"@/lib/validation";
 
 import { deleteBill, billLineItems } from"./actions";
@@ -46,14 +46,6 @@ const typeTone: Record<number,"sky" |"violet" |"amber"> = {
  3:"amber",
 };
 
-function dateInput(value: Date | string | null | undefined) {
- if (!value) return"";
- const date = typeof value ==="string" ? new Date(value) : value;
- if (Number.isNaN(date.getTime())) return"";
- const month = String(date.getMonth() + 1).padStart(2,"0");
- const day = String(date.getDate()).padStart(2,"0");
- return `${date.getFullYear()}-${month}-${day}`;
-}
 
 const decimal = (value: unknown) =>
  value === null || value === undefined ?"" : String(Number(value));

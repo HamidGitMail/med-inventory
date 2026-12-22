@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
 import { Plus, Save, Trash2, X } from "lucide-react";
 import * as yup from "yup";
 
@@ -11,8 +11,9 @@ import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { useLabels } from"@/components/labels-context";
-import { formatMoney } from "@/lib/utils";
-import { saveDistributorCreditNoteAction, type FormState } from "./actions";
+import { dateInput, formatMoney } from "@/lib/utils";
+import { fetchDistributorBillLines, saveDistributorCreditNoteAction, type FormState } from "./actions";
+import type { AccountDocLine } from "@/lib/procedures";
 
 export type LineDraft = { itemName: string; pack: string; qty: string; totalUnits: string; batch: string; mrp: string; expDate: string; rate: string; discount: string; vat: string; free: string };
 const empty: LineDraft = { itemName: "", pack: "", qty: "1", totalUnits: "", batch: "", mrp: "", expDate: "", rate: "", discount: "0", vat: "0", free: "0" };
@@ -45,13 +46,15 @@ export function DistributorCreditNoteForm({ note, lines, accounts, items, restri
   const [state, formAction] = useActionState<FormState, FormData>(saveDistributorCreditNoteAction, { status: "idle" });
   const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines : [{ ...empty }]);
   const [linesTouched, setLinesTouched] = useState(false);
+  const [docLines, setDocLines] = useState<AccountDocLine[]>([]);
+  const [, startFetch] = useTransition();
 
   const form = useServerForm<Values>({
     initialValues: {
       id: note?.id ?? "",
       accountId: note?.accountId ?? "",
       noteNumber: note?.noteNumber ?? "",
-      noteDate: note?.noteDate ?? new Date().toISOString().slice(0, 10),
+      noteDate: note?.noteDate ?? dateInput(new Date()),
       memo: note?.memo ?? "",
       lines: "[]",
     },
@@ -61,8 +64,17 @@ export function DistributorCreditNoteForm({ note, lines, accounts, items, restri
   });
 
   const accountId = form.values.accountId;
-  const allowed = accountId ? restrictions[accountId] : undefined;
-  const visibleItems = allowed && allowed.length > 0 ? items.filter((i) => allowed.includes(i.name)) : items;
+
+  useEffect(() => {
+    if (!accountId) { setDocLines([]); return; }
+    startFetch(async () => {
+      const lines = await fetchDistributorBillLines(accountId);
+      setDocLines(lines);
+    });
+  }, [accountId]);
+
+  const docItemNames = useMemo(() => [...new Set(docLines.map((l) => l.item_name).filter(Boolean))], [docLines]);
+  const visibleItems = docItemNames.length > 0 ? items.filter((i) => docItemNames.includes(i.name)) : items;
 
   const totals = useMemo(() => {
     let total = 0, vat = 0, discount = 0;
@@ -77,8 +89,25 @@ export function DistributorCreditNoteForm({ note, lines, accounts, items, restri
   function updateRow(i: number, patch: Partial<LineDraft>) { setRows((cur) => cur.map((r, idx) => idx === i ? { ...r, ...patch } : r)); }
   function pickItem(i: number, name: string) {
     setLinesTouched(true);
-    const item = items.find((x) => x.name === name);
-    updateRow(i, { itemName: name, ...(item?.pack && !rows[i]?.pack ? { pack: item.pack } : {}) });
+    const doc = docLines.find((l) => l.item_name === name);
+    if (doc) {
+      updateRow(i, {
+        itemName: name,
+        pack: doc.pack ?? "",
+        batch: doc.batch ?? "",
+        mrp: doc.mrp != null ? String(doc.mrp) : "",
+        rate: doc.rate != null ? String(doc.rate) : (doc.mrp != null ? String(doc.mrp) : ""),
+        discount: doc.discount != null ? String(doc.discount) : "0",
+        vat: doc.vat != null ? String(doc.vat) : "0",
+        expDate: doc.exp_date ? dateInput(new Date(doc.exp_date)) : "",
+        qty: "1",
+        totalUnits: doc.total_units != null ? String(doc.total_units) : "",
+        free: doc.free != null ? String(doc.free) : "0",
+      });
+    } else {
+      const item = items.find((x) => x.name === name);
+      updateRow(i, { itemName: name, ...(item?.pack && !rows[i]?.pack ? { pack: item.pack } : {}) });
+    }
   }
   function addRow() { setLinesTouched(true); setRows((c) => [...c, { ...empty }]); }
   function removeRow(i: number) { setLinesTouched(true); setRows((c) => c.length === 1 ? [{ ...empty }] : c.filter((_, idx) => idx !== i)); }
@@ -92,7 +121,12 @@ export function DistributorCreditNoteForm({ note, lines, accounts, items, restri
     return issues;
   });
   const hasLineErrors = lineIssues.some((i) => i.length > 0);
-  const payload = JSON.stringify(rows.map((l) => ({ itemName: l.itemName, pack: l.pack, qty: num(l.qty), totalUnits: l.totalUnits === "" ? null : num(l.totalUnits), batch: l.batch, mrp: num(l.mrp), expDate: l.expDate || null, rate: num(l.rate || l.mrp), discount: num(l.discount), vat: num(l.vat), free: num(l.free) })));
+  const payload = useMemo(() => JSON.stringify(rows.map((l) => ({ itemName: l.itemName, pack: l.pack, qty: num(l.qty), totalUnits: l.totalUnits === "" ? null : num(l.totalUnits), batch: l.batch, mrp: num(l.mrp), expDate: l.expDate || null, rate: num(l.rate || l.mrp), discount: num(l.discount), vat: num(l.vat), free: num(l.free) }))), [rows]);
+
+  React.useEffect(() => {
+    form.setFieldValue("lines", payload);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [payload]);
 
   return (
     <AppForm form={form} className="space-y-5">

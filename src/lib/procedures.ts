@@ -645,6 +645,42 @@ export async function deleteInvoice(shopId: string, id: string) {
  );
 }
 
+export type AccountDocLine = {
+ item_name: string;
+ pack: string | null;
+ qty: number;
+ total_units: number | null;
+ batch: string | null;
+ mrp: number | null;
+ exp_date: string | null;
+ rate: number | null;
+ discount: number | null;
+ vat: number | null;
+ free: number | null;
+};
+
+export async function listAccountInvoiceLines(shopId: string, accountId: string) {
+ return prisma.$queryRaw<AccountDocLine[]>(Prisma.sql`
+   select d."itemName" as item_name, d.pack, d.qty::float8 as qty, d."totalUnits" as total_units,
+          d.batch, d.mrp::float8 as mrp, d."expDate"::text as exp_date,
+          d.rate::float8 as rate, d.discount::float8 as discount, d.vat::float8 as vat, d.free::float8 as free
+   from "InvoiceDetail" d join "Invoice" i on d."invoiceId" = i.id
+   where i."shopId" = ${shopId} and i."accountId" = ${accountId}
+   order by i."invoiceDate" desc, d."sortOrder"
+ `);
+}
+
+export async function listAccountBillLines(shopId: string, accountId: string) {
+ return prisma.$queryRaw<AccountDocLine[]>(Prisma.sql`
+   select d."itemName" as item_name, d.pack, d.qty::float8 as qty, d."totalUnits" as total_units,
+          d.batch, d.mrp::float8 as mrp, d."expDate"::text as exp_date,
+          d.rate::float8 as rate, d.discount::float8 as discount, d.vat::float8 as vat, d.free::int as free
+   from "BillDetail" d join "Bill" b on d."billId" = b.id
+   where b."shopId" = ${shopId} and b."accountId" = ${accountId}
+   order by b."billDate" desc, d."sortOrder"
+ `);
+}
+
 // ---------------------------------------------------------------------------
 // Bills
 // ---------------------------------------------------------------------------

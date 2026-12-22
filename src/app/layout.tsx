@@ -53,7 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
  </GuideProvider>
  <HelpPanel />
  </HelpProvider>
- <script dangerouslySetInnerHTML={{ __html: `if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js")` }} />
+ <script dangerouslySetInnerHTML={{ __html: `document.cookie="tz="+Intl.DateTimeFormat().resolvedOptions().timeZone+";path=/;max-age=31536000";if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js")` }} />
  </body>
  </html>
  );

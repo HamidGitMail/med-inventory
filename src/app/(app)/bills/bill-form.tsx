@@ -11,7 +11,7 @@ import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { AppForm, bind, defaultFormData, fieldError, useServerForm } from "@/components/ui/app-form";
 import { useLabels } from"@/components/labels-context";
-import { formatMoney } from "@/lib/utils";
+import { dateInput, formatMoney } from "@/lib/utils";
 import { lookupItemDefaults } from "../items/actions";
 import { saveBill, type FormState } from "./actions";
 
@@ -83,7 +83,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
       clientEmail: quickEmail ?? "",
       billNumber: bill?.billNumber ?? nextNumber,
       billType: String(bill?.billType ?? 1),
-      billDate: bill?.billDate ?? new Date().toISOString().slice(0, 10),
+      billDate: bill?.billDate ?? dateInput(new Date()),
       amount: bill?.amount ? String(bill.amount) : "",
       markup: bill?.markup ? String(Math.round(bill.markup * 100) / 100) : "0",
       discountPct: bill?.discountPct ? String(Math.round(bill.discountPct * 100) / 100) : "0",

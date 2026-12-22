@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
-import { formatMoney } from "@/lib/utils";
+import { dateInput, formatMoney } from "@/lib/utils";
 import { paymentMethodLabel } from "@/lib/validation";
 
 
@@ -50,7 +50,7 @@ export function PaymentForm({
       kind,
       accountId: initialAccountId || accounts[0]?.id || "",
       amount: initialTarget ? String(initialTarget.balance) : "0",
-      paymentDate: new Date().toISOString().slice(0, 10),
+      paymentDate: dateInput(new Date()),
       payMethod: "1",
       receiptNo: "",
       memo: "",
@@ -89,7 +89,7 @@ export function PaymentForm({
       const mapped = rows.map((row) => ({
         doc_id: row.doc_id,
         doc_number: row.doc_number,
-        doc_date: new Date(row.doc_date).toISOString().slice(0, 10),
+        doc_date: dateInput(row.doc_date),
         doc_amount: Number(row.doc_amount),
         balance: Number(row.balance),
       }));

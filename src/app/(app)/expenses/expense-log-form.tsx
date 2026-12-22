@@ -6,7 +6,7 @@ import * as yup from "yup";
 import { Button } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
-import { formatMoney } from "@/lib/utils";
+import { dateInput, formatMoney } from "@/lib/utils";
 import { saveExpenseLog, type FormState } from "./actions";
 
 const num = (v: string | undefined) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -39,7 +39,7 @@ export function ExpenseLogForm({
     initialValues: {
       id: item?.id ?? "",
       code: item?.expense_code ?? "",
-      date: item ? new Date(item.date).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
+      date: item ? dateInput(item.date) : dateInput(new Date()),
       method: item?.method ?? "CASH",
       rate: item?.rate != null ? String(item.rate) : "",
       qty: item?.qty != null ? String(item.qty) : "1",

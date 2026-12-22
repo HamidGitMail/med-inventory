@@ -23,7 +23,7 @@ import {
  listStock,
  nextInvoiceNumber,
 } from"@/lib/procedures";
-import { formatMoney } from"@/lib/utils";
+import { dateInput, formatMoney } from"@/lib/utils";
 
 import { deleteInvoice, invoiceLineItems } from"./actions";
 import { InvoiceForm, type LineDraft, type StockBatch } from"./invoice-form";
@@ -38,14 +38,6 @@ const filters = [
  { key:"paid", label:"Paid" },
 ];
 
-function dateInput(value: Date | string | null | undefined) {
- if (!value) return"";
- const date = typeof value ==="string" ? new Date(value) : value;
- if (Number.isNaN(date.getTime())) return"";
- const month = String(date.getMonth() + 1).padStart(2,"0");
- const day = String(date.getDate()).padStart(2,"0");
- return `${date.getFullYear()}-${month}-${day}`;
-}
 
 const decimal = (value: unknown) =>
  value === null || value === undefined ?"" : String(Number(value));

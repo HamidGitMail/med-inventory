@@ -1,11 +1,12 @@
 import Link from"next/link";
+import { cookies } from"next/headers";
 import type { Alert } from"@/components/ui/notification-bell";
 import { AppShell } from"@/components/app-nav";
 import { CurrencyProvider } from"@/components/currency-context";
 import { LabelsProvider } from"@/components/labels-context";
 import { requireSession, getModuleAccess } from"@/lib/auth";
 import { getLabelMap, getShop, getUserStatus, listGlobalSettings, listStockAlerts, listUserShops } from"@/lib/procedures";
-import { formatDate, setCurrency } from"@/lib/utils";
+import { formatDate, setCurrency, setTimezone } from"@/lib/utils";
 
 // Auth and shop data are read per request, so this segment may block.
 export const instant = false;
@@ -16,6 +17,7 @@ export default async function AppLayout({
  children: React.ReactNode;
 }) {
  const session = await requireSession();
+ setTimezone((await cookies()).get("tz")?.value);
 
  const [shop, globalRows, status, accessMap, userShops, labelMap] = await Promise.all([
  getShop(session.shopId),

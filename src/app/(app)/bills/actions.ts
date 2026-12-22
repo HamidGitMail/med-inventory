@@ -6,6 +6,7 @@ import { redirect } from"next/navigation";
 import type { DocumentLine } from"@/components/ui/line-items-dialog";
 import { requireAccess, requireSession } from"@/lib/auth";
 import { ACCESS, MODULE } from"@/lib/modules";
+import { dateInput } from"@/lib/utils";
 import {
  deleteBill as deleteBillProcedure,
  ensureQuickAccount,
@@ -219,7 +220,7 @@ export async function billLineItems(id: string): Promise<DocumentLine[]> {
  amount: Number(row.amount ?? 0),
  free: Number(row.free ?? 0),
  hsnCode: row.hsn_code ??"",
- expDate: row.exp_date ? new Date(row.exp_date).toISOString().slice(0, 10) :"",
+ expDate: row.exp_date ? dateInput(row.exp_date) :"",
  }));
 }
 

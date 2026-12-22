@@ -6,10 +6,16 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 let activeCurrency ="Rs";
+let activeTimezone: string | undefined;
 
 /** Set from the shop's Currency setting; used by every money display. */
 export function setCurrency(symbol: string) {
  activeCurrency = symbol.trim() ||"Rs";
+}
+
+/** Set from the browser's tz cookie so server-rendered dates use the user's timezone. */
+export function setTimezone(tz: string | undefined) {
+ activeTimezone = tz || undefined;
 }
 
 export function formatMoney(value: unknown, currency = activeCurrency) {
@@ -31,7 +37,19 @@ export function formatDate(value: Date | string | null | undefined) {
  hour:"2-digit",
  minute:"2-digit",
  hour12: true,
+ ...(activeTimezone ? { timeZone: activeTimezone } : {}),
  });
+}
+
+/** Date → YYYY-MM-DD in the user's local timezone (for `<input type="date">`). */
+export function dateInput(value?: Date | string | null): string {
+ if (!value) return"";
+ const d = typeof value ==="string" ? new Date(value) : value;
+ if (Number.isNaN(d.getTime())) return"";
+ if (activeTimezone) {
+ return new Intl.DateTimeFormat("en-CA", { timeZone: activeTimezone }).format(d);
+ }
+ return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 }
 
 /** Convert an empty form string to null so optional columns stay clean. */

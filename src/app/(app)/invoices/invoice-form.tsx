@@ -11,7 +11,7 @@ import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { AppForm, bind, defaultFormData, fieldError, useServerForm } from "@/components/ui/app-form";
 import { useLabels } from"@/components/labels-context";
-import { formatMoney } from"@/lib/utils";
+import { dateInput, formatMoney } from"@/lib/utils";
 
 import { lookupItemDefaults } from"../items/actions";
 
@@ -183,7 +183,7 @@ export function InvoiceForm({
      clientAddress: quickAddress ?? "",
      clientEmail: quickEmail ?? "",
      invoiceType: String(invoice?.invoiceType ?? 1),
-     invoiceDate: invoice?.invoiceDate ?? new Date().toISOString().slice(0, 10),
+     invoiceDate: invoice?.invoiceDate ?? dateInput(new Date()),
      amount: invoice?.amount ? String(invoice.amount) : "",
      markup: invoice?.markup ? String(Math.round(invoice.markup * 100) / 100) : "0",
      discountPct: invoice?.discountPct ? String(Math.round(invoice.discountPct * 100) / 100) : "0",

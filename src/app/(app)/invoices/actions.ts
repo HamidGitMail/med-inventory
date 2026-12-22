@@ -6,6 +6,7 @@ import { redirect } from"next/navigation";
 import type { DocumentLine } from"@/components/ui/line-items-dialog";
 import { requireAccess, requireSession } from"@/lib/auth";
 import { ACCESS, MODULE } from"@/lib/modules";
+import { dateInput } from"@/lib/utils";
 import {
  checkInvoiceStock,
  deleteInvoice as deleteInvoiceProcedure,
@@ -36,7 +37,7 @@ const idle: FormState = { status:"idle" };
 function describeShortage(row: StockCheckRow) {
  const batch = row.batch ? ` (batch ${row.batch})` :"";
  if (row.expired) {
- const expiry = row.exp_date ? row.exp_date.toISOString().slice(0, 10) :"an earlier date";
+ const expiry = row.exp_date ? dateInput(row.exp_date) :"an earlier date";
  return `${row.item_name}${batch} expired on ${expiry} and cannot be sold.`;
  }
  return `${row.item_name}${batch}: ${Number(row.have_qty)} in stock, ${Number(row.need_qty)} needed.`;
@@ -233,7 +234,7 @@ export async function invoiceLineItems(id: string): Promise<DocumentLine[]> {
  amount: Number(row.amount ?? 0),
  free: Number(row.free ?? 0),
  hsnCode: row.hsn_code ??"",
- expDate: row.exp_date ? new Date(row.exp_date).toISOString().slice(0, 10) :"",
+ expDate: row.exp_date ? dateInput(row.exp_date) :"",
  }));
 }
 

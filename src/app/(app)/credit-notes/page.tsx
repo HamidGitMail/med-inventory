@@ -13,13 +13,13 @@ import { SplitWorkspace } from"@/components/ui/split-workspace";
 import { accountDisplayName } from"@/lib/accounts";
 import { requireSession } from"@/lib/auth";
 import { getCustomerCreditNote, getCustomerCreditNoteDetails, getQuickCustomerNote, listAccountItemHistory, listAccountItemRestrictions, listAccounts, listCustomerCreditNotes, listItems, nextCustomerCreditNoteNumber } from"@/lib/procedures";
-import { formatDate, formatMoney } from"@/lib/utils";
+import { dateInput, formatDate, formatMoney } from"@/lib/utils";
 import { deleteCustomerCreditNoteAction } from"./actions";
 import { CustomerCreditNoteForm, type LineDraft } from"./credit-note-form";
 
 export const instant = false;
 const filters = [{ key:"all", label:"All" }, { key:"unpaid", label:"Unpaid" }, { key:"paid", label:"Paid" }];
-function dateInput(value: Date | string | null | undefined) { if (!value) return""; const d = typeof value ==="string" ? new Date(value) : value; if (Number.isNaN(d.getTime())) return""; return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+
 const decimal = (v: unknown) => v === null || v === undefined ?"" : String(Number(v));
 
 export default async function CustomerCreditNotesPage({ searchParams }: { searchParams: Promise<{ q?: string; filter?: string; from?: string; to?: string; edit?: string; flash?: string; error?: string }> }) {

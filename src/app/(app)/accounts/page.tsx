@@ -26,7 +26,7 @@ import {
  listGroups,
  nextAccountCodes,
 } from"@/lib/procedures";
-import { formatDate, formatMoney } from"@/lib/utils";
+import { dateInput, formatDate, formatMoney } from"@/lib/utils";
 import { paymentMethodLabel, type AccountType } from"@/lib/validation";
 
 import { AccountForm, type AccountDefaults } from"./account-form";
@@ -135,7 +135,7 @@ export default async function AccountsPage({
  memo: editingAccount.memo,
  openingBalance: Number(editingAccount.opening_balance ?? 0),
  openingDate: editingAccount.opening_date
- ? new Date(editingAccount.opening_date).toISOString().slice(0, 10)
+ ? dateInput(editingAccount.opening_date)
  : null,
  creditDays: Number(editingAccount.credit_days ?? 0),
  licenseNumber: editingAccount.license_number,
