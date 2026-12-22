@@ -63,11 +63,25 @@ export function CreditForm({ accounts, initialDocs }: { accounts: { id: string; 
     });
   }, [accountId]);
 
+  const payAmount = Number(form.values.amount || 0);
+
+  useEffect(() => {
+    if (kind !== "APPLY" || docs.length === 0) return;
+    let remaining = payAmount;
+    const next: Record<string, string> = {};
+    for (const doc of docs) {
+      if (remaining <= 0) break;
+      const take = Math.min(remaining, doc.balance);
+      next[doc.doc_id] = String(Math.round(take * 100) / 100);
+      remaining -= take;
+    }
+    setApplied(next);
+  }, [kind, payAmount, docs]);
+
   const allocations = useMemo(() => docs.map((doc) => ({ docId: doc.doc_id, amount: Number(applied[doc.doc_id] ?? 0) })).filter((l) => l.amount > 0), [docs, applied]);
   const allocated = allocations.reduce((s, l) => s + l.amount, 0);
   const showDocs = kind !== "REFUND";
   const canAllocate = kind === "APPLY" || kind === "RECEIVE";
-  const payAmount = Number(form.values.amount || 0);
   const overAllocated = allocated > payAmount + 0.01;
   const exceedsAvailable = kind !== "RECEIVE" && payAmount > available + 0.005;
 
