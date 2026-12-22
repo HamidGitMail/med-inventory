@@ -131,7 +131,7 @@ export function CreditForm({ accounts, initialDocs }: { accounts: { id: string; 
                 <tr key={doc.doc_id}>
                   <td className="px-3 py-2"><div className="font-medium text-[var(--text)]">#{doc.doc_number}</div><div className="text-xs text-[var(--text-muted)]">{doc.doc_date}</div></td>
                   <td className="px-3 py-2 text-right text-[var(--text)]">{formatMoney(doc.balance)}</td>
-                  <td className="px-3 py-2"><Input type="number" step="0.01" min="0" max={doc.balance} value={applied[doc.doc_id] ?? ""} onChange={(e) => setApplied((c) => ({ ...c, [doc.doc_id]: e.currentTarget.value }))} className="ml-auto w-28" aria-label={`Apply to ${doc.doc_number}`} disabled={!canAllocate} /></td>
+                  <td className="px-3 py-2"><Input type="number" step="0.01" min="0" max={doc.balance} value={applied[doc.doc_id] ?? ""} onChange={(e) => { const v = e.currentTarget.value; setApplied((c) => ({ ...c, [doc.doc_id]: v })); }} className="ml-auto w-28" aria-label={`Apply to ${doc.doc_number}`} disabled={!canAllocate} /></td>
                 </tr>
               ))}</tbody>
             </table></div>
