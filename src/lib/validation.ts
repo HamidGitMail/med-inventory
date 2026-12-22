@@ -375,12 +375,12 @@ export type BillLine = z.infer<typeof billLineSchema>;
 export const paymentKinds = ["customer","distributor"] as const;
 export type PaymentKind = (typeof paymentKinds)[number];
 
-export const paymentMethods = [1, 4, 5, 6, 7] as const;
+export const paymentMethods = [1, 3, 4, 5, 6, 7] as const;
 
 export const paymentMethodLabel: Record<number, string> = {
  1:"Cash",
  2:"Apply retainer / credit",
- 3:"Refund retainer / credit",
+ 3:"Refund from retainer / credit",
  4:"Cheque",
  5:"Net banking",
  6:"Debit card",
