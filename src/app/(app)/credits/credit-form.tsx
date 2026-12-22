@@ -80,6 +80,11 @@ export function CreditForm({ accounts, initialDocs }: { accounts: { id: string; 
 
   const allocations = useMemo(() => docs.map((doc) => ({ docId: doc.doc_id, amount: Number(applied[doc.doc_id] ?? 0) })).filter((l) => l.amount > 0), [docs, applied]);
   const allocated = allocations.reduce((s, l) => s + l.amount, 0);
+
+  useEffect(() => {
+    form.setFieldValue("allocations", JSON.stringify(kind === "REFUND" ? [] : allocations));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allocations, kind]);
   const showDocs = kind !== "REFUND";
   const canAllocate = kind === "APPLY" || kind === "RECEIVE";
   const overAllocated = allocated > payAmount + 0.01;
