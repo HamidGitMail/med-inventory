@@ -6,6 +6,7 @@ import { redirect } from"next/navigation";
 import { requireAccess } from"@/lib/auth";
 import { ACCESS, MODULE } from"@/lib/modules";
 import type { SimpleFormState } from"@/lib/form-state";
+import { policyError } from"@/lib/password-policy";
 import {
  changeId as changeIdProc,
  deleteUser as delUser,
@@ -47,6 +48,10 @@ export async function saveUser(_prev: SimpleFormState, formData: FormData): Prom
  const password = field(formData,"password");
  const id = field(formData,"id") || null;
  if (!id && !password) return { status:"error", message:"Password is required for a new user." };
+ if (password) {
+ const pwErr = policyError(password, field(formData,"loginName"));
+ if (pwErr) return { status:"error", message: pwErr };
+ }
  const passwordHash = password ? await hash(password, 12) : null;
  const result = await saveUserProc({
  shopId: session.shopId,

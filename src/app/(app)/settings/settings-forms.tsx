@@ -6,6 +6,7 @@ import * as yup from "yup";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { RequiredFieldsNote } from "@/components/ui/form-controls";
+import { PasswordPolicy } from "@/components/ui/password-policy";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import type { SimpleFormState } from "@/lib/form-state";
 import { changeIdRecord, restoreBackup, saveSettings, saveUser, uploadShopLogo } from "./actions";
@@ -90,7 +91,7 @@ const userSchema = yup.object({
   loginName: yup.string().trim().required("Login name is required").max(60, "Login name is too long"),
   displayName: yup.string().max(120, "Display name is too long"),
   roleId: yup.string().trim().required("Select a role"),
-  password: yup.string().required("Password is required").min(6, "Password must be at least 6 characters"),
+  password: yup.string().required("Password is required").min(8, "Password must be at least 8 characters").max(128, "Password must be at most 128 characters"),
 });
 type UserValues = yup.InferType<typeof userSchema>;
 
@@ -108,7 +109,10 @@ export function AddUserForm({ roles }: { roles: { id: string; name: string }[] }
           {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </Select>
       </Field>
-      <Field label="Password" htmlFor="password" error={fieldError(form, "password")} required hint="At least 6 characters"><Input {...bind(form, "password")} type="password" /></Field>
+      <Field label="Password" htmlFor="password" error={fieldError(form, "password")} required>
+        <Input {...bind(form, "password")} type="password" />
+        <PasswordPolicy inputName="password" />
+      </Field>
       {state.status === "error" && state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
       <Button type="submit" disabled={form.isSubmitting || !form.isValid}>{form.isSubmitting ? "Adding..." : "Add user"}</Button>
     </AppForm>

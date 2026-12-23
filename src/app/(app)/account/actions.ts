@@ -6,6 +6,7 @@ import { redirect } from"next/navigation";
 
 import { requireSession } from"@/lib/auth";
 import type { SimpleFormState } from"@/lib/form-state";
+import { policyError } from"@/lib/password-policy";
 import { loginLookup, setUserPassword } from"@/lib/procedures";
 import { field } from"@/lib/validation";
 
@@ -17,9 +18,10 @@ export async function changeMyPassword(_prev: SimpleFormState, formData: FormDat
  const confirm = field(formData,"confirmPassword");
 
  if (!current) return { status:"error", message:"Enter your current password." };
- if (next.length < 8) return { status:"error", message:"Use at least 8 characters for the new password." };
  if (next !== confirm) return { status:"error", message:"The new passwords do not match." };
  if (next === current) return { status:"error", message:"Choose a password different from the current one." };
+ const pwErr = policyError(next, session.loginName);
+ if (pwErr) return { status:"error", message: pwErr };
 
  const user = await loginLookup(session.loginName);
  const valid = user ? await bcrypt.compare(current, user.password_hash) : false;
