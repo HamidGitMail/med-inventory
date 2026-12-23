@@ -7,6 +7,7 @@ import { requireAccess, requireSuperAdmin } from"@/lib/auth";
 import { ACCESS, MODULE } from"@/lib/modules";
 import type { SimpleFormState } from"@/lib/form-state";
 import { createUserWithShops, listUserShops, toggleUserActive as toggleProc, updateUserWithShops } from"@/lib/procedures";
+import { policyError } from"@/lib/password-policy";
 import { field } from"@/lib/validation";
 
 function assignmentsFrom(formData: FormData) {
@@ -24,6 +25,8 @@ export async function createUser(_prev: SimpleFormState, formData: FormData): Pr
  const displayName = field(formData,"displayName");
  const password = field(formData,"password");
  if (!loginName || !password) return { status:"error", message:"Login name and password are required." };
+ const pwErr = policyError(password, loginName);
+ if (pwErr) return { status:"error", message: pwErr };
 
  const assignments = assignmentsFrom(formData);
  if (!assignments) return { status:"error", message:"Choose a shop and role for each assignment." };
@@ -58,6 +61,10 @@ export async function updateUser(_prev: SimpleFormState, formData: FormData): Pr
 
  if (!userId || !loginName) return { status:"error", message:"Login name is required." };
  if (!assignments) return { status:"error", message:"Choose a shop and role for each assignment." };
+ if (password) {
+  const pwErr = policyError(password, loginName);
+  if (pwErr) return { status:"error", message: pwErr };
+ }
 
  const passwordHash = password ? await hash(password, 12) : null;
  const result = await updateUserWithShops({ userId, loginName, displayName, passwordHash, isActive, assignments });

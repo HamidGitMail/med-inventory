@@ -4,8 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
 import { Plus, Save, Trash2, X } from "lucide-react";
-import useMediaQuery from "@mui/material/useMediaQuery";
-import { MobileLineCard, MobileRow, MobileField, MobileAddLine } from "@/components/ui/mobile-line-editor";
+import { useIsMobile, MobileLineCard, MobileRow, MobileField, MobileAddLine } from "@/components/ui/mobile-line-editor";
 import * as yup from "yup";
 
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -47,7 +46,7 @@ type Values = yup.InferType<typeof schema>;
 
 export function CustomerCreditNoteForm({ note, lines, accounts, items, restrictions, history, nextNumber }: { note: NoteDefaults; lines: LineDraft[]; accounts: { id: string; name: string; code: string }[]; items: { name: string; pack: string | null }[]; restrictions: Record<string, string[]>; history: Record<string, string[]>; nextNumber: number }) {
   const labels = useLabels();
-  const isMobile = useMediaQuery("(max-width:768px)");
+  const isMobile = useIsMobile();
   const [state, formAction] = useActionState<FormState, FormData>(saveCustomerCreditNoteAction, { status: "idle" });
   const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines : [{ ...empty }]);
   const [quick, setQuick] = useState(Boolean(note?.quick));

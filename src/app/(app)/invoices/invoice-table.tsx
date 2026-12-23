@@ -26,6 +26,7 @@ export type InvoiceTableRow = {
  paid: boolean;
  memo: string | null;
  client: string | null;
+ created_by?: string | null;
 };
 
 const typeTone: Record<number,"sky" |"violet" |"amber" |"rose"> = {
@@ -72,6 +73,7 @@ export function InvoiceTable({
  <SortHeader label="Amount" sortKey="invoice_amount" sort={sort} onSort={toggle} className={`${hc} text-right`} />
  <SortHeader label="Balance" sortKey="balance" sort={sort} onSort={toggle} className={`${hc} text-right hidden md:table-cell`} />
  <th className={`${hc} font-semibold hidden md:table-cell`}>Status</th>
+ <th className={`${hc} font-semibold hidden lg:table-cell`}>By</th>
  <th className="px-5 py-3 text-right font-semibold">Actions</th>
  </tr>
  </thead>
@@ -117,6 +119,7 @@ export function InvoiceTable({
  {inv.paid ?"Paid" :"Unpaid"}
  </Badge>
  </td>
+ <td className="px-3 py-3 text-xs text-[var(--text-muted)] hidden lg:table-cell">{inv.created_by ?? "—"}</td>
  <td className="px-5 py-3">
  <div className="flex items-center justify-end gap-1">
  <LineItemsDialog

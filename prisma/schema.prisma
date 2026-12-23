@@ -89,6 +89,7 @@ model AuditLog {
   entity    String?
   entityId  String?
   summary   String?
+  data      Json?
   createdAt DateTime @default(now())
 
   @@index([shopId, createdAt])
@@ -234,6 +235,7 @@ model Item {
   groupId      String?
   group        Group?   @relation(fields: [groupId], references: [id], onDelete: SetNull)
   createdAt    DateTime @default(now())
+  createdBy    String?
   updatedAt    DateTime @updatedAt
 
   stocks ItemStock[]
@@ -319,6 +321,7 @@ model Account {
   openingDate      DateTime?
   balance          Decimal  @default(0) @db.Decimal(18, 2)
   createdAt        DateTime @default(now())
+  createdBy        String?
   updatedAt        DateTime @updatedAt
 
   invoices                  Invoice[]
@@ -419,6 +422,8 @@ model Invoice {
   client         String?
   memo           String?
   hsnCode        String?
+  createdAt      DateTime @default(now())
+  createdBy      String?
   updatedAt      DateTime @updatedAt
 
   details   InvoiceDetail[]
@@ -484,6 +489,8 @@ model Bill {
   billDate       DateTime @default(now())
   client         String?
   memo           String?
+  createdAt      DateTime @default(now())
+  createdBy      String?
   updatedAt      DateTime @updatedAt
 
   details   BillDetail[]
@@ -546,6 +553,7 @@ model Payment {
   creditRefunded Decimal @default(0) @db.Decimal(18, 2)
   reversalOfId  String?
   refundMethod  Int?
+  createdAt     DateTime @default(now())
   createdBy     String?
   memo          String?
   paymentDate   DateTime @default(now())
@@ -593,6 +601,7 @@ model BillPayment {
   creditRefunded Decimal @default(0) @db.Decimal(18, 2)
   reversalOfId  String?
   refundMethod  Int?
+  createdAt     DateTime @default(now())
   createdBy     String?
   memo          String?
   paymentDate   DateTime @default(now())
@@ -674,6 +683,8 @@ model CustomerCreditNote {
   noteDate       DateTime @default(now())
   client         String?
   memo           String?
+  createdAt      DateTime @default(now())
+  createdBy      String?
   updatedAt      DateTime @updatedAt
 
   details CustomerCreditNoteDetail[]
@@ -728,6 +739,8 @@ model DistributorCreditNote {
   paid           Boolean  @default(false)
   noteDate       DateTime @default(now())
   memo           String?
+  createdAt      DateTime @default(now())
+  createdBy      String?
   updatedAt      DateTime @updatedAt
 
   details DistributorCreditNoteDetail[]
@@ -827,6 +840,7 @@ model ExpenseLog {
   qty         Decimal? @db.Decimal(18, 3)
   amount      Decimal  @default(0) @db.Decimal(18, 2)
   createdAt   DateTime @default(now())
+  createdBy   String?
   updatedAt   DateTime @updatedAt
 
   @@index([shopId])

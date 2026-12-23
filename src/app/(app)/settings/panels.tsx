@@ -6,7 +6,7 @@ import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
 import { Field, Input } from"@/components/ui/form-controls";
 import { RestoreBackupForm, ShopLogoFormClient } from "./settings-forms";
 import type { AuditRow } from"@/lib/procedures";
-import { formatDate } from"@/lib/utils";
+import { formatDateTime } from"@/lib/utils";
 
 import { restoreBackup, uploadShopLogo } from"./actions";
 
@@ -66,31 +66,52 @@ export function AuditPanel({ rows }: { rows: AuditRow[] }) {
  <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
  <th className="px-5 py-3 font-semibold">When</th>
  <th className="px-3 py-3 font-semibold">User</th>
- <th className="px-3 py-3 font-semibold">Change</th>
- <th className="px-3 py-3 font-semibold">Record</th>
+ <th className="px-3 py-3 font-semibold">Action</th>
+ <th className="px-3 py-3 font-semibold">Module</th>
  <th className="px-5 py-3 font-semibold">Detail</th>
  </tr>
  </thead>
  <tbody className="divide-y divide-[var(--border)]">
- {rows.map((row) => (
- <tr key={row.id}>
+ {rows.map((row) => {
+ const parsed = parseAuditData(row.data);
+ return (
+ <tr key={row.id} className="group align-top">
  <td className="whitespace-nowrap px-5 py-2.5 text-[var(--text)]">
- {formatDate(row.created_at)} {new Date(row.created_at).toISOString().slice(11, 16)}
+ {formatDateTime(row.created_at)}
  </td>
- <td className="px-3 py-2.5 text-[var(--text)]">{row.user_name ??"system"}</td>
+ <td className="px-3 py-2.5 text-[var(--text)]">{row.user_name ?? "system"}</td>
  <td className="px-3 py-2.5">
- <Badge tone="slate">{row.action}</Badge>
+ <Badge tone={row.action === "delete" ? "rose" : row.action === "save" ? "emerald" : "slate"}>{row.action}</Badge>
  </td>
- <td className="px-3 py-2.5 text-[var(--text)]">{row.entity ??"—"}</td>
- <td className="px-5 py-2.5 text-[var(--text-muted)]">{row.summary ?? row.entity_id ??"—"}</td>
+ <td className="px-3 py-2.5 text-[var(--text)]">{row.entity ?? "—"}</td>
+ <td className="px-5 py-2.5">
+ <p className="text-[var(--text-muted)]">{row.summary ?? row.entity_id ?? "—"}</p>
+ {parsed && Array.isArray(parsed.changes) && parsed.changes.length > 0 && (
+  <table className="mt-1.5 w-full text-xs">
+  <thead><tr className="text-[var(--text-muted)]"><th className="pr-2 text-left font-medium">Field</th><th className="pr-2 text-left font-medium">Before</th><th className="text-left font-medium">After</th></tr></thead>
+  <tbody>
+  {(parsed.changes as { field: string; old: unknown; new: unknown }[]).map((c, i) => (
+   <tr key={i}><td className="pr-2 text-[var(--text)]">{String(c.field)}</td><td className="pr-2 text-rose-500">{String(c.old ?? "")}</td><td className="text-emerald-600">{String(c.new ?? "")}</td></tr>
+  ))}
+  </tbody>
+  </table>
+ )}
+ </td>
  </tr>
- ))}
+ );
+ })}
  </tbody>
  </table>
  </div>
  )}
  </Card>
  );
+}
+
+function parseAuditData(data: unknown): Record<string, unknown> | null {
+ if (!data) return null;
+ if (typeof data === "object") return data as Record<string, unknown>;
+ try { return JSON.parse(String(data)); } catch { return null; }
 }
 
 export function AboutPanel({ roleName }: { roleName: string }) {

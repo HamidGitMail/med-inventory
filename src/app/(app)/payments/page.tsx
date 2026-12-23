@@ -135,6 +135,7 @@ export default async function PaymentsPage({
  <th className="px-3 py-3 font-semibold hidden md:table-cell">Method</th>
  <th className="px-3 py-3 text-right font-semibold">Amount</th>
  <th className="px-3 py-3 text-right font-semibold hidden md:table-cell">Unused</th>
+ <th className="px-3 py-3 font-semibold hidden lg:table-cell">By</th>
  <th className="px-5 py-3 text-right font-semibold">Actions</th>
  </tr>
  }
@@ -149,6 +150,7 @@ export default async function PaymentsPage({
  <td className="px-3 py-3 hidden md:table-cell"><Badge tone="slate">{paymentMethodLabel[row.pay_method] ?? `Method ${row.pay_method}`}</Badge></td>
  <td className="px-3 py-3 text-right font-medium text-[var(--text)]">{formatMoney(Number(row.amount))}</td>
  <td className="px-3 py-3 text-right text-[var(--text)] hidden md:table-cell">{Number(row.unused) > 0 ? formatMoney(Number(row.unused)) :"—"}</td>
+ <td className="px-3 py-3 text-xs text-[var(--text-muted)] hidden lg:table-cell">{row.created_by ?? "—"}</td>
  <td className="px-5 py-3 text-right">
  <div className="inline-flex items-center gap-1">
  <Link href={`/payments?kind=${activeKind}&view=${row.id}${from ? `&from=${from}` :""}${to ? `&to=${to}` :""}`} className="rounded-md px-2 py-1.5 text-xs font-medium text-[var(--text)] hover:bg-[var(--surface-alt)]">View</Link>

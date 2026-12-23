@@ -4,8 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
 import { Plus, Save, Trash2, X } from "lucide-react";
-import useMediaQuery from "@mui/material/useMediaQuery";
-import { MobileLineCard, MobileRow, MobileField, MobileValue, MobileAddLine } from "@/components/ui/mobile-line-editor";
+import { useIsMobile, MobileLineCard, MobileRow, MobileField, MobileValue, MobileAddLine } from "@/components/ui/mobile-line-editor";
 import * as yup from "yup";
 
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -45,7 +44,7 @@ type Values = yup.InferType<typeof schema>;
 
 export function DistributorCreditNoteForm({ note, lines, accounts, items, restrictions }: { note: NoteDefaults; lines: LineDraft[]; accounts: { id: string; name: string; code: string }[]; items: { name: string; pack: string | null }[]; restrictions: Record<string, string[]> }) {
   const labels = useLabels();
-  const isMobile = useMediaQuery("(max-width:768px)");
+  const isMobile = useIsMobile();
   const [state, formAction] = useActionState<FormState, FormData>(saveDistributorCreditNoteAction, { status: "idle" });
   const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines : [{ ...empty }]);
   const [linesTouched, setLinesTouched] = useState(false);

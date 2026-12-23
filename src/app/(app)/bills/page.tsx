@@ -277,6 +277,7 @@ export default async function BillsPage({
  <th className="px-3 py-3 text-right font-semibold">Amount</th>
  <th className="px-3 py-3 text-right font-semibold hidden md:table-cell">Balance</th>
  <th className="px-3 py-3 font-semibold hidden md:table-cell">Status</th>
+ <th className="px-3 py-3 font-semibold hidden lg:table-cell">By</th>
  <th className="px-5 py-3 text-right font-semibold">Actions</th>
  </tr>
  }
@@ -317,6 +318,7 @@ export default async function BillsPage({
  {bill.paid ?"Paid" :"Unpaid"}
  </Badge>
  </td>
+ <td className="px-3 py-3 text-xs text-[var(--text-muted)] hidden lg:table-cell">{bill.created_by ?? "—"}</td>
  <td className="px-5 py-3">
  <div className="flex items-center justify-end gap-1">
  <LineItemsDialog

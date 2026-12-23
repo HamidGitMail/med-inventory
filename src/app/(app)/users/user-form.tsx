@@ -8,7 +8,9 @@ import * as yup from "yup";
 import { Button } from"@/components/ui/button";
 import { AppForm, bind, bindCheck, fieldError, useServerForm } from"@/components/ui/app-form";
 import { Field, Input, RequiredFieldsNote, Select } from"@/components/ui/form-controls";
+import { PasswordPolicy } from"@/components/ui/password-policy";
 import type { SimpleFormState } from"@/lib/form-state";
+import { policyError } from"@/lib/password-policy";
 import { createUser, updateUser } from"./actions";
 
 export type ShopOption = { id: string; name: string; roles: { id: string; name: string }[] };
@@ -33,8 +35,16 @@ function schemaFor(isEdit: boolean) {
   loginName: yup.string().trim().required("Login name is required").max(60, "Login name is too long"),
   displayName: yup.string().max(120, "Display name is too long"),
   password: isEdit
-    ? yup.string().test("password", "Password must be at least 6 characters", (value) => !value || value.length >= 6)
-    : yup.string().required("Password is required").min(6, "Password must be at least 6 characters"),
+    ? yup.string().test("policy", "", function (value) {
+        if (!value) return true;
+        const err = policyError(value, this.parent.loginName);
+        return err ? this.createError({ message: err }) : true;
+      })
+    : yup.string().required("Password is required").test("policy", "", function (value) {
+        if (!value) return true;
+        const err = policyError(value, this.parent.loginName);
+        return err ? this.createError({ message: err }) : true;
+      }),
   isActive: yup.boolean(),
   assignments: yup.array().of(yup.object({
     shopId: yup.string().required("Select a shop"),
@@ -90,8 +100,9 @@ export function UserForm({ shops, allowMultiple, user }: { shops: ShopOption[]; 
      <Field label="Display name" htmlFor="displayName" error={fieldError(form, "displayName")}>
        <Input {...bind(form, "displayName")} maxLength={120} />
      </Field>
-     <Field label="Password" htmlFor="password" error={fieldError(form, "password")} required={!isEdit} hint={isEdit ? "Leave blank to keep the current password" : "At least 6 characters"}>
+     <Field label="Password" htmlFor="password" error={fieldError(form, "password")} required={!isEdit} hint={isEdit ? "Leave blank to keep the current password" : undefined}>
        <Input {...bind(form, "password")} type="password" autoComplete="new-password" />
+       <PasswordPolicy loginName={form.values.loginName} inputName="password" />
      </Field>
 
      <FieldArray name="assignments">

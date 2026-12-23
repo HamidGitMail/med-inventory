@@ -11,7 +11,7 @@ import { SplitWorkspace } from"@/components/ui/split-workspace";
 import { labelDefaults, type LabelMap } from"@/components/labels-context";
 import { requireSession } from"@/lib/auth";
 import { getItemHistory, getLabelMap, listItems, listReconciliations, listStock, nearExpiryReturnable } from"@/lib/procedures";
-import { formatDate, formatMoney } from"@/lib/utils";
+import { formatDate, formatDateTime, formatMoney } from"@/lib/utils";
 
 import { ReconcileForm } from"./reconcile-form";
 
@@ -204,7 +204,7 @@ export default async function StockPage({
  >
  {reconciliations.map((r) => (
  <tr key={r.id}>
- <td className="whitespace-nowrap px-5 py-3 text-[var(--text)]">{formatDate(r.created_at)}</td>
+ <td className="whitespace-nowrap px-5 py-3 text-[var(--text)]">{formatDateTime(r.created_at)}</td>
  <td className="px-3 py-3 font-medium text-[var(--text)]">{r.item_name ?? "Item"}</td>
  <td className="px-3 py-3 text-[var(--text)]">{r.batch ?? "—"}</td>
  <td className="px-5 py-3 text-right"><Badge tone={r.is_up ?"emerald" :"slate"}>{r.is_up ?"+" :"-"}{Number(r.qty)}</Badge></td>

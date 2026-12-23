@@ -197,9 +197,13 @@ const text = (value: string | null | undefined) => value ?? null;
 
 const WRITE_FUNCTION = /\bselect\s+hb_([a-z_]+?)\(/i;
 
-/** Every successful write is recorded in the audit trail, with the acting user when there is a session. */
 async function write(query: Prisma.Sql): Promise<WriteResult> {
- const rows = await prisma.$queryRaw<{ result: WriteResult }[]>(query);
+ const session = await getSession();
+ const uid = session?.userId ?? null;
+ const rows = await prisma.$transaction(async (tx) => {
+  if (uid) await tx.$executeRawUnsafe(`SET LOCAL app.current_user_id = '${uid.replace(/'/g, "''")}'`);
+  return tx.$queryRaw<{ result: WriteResult }[]>(query);
+ });
  const result = rows[0]?.result ?? { ok: false, code:"not_found" };
  if (result.ok) await recordWrite(query.sql, result);
  return result;
@@ -209,7 +213,6 @@ async function recordWrite(sql: string, result: WriteResult) {
  const match = WRITE_FUNCTION.exec(sql);
  if (!match) return;
  const session = await getSession();
- // Super-admin writes have no tenant shop; AuditLog.shopId requires a real shop row.
  if (!session || session.isSuperAdmin || !session.shopId) return;
 
  const name = match[1];
@@ -220,8 +223,11 @@ async function recordWrite(sql: string, result: WriteResult) {
  .filter((value) => value !== undefined && value !== null && value !=="")
  .join("") || null;
 
+ const { ok: _ok, code: _code, ...rest } = result;
+ const data = Object.keys(rest).length > 0 ? JSON.stringify({ action: action === "delete" ? "DELETE" : result.id ? "CREATE" : "UPDATE", changes: rest }) : null;
+
  await prisma.$queryRaw(
- Prisma.sql`select hb_audit_add(${session.shopId}::text, ${session.userId}::text, ${session.loginName}::text, ${action}::text, ${entity}::text, ${result.id ?? null}::text, ${summary}::text) as result`
+ Prisma.sql`select hb_audit_add(${session.shopId}::text, ${session.userId}::text, ${session.loginName}::text, ${action}::text, ${entity}::text, ${result.id ?? null}::text, ${summary}::text, ${data}::jsonb) as result`
  );
 }
 
@@ -541,6 +547,8 @@ export type InvoiceRow = {
  memo: string | null;
  client: string | null;
  detail_count: number;
+ created_at: Date;
+ created_by: string | null;
  totalCgst?: unknown;
  totalSgst?: unknown;
  totalIgst?: unknown;
@@ -703,6 +711,8 @@ export type BillRow = {
  memo: string | null;
  client: string | null;
  detail_count: number;
+ created_at: Date;
+ created_by: string | null;
  totalCgst?: unknown;
  totalSgst?: unknown;
  totalIgst?: unknown;
@@ -820,6 +830,8 @@ export type PaymentRow = {
  credit_applied: unknown;
  credit_refunded: unknown;
  reversal_of: string | null;
+ created_at?: Date;
+ created_by?: string | null;
 };
 
 export type PaymentDocRow = {
@@ -962,6 +974,7 @@ export type ExpenseCodeRow = {
 export type ExpenseLogRow = {
  id: string; expense: string; description: string | null; entry_date: Date;
  discount: unknown; markup: unknown; rate: unknown; qty: unknown; amount: unknown;
+ created_at?: Date; created_by?: string | null;
 };
 
 export async function listExpenseCodes(shopId: string, search ="") {
@@ -1419,12 +1432,14 @@ export type CustomerCreditNoteRow = {
  id: string; credit_note_number: number; note_date: Date; account_id: string; account_code: string; account_name: string;
  total_amount: unknown; vat_amount: unknown; discount_amount: unknown; note_amount: unknown; balance: unknown; paid: boolean; memo: string | null; client: string | null; detail_count: number;
  total_qty: unknown; total_units: number | null; batches: string | null;
+ created_at: Date; created_by: string | null;
  totalCgst?: unknown; totalSgst?: unknown; totalIgst?: unknown;
 };
 export type DistributorCreditNoteRow = {
  id: string; credit_note_number: string; note_date: Date; account_id: string; account_code: string; account_name: string;
  total_amount: unknown; vat_amount: unknown; discount_amount: unknown; note_amount: unknown; balance: unknown; paid: boolean; memo: string | null; detail_count: number;
  total_qty: unknown; total_units: number | null; batches: string | null;
+ created_at: Date; created_by: string | null;
  totalCgst?: unknown; totalSgst?: unknown; totalIgst?: unknown;
 };
 export type CreditNoteDetailRow = {
@@ -1555,6 +1570,7 @@ export type AuditRow = {
  entity: string | null;
  entity_id: string | null;
  summary: string | null;
+ data: unknown;
 };
 
 export async function listAuditLog(shopId: string, limit = 200) {

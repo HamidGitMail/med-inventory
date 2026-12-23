@@ -26,7 +26,7 @@ import {
  listGroups,
  nextAccountCodes,
 } from"@/lib/procedures";
-import { dateInput, formatDate, formatMoney } from"@/lib/utils";
+import { dateInput, formatDate, formatDateTime, formatMoney } from"@/lib/utils";
 import { paymentMethodLabel, type AccountType } from"@/lib/validation";
 
 import { AccountForm, type AccountDefaults } from"./account-form";
@@ -329,7 +329,7 @@ export default async function AccountsPage({
  </td>
  <td className="px-3 py-3 hidden md:table-cell">{statusBadge(account.status)}</td>
  <td className="whitespace-nowrap px-3 py-3 text-[var(--text-muted)] hidden md:table-cell">
- {formatDate(account.updatedAt)}
+ {formatDateTime(account.updatedAt)}
  </td>
  <td className="px-5 py-3">
  <div className="flex items-center justify-end gap-1">

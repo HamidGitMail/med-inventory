@@ -33,6 +33,8 @@ import {
 } from"@/lib/procedures";
 import { formatDate, formatMoney } from"@/lib/utils";
 
+export const instant = false;
+
 const kpiAccent = {
  teal:"before:bg-[var(--color-teal)]",
  coral:"before:bg-[var(--color-coral)]",

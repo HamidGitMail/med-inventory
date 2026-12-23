@@ -9,7 +9,7 @@ import { Flash } from"@/components/ui/flash";
 import { requireAccess } from"@/lib/auth";
 import { ACCESS, MODULE } from"@/lib/modules";
 import { getShop, listAllUsers, listRoles, listShops, listUserShops, listUsers } from"@/lib/procedures";
-import { formatDate } from"@/lib/utils";
+import { formatDate, formatDateTime } from"@/lib/utils";
 
 import { toggleUserActive } from"./actions";
 import { UserForm, type EditableUser, type ShopOption } from"./user-form";
@@ -118,7 +118,7 @@ export default async function UsersPage({
   </button>
   </form>
   </td>
-  <td className="px-3 py-3 text-[var(--text-muted)]">{formatDate(user.created_at)}</td>
+  <td className="px-3 py-3 text-[var(--text-muted)]">{formatDateTime(user.created_at)}</td>
   {session.isSuperAdmin ? (
   <td className="px-3 py-3">
   <Link href={`/users?edit=${user.id}`} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-teal)] hover:underline">

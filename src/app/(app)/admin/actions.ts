@@ -6,6 +6,7 @@ import { redirect } from"next/navigation";
 import { createSession, requireSuperAdmin } from"@/lib/auth";
 import type { SimpleFormState } from"@/lib/form-state";
 import { createShop as createShopProc, createSuperAdmin as createSuperAdminProc, getShop, saveSettings } from"@/lib/procedures";
+import { policyError } from"@/lib/password-policy";
 import { field } from"@/lib/validation";
 
 const errorMessages: Record<string, string> = {
@@ -25,11 +26,16 @@ export async function openShop(shopId: string) {
 export async function createShop(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
  await requireSuperAdmin();
  const password = field(formData,"ownerPassword");
+ const ownerLogin = field(formData,"ownerLoginName");
+ if (password) {
+  const pwErr = policyError(password, ownerLogin);
+  if (pwErr) return { status:"error", message: pwErr };
+ }
  const result = await createShopProc({
  name: field(formData,"name"),
  city: field(formData,"city"),
  phone: field(formData,"phone"),
- ownerLogin: field(formData,"ownerLoginName"),
+ ownerLogin,
  ownerDisplayName: field(formData,"ownerDisplayName"),
  ownerPasswordHash: password ? await hash(password, 12) :"",
  });
@@ -70,8 +76,13 @@ export async function updateShop(_prev: SimpleFormState, formData: FormData): Pr
 export async function createSuperAdmin(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
  await requireSuperAdmin();
  const password = field(formData,"password");
+ const loginName = field(formData,"loginName");
+ if (password) {
+  const pwErr = policyError(password, loginName);
+  if (pwErr) return { status:"error", message: pwErr };
+ }
  const result = await createSuperAdminProc({
- loginName: field(formData,"loginName"),
+ loginName,
  displayName: field(formData,"displayName"),
  passwordHash: password ? await hash(password, 12) :"",
  });

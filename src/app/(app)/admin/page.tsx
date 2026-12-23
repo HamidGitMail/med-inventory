@@ -11,7 +11,7 @@ import { Flash } from "@/components/ui/flash";
 import { Field, Input } from "@/components/ui/form-controls";
 import { requireSuperAdmin } from "@/lib/auth";
 import { getShop, listShops, listSuperAdmins } from "@/lib/procedures";
-import { formatDate } from "@/lib/utils";
+import { formatDateTime } from "@/lib/utils";
 
 import { closeShop, createShop, createSuperAdmin, openShop } from "./actions";
 
@@ -58,7 +58,7 @@ export default async function AdminPage({
                 <td className="px-5 py-3"><p className="font-medium text-[var(--text)]">{shop.name}</p><p className="text-xs text-[var(--text-muted)]">{shop.phone ?? "\u2014"}</p></td>
                 <td className="px-3 py-3 text-[var(--text)]">{shop.city ?? "\u2014"}</td>
                 <td className="px-3 py-3 text-[var(--text)]">{shop.user_count}</td>
-                <td className="px-3 py-3 text-[var(--text)]">{formatDate(shop.created_at)}</td>
+                <td className="px-3 py-3 text-[var(--text)]">{formatDateTime(shop.created_at)}</td>
                 <td className="px-5 py-3">
                   <div className="flex items-center justify-end gap-1">
                     <Link href={`/admin?edit=${shop.id}`} className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] px-2 py-1.5 text-xs font-semibold text-[var(--color-teal)] hover:bg-[var(--row-hover)]">
@@ -85,7 +85,7 @@ export default async function AdminPage({
               <tr key={admin.id}>
                 <td className="px-5 py-3"><p className="font-medium text-[var(--text)]">{admin.display_name || admin.login_name}</p><p className="text-xs text-[var(--text-muted)]">{admin.login_name}</p></td>
                 <td className="px-3 py-3"><Badge tone={admin.is_active ? "emerald" : "slate"}>{admin.is_active ? "Active" : "Inactive"}</Badge></td>
-                <td className="px-5 py-3 text-[var(--text)]">{formatDate(admin.created_at)}</td>
+                <td className="px-5 py-3 text-[var(--text)]">{formatDateTime(admin.created_at)}</td>
               </tr>
             ))}
           </ScrollableTable>

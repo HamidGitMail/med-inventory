@@ -4,8 +4,7 @@ import React from"react";
 import Link from"next/link";
 import { useActionState, useMemo, useState } from"react";
 import { Plus, Save, Trash2, X } from "lucide-react";
-import useMediaQuery from "@mui/material/useMediaQuery";
-import { MobileLineCard, MobileRow, MobileField, MobileValue, MobileAddLine } from "@/components/ui/mobile-line-editor";
+import { useIsMobile, MobileLineCard, MobileRow, MobileField, MobileValue, MobileAddLine } from "@/components/ui/mobile-line-editor";
 import * as yup from "yup";
 
 import { Button, buttonClasses } from"@/components/ui/button";
@@ -173,7 +172,7 @@ export function InvoiceForm({
  const [state, formAction] = useActionState<FormState, FormData>(saveInvoice, { status: "idle" });
  const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines : [{ ...emptyLine }]);
  const labels = useLabels();
- const isMobile = useMediaQuery("(max-width:768px)");
+ const isMobile = useIsMobile();
  const [linesTouched, setLinesTouched] = useState(false);
  const [submitAttempted, setSubmitAttempted] = useState(false);
 

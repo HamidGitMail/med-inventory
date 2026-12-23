@@ -5,8 +5,10 @@ import * as yup from "yup";
 
 import { Button } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote } from "@/components/ui/form-controls";
+import { PasswordPolicy } from "@/components/ui/password-policy";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import type { SimpleFormState } from "@/lib/form-state";
+import { policyError } from "@/lib/password-policy";
 import { createShop, createSuperAdmin } from "./actions";
 
 const shopSchema = yup.object({
@@ -15,7 +17,11 @@ const shopSchema = yup.object({
   phone: yup.string().max(30, "Phone is too long"),
   ownerLoginName: yup.string().trim().required("Owner login name is required").max(60, "Login name is too long"),
   ownerDisplayName: yup.string().max(120, "Display name is too long"),
-  ownerPassword: yup.string().required("Owner password is required").min(6, "Password must be at least 6 characters"),
+  ownerPassword: yup.string().required("Owner password is required").test("policy", "", function (value) {
+    if (!value) return true;
+    const err = policyError(value, this.parent.ownerLoginName);
+    return err ? this.createError({ message: err }) : true;
+  }),
 });
 
 type ShopValues = yup.InferType<typeof shopSchema>;
@@ -48,8 +54,9 @@ export function CreateShopForm() {
       <Field label="Display name" htmlFor="ownerDisplayName" error={fieldError(form, "ownerDisplayName")}>
         <Input {...bind(form, "ownerDisplayName")} maxLength={120} />
       </Field>
-      <Field label="Password" htmlFor="ownerPassword" error={fieldError(form, "ownerPassword")} required hint="At least 6 characters">
+      <Field label="Password" htmlFor="ownerPassword" error={fieldError(form, "ownerPassword")} required>
         <Input {...bind(form, "ownerPassword")} type="password" />
+        <PasswordPolicy loginName={form.values.ownerLoginName} inputName="ownerPassword" />
       </Field>
       {state.status === "error" && state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
       <Button type="submit" disabled={form.isSubmitting || !form.isValid}>{form.isSubmitting ? "Creating..." : "Create shop"}</Button>
@@ -60,7 +67,11 @@ export function CreateShopForm() {
 const adminSchema = yup.object({
   loginName: yup.string().trim().required("Login name is required").max(60, "Login name is too long"),
   displayName: yup.string().max(120, "Display name is too long"),
-  password: yup.string().required("Password is required").min(6, "Password must be at least 6 characters"),
+  password: yup.string().required("Password is required").test("policy", "", function (value) {
+    if (!value) return true;
+    const err = policyError(value, this.parent.loginName);
+    return err ? this.createError({ message: err }) : true;
+  }),
 });
 
 type AdminValues = yup.InferType<typeof adminSchema>;
@@ -82,8 +93,9 @@ export function CreateSuperAdminForm() {
       <Field label="Display name" htmlFor="displayName" error={fieldError(form, "displayName")}>
         <Input {...bind(form, "displayName")} maxLength={120} />
       </Field>
-      <Field label="Password" htmlFor="password" error={fieldError(form, "password")} required hint="At least 6 characters">
+      <Field label="Password" htmlFor="password" error={fieldError(form, "password")} required>
         <Input {...bind(form, "password")} type="password" />
+        <PasswordPolicy loginName={form.values.loginName} inputName="password" />
       </Field>
       {state.status === "error" && state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
       <Button type="submit" disabled={form.isSubmitting || !form.isValid}>{form.isSubmitting ? "Adding..." : "Add super admin"}</Button>

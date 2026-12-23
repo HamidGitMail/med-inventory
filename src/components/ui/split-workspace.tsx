@@ -4,7 +4,7 @@ import { Children, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Drawer from "@mui/material/Drawer";
 import IconButton from "@mui/material/IconButton";
-import useMediaQuery from "@mui/material/useMediaQuery";
+import { useIsMobile } from "@/components/ui/mobile-line-editor";
 import { Maximize2, Minimize2, PanelRightOpen, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -30,7 +30,7 @@ export function SplitWorkspace({
   const [list, form] = Children.toArray(children);
   const [open, setOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
-  const isMobile = useMediaQuery("(max-width:768px)");
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     if (edit || isNew) setOpen(true);

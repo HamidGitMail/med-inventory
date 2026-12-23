@@ -4,8 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { Plus, Save, Trash2, X } from "lucide-react";
-import useMediaQuery from "@mui/material/useMediaQuery";
-import { MobileLineCard, MobileRow, MobileField, MobileValue, MobileAddLine } from "@/components/ui/mobile-line-editor";
+import { useIsMobile, MobileLineCard, MobileRow, MobileField, MobileValue, MobileAddLine } from "@/components/ui/mobile-line-editor";
 import * as yup from "yup";
 
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -71,7 +70,7 @@ const schema = yup.object({
 
 export function BillForm({ bill, lines, accounts, items, restrictions, quickPhone, quickAddress, quickEmail, nextNumber, shopStateCode, accountStateCodes }: { bill: BillDefaults; lines: LineDraft[]; accounts: { id: string; name: string; code: string; stateCode?: string | null }[]; items: { name: string; pack: string | null }[]; restrictions: Record<string, string[]>; quickPhone: string; quickAddress: string; quickEmail: string; nextNumber: string; shopStateCode?: string; accountStateCodes?: Record<string, string> }) {
   const labels = useLabels();
-  const isMobile = useMediaQuery("(max-width:768px)");
+  const isMobile = useIsMobile();
   const [state, formAction] = useActionState<FormState, FormData>(saveBill, { status: "idle" });
   const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines : [{ ...emptyLine }]);
   const [linesTouched, setLinesTouched] = useState(false);

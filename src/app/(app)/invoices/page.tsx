@@ -293,6 +293,7 @@ export default async function InvoicesPage({
  paid: inv.paid,
  memo: inv.memo,
  client: inv.client,
+ created_by: inv.created_by,
  }))}
  deleteAction={deleteInvoice}
  lineItemsAction={invoiceLineItems}
