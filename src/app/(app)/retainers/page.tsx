@@ -77,7 +77,6 @@ export default async function RetainersPage({
  {sp.error ? <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{sp.error}</p> : null}
 
  <SplitWorkspace
- gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_460px]"
  toolbar={
  <>
  <form className="relative w-full sm:w-64" data-guide="retainers-search-date">
@@ -104,11 +103,11 @@ export default async function RetainersPage({
  <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
  <th className="px-5 py-3 font-semibold">Date</th>
  <th className="px-3 py-3 font-semibold">Customer</th>
- <th className="px-3 py-3 font-semibold">Type</th>
+ <th className="px-3 py-3 font-semibold hidden md:table-cell">Type</th>
  <th className="px-3 py-3 text-right font-semibold">Amount</th>
- <th className="px-3 py-3 text-right font-semibold">Applied</th>
- <th className="px-3 py-3 text-right font-semibold">Balance effect</th>
- <th className="px-3 py-3 font-semibold">Ref / memo</th>
+ <th className="px-3 py-3 text-right font-semibold hidden md:table-cell">Applied</th>
+ <th className="px-3 py-3 text-right font-semibold hidden md:table-cell">Balance effect</th>
+ <th className="px-3 py-3 font-semibold hidden md:table-cell">Ref / memo</th>
  <th className="px-5 py-3 text-right font-semibold">Actions</th>
  </tr>
  }
@@ -123,14 +122,14 @@ export default async function RetainersPage({
  <p className="font-medium text-[var(--text)]">{row.account_name}</p>
  <p className="text-xs text-[var(--text-muted)]">{row.account_code}</p>
  </td>
- <td className="px-3 py-3"><Badge tone={meta.tone}>{meta.label}</Badge></td>
+ <td className="px-3 py-3 hidden md:table-cell"><Badge tone={meta.tone}>{meta.label}</Badge></td>
  <td className="px-3 py-3 text-right font-medium text-[var(--text)]">{formatMoney(Number(row.amount))}</td>
- <td className="px-3 py-3 text-right text-[var(--text)]">{Number(row.applied) > 0 ? formatMoney(Number(row.applied)) :"—"}</td>
- <td className={"px-3 py-3 text-right font-semibold" + (effect >= 0 ?"text-[var(--color-teal)]" :"text-rose-700")}>
+ <td className="px-3 py-3 text-right text-[var(--text)] hidden md:table-cell">{Number(row.applied) > 0 ? formatMoney(Number(row.applied)) :"—"}</td>
+ <td className={"px-3 py-3 text-right font-semibold hidden md:table-cell " + (effect >= 0 ?"text-[var(--color-teal)]" :"text-rose-700")}>
  {effect >= 0 ?"+" :"-"}{formatMoney(Math.abs(effect))}
  <div className="text-[11px] font-normal text-[var(--text-muted)]">{effect >= 0 ?"credited to retainer" :"debited from retainer"}</div>
  </td>
- <td className="max-w-[220px] truncate px-3 py-3 text-[var(--text-muted)]" title={[row.reference, row.memo].filter(Boolean).join(" ·")}>
+ <td className="max-w-[220px] truncate px-3 py-3 text-[var(--text-muted)] hidden md:table-cell" title={[row.reference, row.memo].filter(Boolean).join(" ·")}>
  {[row.reference, row.memo].filter(Boolean).join(" ·") ||"—"}
  </td>
  <td className="px-5 py-3 text-right">

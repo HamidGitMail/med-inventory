@@ -1,5 +1,5 @@
 ﻿import Link from"next/link";
-import { Pencil, Search, Trash2 } from"lucide-react";
+import { Pencil, Plus, Search, Trash2 } from"lucide-react";
 
 import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
 import { ConfirmSubmit } from"@/components/ui/confirm-submit";
@@ -7,6 +7,7 @@ import { Flash } from"@/components/ui/flash";
 import { Input } from"@/components/ui/form-controls";
 import { ScrollableTable } from"@/components/ui/scrollable-table";
 import { SplitWorkspace } from"@/components/ui/split-workspace";
+import { buttonClasses } from"@/components/ui/button";
 import { requireSession } from"@/lib/auth";
 import { getExpenseCode, getExpenseLog, listExpenseCodes, listExpenseLogs } from"@/lib/procedures";
 import { formatDate, formatMoney } from"@/lib/utils";
@@ -49,7 +50,6 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
  {error ? <p role="alert" className="mb-5 rounded-[var(--radius-sm)] border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{error}</p> : null}
 
  <SplitWorkspace
- gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]"
  toolbar={
  <form method="get" className="relative w-full sm:w-56" data-guide="expenses-search">
  <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
@@ -57,6 +57,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
  <Input name="q" defaultValue={q} placeholder="Search…" className="pl-9" />
  </form>
  }
+ actions={<Link href={`/expenses?tab=${activeTab}&new=1`} className={buttonClasses("primary")}><Plus size={16} />{activeTab ==="codes" ?"New expense" :"Log expense"}</Link>}
  >
  {activeTab ==="codes" ? (
  <ScrollableTable

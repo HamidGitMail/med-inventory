@@ -196,7 +196,6 @@ export default async function InvoicesPage({
  ) : null}
 
  <SplitWorkspace
- gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_460px]"
  toolbar={
  <>
  <div className="flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5" data-guide="invoices-filters">

@@ -1,5 +1,5 @@
 ﻿import { test, expect } from "@playwright/test";
-import { login, gridRows } from "./helpers";
+import { login, gridRows, openEditorDrawer } from "./helpers";
 
 test.describe("calculations and data scenarios", () => {
   test.beforeEach(async ({ page }) => { await login(page); });
@@ -7,6 +7,7 @@ test.describe("calculations and data scenarios", () => {
   test("invoice: line math, multi-line totals, balance, manual mode", async ({ page }) => {
     await page.goto("/invoices");
     await expect(page.getByRole("heading", { name: "Invoices" })).toBeVisible();
+    await openEditorDrawer(page);
 
     const row = gridRows(page).first();
     await row.locator('input[list="invoice-items"]').fill("Paracetamol 500mg");
@@ -59,6 +60,7 @@ test.describe("calculations and data scenarios", () => {
   test("bill: line math with free qty, totals, balance, manual mode", async ({ page }) => {
     await page.goto("/bills");
     await expect(page.getByRole("heading", { name: "Bills" })).toBeVisible();
+    await openEditorDrawer(page);
 
     const row = gridRows(page).first();
     await row.locator('input[list="bill-items"]').fill("Amoxicillin 250mg");
@@ -95,6 +97,7 @@ test.describe("calculations and data scenarios", () => {
   test("customer credit note: line math and totals", async ({ page }) => {
     await page.goto("/credit-notes");
     await expect(page.getByRole("heading", { name: "Customer credit notes" })).toBeVisible();
+    await openEditorDrawer(page);
 
     const row = gridRows(page).first();
     await row.locator('input[list="cn-item-options"]').fill("Cetirizine 10mg");
@@ -127,6 +130,7 @@ test.describe("calculations and data scenarios", () => {
   test("distributor credit note: line math and totals", async ({ page }) => {
     await page.goto("/distributor-credit-notes");
     await expect(page.getByRole("heading", { name: "Distributor credit notes" })).toBeVisible();
+    await openEditorDrawer(page);
 
     const row = gridRows(page).first();
     await row.locator('input[list="dcn-item-options"]').fill("Amoxicillin 250mg");
@@ -145,6 +149,7 @@ test.describe("calculations and data scenarios", () => {
 
   test("payment: allocation math and split validation", async ({ page }) => {
     await page.goto("/accounts");
+    await openEditorDrawer(page);
     const first = `PayCust${Date.now()}`;
     await page.getByLabel("First name").fill(first);
     await page.getByLabel("Last name").fill("E2E");
@@ -152,6 +157,7 @@ test.describe("calculations and data scenarios", () => {
     await expect(page.getByText("Account added")).toBeVisible();
 
     await page.goto("/invoices");
+    await openEditorDrawer(page);
     const accountSelect = page.locator("#accountId");
     const value = await accountSelect.locator("option", { hasText: first }).first().getAttribute("value");
     await accountSelect.selectOption(value!);
@@ -163,6 +169,7 @@ test.describe("calculations and data scenarios", () => {
     await expect(page.getByText(/Invoice .* saved/)).toBeVisible();
 
     await page.goto("/payments?kind=customer");
+    await openEditorDrawer(page);
     const payAccount = page.locator("#accountId");
     const payValue = await payAccount.locator("option", { hasText: first }).first().getAttribute("value");
     await payAccount.selectOption(payValue!);
@@ -198,6 +205,7 @@ test.describe("calculations and data scenarios", () => {
 
   test("retainer and credit balance effects", async ({ page }) => {
     await page.goto("/accounts");
+    await openEditorDrawer(page);
     const first = `RetCust${Date.now()}`;
     await page.getByLabel("First name").fill(first);
     await page.getByLabel("Last name").fill("E2E");
@@ -205,6 +213,7 @@ test.describe("calculations and data scenarios", () => {
     await expect(page.getByText("Account added")).toBeVisible();
 
     await page.goto("/retainers?new=1");
+    await openEditorDrawer(page);
     await page.locator("#kind").selectOption("RECEIVE");
     const retAccount = page.locator("#accountId");
     const retValue = await retAccount.locator("option", { hasText: first }).first().getAttribute("value");
@@ -217,6 +226,7 @@ test.describe("calculations and data scenarios", () => {
     await expect(retTotals).toContainText("300.00 debited");
 
     await page.goto("/credits?new=1");
+    await openEditorDrawer(page);
     await page.locator("#kind").selectOption("RECEIVE");
     await page.locator("#accountId").selectOption({ index: 1 });
     await page.locator("#amount").fill("150");
@@ -230,6 +240,7 @@ test.describe("calculations and data scenarios", () => {
   test("stock reconcile auto-calculates units from pack", async ({ page }) => {
     await page.goto("/stock");
     await expect(page.getByRole("heading", { level: 1, name: "Stock" })).toBeVisible();
+    await openEditorDrawer(page);
     await page.locator("#itemId").selectOption({ label: "Paracetamol 500mg" });
     await page.locator("#newQty").fill("3");
     await expect(page.locator("#newUnits")).toHaveValue("30");
@@ -239,6 +250,7 @@ test.describe("calculations and data scenarios", () => {
 
   test("invoice: zero-tax discount-only, full payment, overpayment and discount validation", async ({ page }) => {
     await page.goto("/invoices");
+    await openEditorDrawer(page);
     await page.locator("#accountId").selectOption({ index: 1 });
     await page.locator("#invoiceType").selectOption("3");
     await page.locator("#amount").fill("1000");

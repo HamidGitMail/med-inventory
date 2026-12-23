@@ -56,7 +56,7 @@ export function InvoiceTable({
  <table className="w-full text-sm">
  <thead>
  <tr className="border-b border-[var(--border)] bg-[var(--card-head)] text-left text-[10.5px] font-semibold uppercase tracking-[.06em] text-[var(--table-head-text)]">
- <th className="px-5 py-3">
+ <th className="px-5 py-3 hidden md:table-cell">
  <input
  type="checkbox"
  checked={allSelected}
@@ -68,17 +68,17 @@ export function InvoiceTable({
  <SortHeader label="#" sortKey="invoice_number" sort={sort} onSort={toggle} className={hc} />
  <SortHeader label="Date" sortKey="invoice_date" sort={sort} onSort={toggle} className={hc} />
  <SortHeader label="Account" sortKey="account_name" sort={sort} onSort={toggle} className={hc} />
- <th className={`${hc} font-semibold`}>Type</th>
+ <th className={`${hc} font-semibold hidden md:table-cell`}>Type</th>
  <SortHeader label="Amount" sortKey="invoice_amount" sort={sort} onSort={toggle} className={`${hc} text-right`} />
- <SortHeader label="Balance" sortKey="balance" sort={sort} onSort={toggle} className={`${hc} text-right`} />
- <th className={`${hc} font-semibold`}>Status</th>
+ <SortHeader label="Balance" sortKey="balance" sort={sort} onSort={toggle} className={`${hc} text-right hidden md:table-cell`} />
+ <th className={`${hc} font-semibold hidden md:table-cell`}>Status</th>
  <th className="px-5 py-3 text-right font-semibold">Actions</th>
  </tr>
  </thead>
  <tbody className="divide-y divide-[var(--border)]/60">
  {sliced.map((inv) => (
  <tr key={inv.id} className={`transition-colors hover:bg-[var(--row-hover)] ${selected.has(inv.id) ?"bg-[var(--color-teal)]/5" :""}`}>
- <td className="px-5 py-3">
+ <td className="px-5 py-3 hidden md:table-cell">
  <input
  type="checkbox"
  checked={selected.has(inv.id)}
@@ -101,7 +101,7 @@ export function InvoiceTable({
  {inv.account_code}{inv.client ? ` · ${inv.client}` :""}
  </p>
  </td>
- <td className="px-3 py-3">
+ <td className="px-3 py-3 hidden md:table-cell">
  <Badge tone={typeTone[inv.invoice_type] ??"slate"}>
  {invoiceTypeLabel[inv.invoice_type] ??"Invoice"}
  </Badge>
@@ -109,10 +109,10 @@ export function InvoiceTable({
  <td className="whitespace-nowrap px-3 py-3 text-right font-mono text-[12.5px] font-medium text-[var(--text)]">
  {money(inv.invoice_amount)}
  </td>
- <td className="whitespace-nowrap px-3 py-3 text-right font-mono text-[12.5px] text-[var(--text-muted)]">
+ <td className="whitespace-nowrap px-3 py-3 text-right font-mono text-[12.5px] text-[var(--text-muted)] hidden md:table-cell">
  {money(inv.balance)}
  </td>
- <td className="px-3 py-3">
+ <td className="px-3 py-3 hidden md:table-cell">
  <Badge tone={inv.paid ?"emerald" :"amber"}>
  {inv.paid ?"Paid" :"Unpaid"}
  </Badge>

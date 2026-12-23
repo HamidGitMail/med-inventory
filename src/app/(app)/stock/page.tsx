@@ -63,7 +63,7 @@ export default async function StockPage({
 
  {activeTab === "stock" ? (
  <SplitWorkspace
- gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]"
+ editorLabel="Reconcile"
  toolbar={
  <form method="get" className="relative w-full sm:w-56" data-guide="stock-search">
  <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
@@ -89,7 +89,7 @@ export default async function StockPage({
  <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
  <th className="px-5 py-3 font-semibold">Date</th>
  <th className="px-3 py-3 font-semibold">Movement</th>
- <th className="px-3 py-3 font-semibold">{cl.CODE}</th>
+ <th className="px-3 py-3 font-semibold hidden md:table-cell">{cl.CODE}</th>
  <th className="px-3 py-3 text-right font-semibold">Qty</th>
  <th className="px-5 py-3 text-right font-semibold">Amount</th>
  </tr>
@@ -102,7 +102,7 @@ export default async function StockPage({
  <p className="font-medium text-[var(--text)]">{m.move_type} #{m.reference}</p>
  <p className="text-xs text-[var(--text-muted)]">{m.party}</p>
  </td>
- <td className="px-3 py-3 text-[var(--text)]">{m.batch ??""}</td>
+ <td className="px-3 py-3 text-[var(--text)] hidden md:table-cell">{m.batch ??""}</td>
  <td className={`px-3 py-3 text-right font-medium ${Number(m.qty) < 0 ?"text-rose-600" :"text-[var(--color-teal)]"}`}>
  {Number(m.qty) > 0 ?"+" :""}{Number(m.qty)}
  </td>
@@ -124,11 +124,11 @@ export default async function StockPage({
  head={
  <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
  <th className="px-5 py-3 font-semibold">{cl.ITEM}</th>
- <th className="px-3 py-3 font-semibold">{cl.CODE}</th>
+ <th className="px-3 py-3 font-semibold hidden md:table-cell">{cl.CODE}</th>
  <th className="px-3 py-3 text-right font-semibold">Qty</th>
- <th className="px-3 py-3 text-right font-semibold">Units</th>
- <th className="px-3 py-3 font-semibold">Expiry</th>
- <th className="px-5 py-3 text-right font-semibold">MRP</th>
+ <th className="px-3 py-3 text-right font-semibold hidden md:table-cell">Units</th>
+ <th className="px-3 py-3 font-semibold hidden md:table-cell">Expiry</th>
+ <th className="px-5 py-3 text-right font-semibold hidden md:table-cell">MRP</th>
  </tr>
  }
  >
@@ -138,11 +138,11 @@ export default async function StockPage({
  return (
  <tr key={row.id}>
  <td className="px-5 py-3"><Link href={`/stock?history=${encodeURIComponent(row.item_name)}`} className="font-medium text-[var(--text)] hover:text-[var(--color-teal)]">{row.item_name}</Link><p className="text-xs text-[var(--text-muted)]">{row.pack ??""}</p></td>
- <td className="px-3 py-3 text-[var(--text)]">{row.batch ??""}</td>
+ <td className="px-3 py-3 text-[var(--text)] hidden md:table-cell">{row.batch ??""}</td>
  <td className="px-3 py-3 text-right font-medium text-[var(--text)]">{Number(row.qty)}</td>
- <td className="px-3 py-3 text-right text-[var(--text)]">{row.units}</td>
- <td className={`whitespace-nowrap px-3 py-3 ${tone}`}>{formatDate(row.exp_date)}{daysLeft !== null ? <p className="text-xs">{daysLeft < 0 ? `Expired ${Math.abs(daysLeft)}d ago` : `${daysLeft}d left`}</p> : null}</td>
- <td className="px-5 py-3 text-right text-[var(--text)]">{formatMoney(row.mrp)}</td>
+ <td className="px-3 py-3 text-right text-[var(--text)] hidden md:table-cell">{row.units}</td>
+ <td className={`whitespace-nowrap px-3 py-3 hidden md:table-cell ${tone}`}>{formatDate(row.exp_date)}{daysLeft !== null ? <p className="text-xs">{daysLeft < 0 ? `Expired ${Math.abs(daysLeft)}d ago` : `${daysLeft}d left`}</p> : null}</td>
+ <td className="px-5 py-3 text-right text-[var(--text)] hidden md:table-cell">{formatMoney(row.mrp)}</td>
  </tr>
  );
  })}
@@ -160,11 +160,11 @@ export default async function StockPage({
  head={
  <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
  <th className="px-5 py-3 font-semibold">{cl.ITEM}</th>
- <th className="px-3 py-3 font-semibold">{cl.CODE}</th>
+ <th className="px-3 py-3 font-semibold hidden md:table-cell">{cl.CODE}</th>
  <th className="px-3 py-3 text-right font-semibold">Qty</th>
- <th className="px-3 py-3 text-right font-semibold">Value</th>
- <th className="px-3 py-3 font-semibold">Expiry</th>
- <th className="px-3 py-3 font-semibold">Days left</th>
+ <th className="px-3 py-3 text-right font-semibold hidden md:table-cell">Value</th>
+ <th className="px-3 py-3 font-semibold hidden md:table-cell">Expiry</th>
+ <th className="px-3 py-3 font-semibold hidden md:table-cell">Days left</th>
  <th className="px-5 py-3 font-semibold">Distributor</th>
  </tr>
  }
@@ -172,11 +172,11 @@ export default async function StockPage({
  {returnable.map((row, i) => (
  <tr key={`${row.item_id}-${row.batch}-${i}`}>
  <td className="px-5 py-3 font-medium text-[var(--text)]">{row.item_name}</td>
- <td className="px-3 py-3 text-[var(--text)]">{row.batch ?? "—"}</td>
+ <td className="px-3 py-3 text-[var(--text)] hidden md:table-cell">{row.batch ?? "—"}</td>
  <td className="px-3 py-3 text-right text-[var(--text)]">{Number(row.qty)}</td>
- <td className="px-3 py-3 text-right text-[var(--text)]">{formatMoney(row.stock_value)}</td>
- <td className="px-3 py-3 text-[var(--text)]">{formatDate(row.exp_date)}</td>
- <td className={`px-3 py-3 ${Number(row.days_left) <= 30 ? "font-medium text-rose-600" : Number(row.days_left) <= 90 ? "font-medium text-amber-600" : "text-[var(--text)]"}`}>{row.days_left}</td>
+ <td className="px-3 py-3 text-right text-[var(--text)] hidden md:table-cell">{formatMoney(row.stock_value)}</td>
+ <td className="px-3 py-3 text-[var(--text)] hidden md:table-cell">{formatDate(row.exp_date)}</td>
+ <td className={`px-3 py-3 hidden md:table-cell ${Number(row.days_left) <= 30 ? "font-medium text-rose-600" : Number(row.days_left) <= 90 ? "font-medium text-amber-600" : "text-[var(--text)]"}`}>{row.days_left}</td>
  <td className="px-5 py-3 text-[var(--text)]">{row.last_distributor_name ?? "—"}</td>
  </tr>
  ))}

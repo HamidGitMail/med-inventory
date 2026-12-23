@@ -3,7 +3,9 @@
 import React from"react";
 import Link from"next/link";
 import { useActionState, useMemo, useState } from"react";
-import { Plus, Save, Trash2, X } from"lucide-react";
+import { Plus, Save, Trash2, X } from "lucide-react";
+import useMediaQuery from "@mui/material/useMediaQuery";
+import { MobileLineCard, MobileRow, MobileField, MobileValue, MobileAddLine } from "@/components/ui/mobile-line-editor";
 import * as yup from "yup";
 
 import { Button, buttonClasses } from"@/components/ui/button";
@@ -171,6 +173,7 @@ export function InvoiceForm({
  const [state, formAction] = useActionState<FormState, FormData>(saveInvoice, { status: "idle" });
  const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines : [{ ...emptyLine }]);
  const labels = useLabels();
+ const isMobile = useMediaQuery("(max-width:768px)");
  const [linesTouched, setLinesTouched] = useState(false);
  const [submitAttempted, setSubmitAttempted] = useState(false);
 
@@ -451,14 +454,46 @@ export function InvoiceForm({
  <div className="flex items-center justify-between gap-3">
  <div>
  <p className="text-sm font-semibold text-[var(--text)]">Line items <span className="text-rose-600">*</span></p>
- <p className="text-xs text-[var(--text-muted)]">Pack, units and MRP fill from selected item (read-only).</p>
+ {!isMobile && <p className="text-xs text-[var(--text-muted)]">Pack, units and MRP fill from selected item (read-only).</p>}
  </div>
- <button type="button" onClick={addRow} className={buttonClasses("outline")}>
- <Plus size={16} />
- Add line
- </button>
+ {!isMobile && <button type="button" onClick={addRow} className={buttonClasses("outline")}><Plus size={16} />Add line</button>}
  </div>
 
+ {isMobile ? (
+ /* ── Mobile: card-per-line ── */
+ <div className="space-y-3">
+ {rows.map((line, index) => {
+ const amounts = lineAmounts(line);
+ const allIssues = [...(showLineErrors ? lineIssues[index] ?? [] : []), ...lineWarnings(line).map((w) => w.msg)];
+ return (
+ <MobileLineCard key={index} index={index} amount={formatMoney(amounts.amount + amounts.vat - amounts.discount)} onRemove={() => removeRow(index)} issues={allIssues}>
+ <MobileField label={labels.ITEM + " *"}>
+  <Input list="invoice-items" value={line.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder={labels.ITEM} className="h-10 text-sm" />
+ </MobileField>
+ <MobileField label={labels.CODE}>
+  <Select value={line.batch} onChange={(e) => pickBatch(index, line.itemName, e.currentTarget.value)} disabled={!line.itemName} className="h-10 text-sm">
+   {batchChoices(line).map((c) => <option key={c.value} value={c.value} disabled={c.disabled}>{c.label}</option>)}
+  </Select>
+ </MobileField>
+ <MobileRow>
+  <MobileField label="Qty *"><Input type="number" step="0.001" min="0" value={line.qty} onChange={(e) => updateRow(index, { qty: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} className="h-10 text-sm text-right" /></MobileField>
+  <MobileField label="Rate"><Input type="number" step="0.01" min="0" value={line.rate} onChange={(e) => updateRow(index, { rate: e.currentTarget.value })} className="h-10 text-sm text-right" /></MobileField>
+ </MobileRow>
+ <MobileRow>
+  <MobileField label="Disc%"><Input type="number" step="0.01" min="0" max="100" value={line.discount} onChange={(e) => updateRow(index, { discount: e.currentTarget.value })} className="h-10 text-sm text-right" /></MobileField>
+  <MobileField label="GST%"><Input type="number" step="0.01" min="0" max="100" value={line.vat} onChange={(e) => updateRow(index, { vat: e.currentTarget.value })} className="h-10 text-sm text-right" /></MobileField>
+ </MobileRow>
+ <MobileRow>
+  <MobileField label="Free"><Input type="number" step="1" min="0" value={line.free} onChange={(e) => updateRow(index, { free: e.currentTarget.value })} className="h-10 text-sm text-right" /></MobileField>
+  <MobileField label="MRP / Pack"><MobileValue>{line.mrp ? formatMoney(line.mrp) : "—"} · {line.pack || "—"}</MobileValue></MobileField>
+ </MobileRow>
+ </MobileLineCard>
+ );
+ })}
+ <MobileAddLine onClick={addRow} />
+ </div>
+ ) : (
+ /* ── Desktop: table grid ── */
  <div className="overflow-x-auto rounded-[var(--radius-sm)] border border-[var(--border)]">
  <table className="w-full text-xs">
  <thead>
@@ -524,6 +559,7 @@ export function InvoiceForm({
  </tbody>
  </table>
  </div>
+ )}
  </div>
 
  <datalist id="invoice-items">

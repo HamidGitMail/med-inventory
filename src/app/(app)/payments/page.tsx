@@ -1,5 +1,5 @@
 ﻿import Link from"next/link";
-import { Banknote, Search, Trash2 } from"lucide-react";
+import { Banknote, Plus, Search, Trash2 } from"lucide-react";
 
 import { Badge } from"@/components/ui/badge";
 import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
@@ -9,6 +9,7 @@ import { Flash } from"@/components/ui/flash";
 import { Input } from"@/components/ui/form-controls";
 import { ScrollableTable } from"@/components/ui/scrollable-table";
 import { SplitWorkspace } from"@/components/ui/split-workspace";
+import { buttonClasses } from"@/components/ui/button";
 import { requireSession } from"@/lib/auth";
 import {
  getPaymentDetails,
@@ -108,7 +109,6 @@ export default async function PaymentsPage({
  {error ? <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{error}</p> : null}
 
  <SplitWorkspace
- gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_460px]"
  toolbar={
  <>
  <form className="relative w-full sm:w-72" data-guide="payments-search-date">
@@ -121,6 +121,7 @@ export default async function PaymentsPage({
  <DateRangeFilter action="/payments" from={from} to={to} hidden={{ kind: activeKind, q }} active={Boolean(from || to)} />
  </>
  }
+ actions={<Link href={`/payments?kind=${activeKind}&new=1`} className={buttonClasses("primary")} data-guide="payments-new"><Plus size={16} />New payment</Link>}
  >
  <ScrollableTable
  total={paymentRows.length}
@@ -131,9 +132,9 @@ export default async function PaymentsPage({
  <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
  <th className="px-5 py-3 font-semibold">Date</th>
  <th className="px-3 py-3 font-semibold">Account</th>
- <th className="px-3 py-3 font-semibold">Method</th>
+ <th className="px-3 py-3 font-semibold hidden md:table-cell">Method</th>
  <th className="px-3 py-3 text-right font-semibold">Amount</th>
- <th className="px-3 py-3 text-right font-semibold">Unused</th>
+ <th className="px-3 py-3 text-right font-semibold hidden md:table-cell">Unused</th>
  <th className="px-5 py-3 text-right font-semibold">Actions</th>
  </tr>
  }
@@ -145,9 +146,9 @@ export default async function PaymentsPage({
  <p className="font-medium text-[var(--text)]">{row.account_name}</p>
  <p className="text-xs text-[var(--text-muted)]">{row.account_code}{row.receipt_no ? ` · #${row.receipt_no}` :""}</p>
  </td>
- <td className="px-3 py-3"><Badge tone="slate">{paymentMethodLabel[row.pay_method] ?? `Method ${row.pay_method}`}</Badge></td>
+ <td className="px-3 py-3 hidden md:table-cell"><Badge tone="slate">{paymentMethodLabel[row.pay_method] ?? `Method ${row.pay_method}`}</Badge></td>
  <td className="px-3 py-3 text-right font-medium text-[var(--text)]">{formatMoney(Number(row.amount))}</td>
- <td className="px-3 py-3 text-right text-[var(--text)]">{Number(row.unused) > 0 ? formatMoney(Number(row.unused)) :"—"}</td>
+ <td className="px-3 py-3 text-right text-[var(--text)] hidden md:table-cell">{Number(row.unused) > 0 ? formatMoney(Number(row.unused)) :"—"}</td>
  <td className="px-5 py-3 text-right">
  <div className="inline-flex items-center gap-1">
  <Link href={`/payments?kind=${activeKind}&view=${row.id}${from ? `&from=${from}` :""}${to ? `&to=${to}` :""}`} className="rounded-md px-2 py-1.5 text-xs font-medium text-[var(--text)] hover:bg-[var(--surface-alt)]">View</Link>

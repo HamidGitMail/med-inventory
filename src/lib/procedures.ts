@@ -1418,11 +1418,13 @@ export async function saveGlobalSetting(shopId: string, paramName: string, param
 export type CustomerCreditNoteRow = {
  id: string; credit_note_number: number; note_date: Date; account_id: string; account_code: string; account_name: string;
  total_amount: unknown; vat_amount: unknown; discount_amount: unknown; note_amount: unknown; balance: unknown; paid: boolean; memo: string | null; client: string | null; detail_count: number;
+ total_qty: unknown; total_units: number | null; batches: string | null;
  totalCgst?: unknown; totalSgst?: unknown; totalIgst?: unknown;
 };
 export type DistributorCreditNoteRow = {
  id: string; credit_note_number: string; note_date: Date; account_id: string; account_code: string; account_name: string;
  total_amount: unknown; vat_amount: unknown; discount_amount: unknown; note_amount: unknown; balance: unknown; paid: boolean; memo: string | null; detail_count: number;
+ total_qty: unknown; total_units: number | null; batches: string | null;
  totalCgst?: unknown; totalSgst?: unknown; totalIgst?: unknown;
 };
 export type CreditNoteDetailRow = {

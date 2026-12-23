@@ -191,7 +191,6 @@ export default async function AccountsPage({
  ) : null}
 
  <SplitWorkspace
- gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]"
  toolbar={
  <>
  <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[var(--surface-alt)] p-1" data-guide="accounts-filters">
@@ -267,11 +266,11 @@ export default async function AccountsPage({
  <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
  <th className="px-5 py-3 font-semibold">Code</th>
  <th className="px-3 py-3 font-semibold">Name</th>
- <th className="px-3 py-3 font-semibold">Group</th>
- <th className="px-3 py-3 font-semibold">Contact</th>
+ <th className="px-3 py-3 font-semibold hidden md:table-cell">Group</th>
+ <th className="px-3 py-3 font-semibold hidden md:table-cell">Contact</th>
  <th className="px-3 py-3 text-right font-semibold">Balance</th>
- <th className="px-3 py-3 font-semibold">Status</th>
- <th className="px-3 py-3 font-semibold">Updated</th>
+ <th className="px-3 py-3 font-semibold hidden md:table-cell">Status</th>
+ <th className="px-3 py-3 font-semibold hidden md:table-cell">Updated</th>
  <th className="px-5 py-3 text-right font-semibold">Actions</th>
  </tr>
  }
@@ -302,14 +301,14 @@ export default async function AccountsPage({
  ) : null}
  </div>
  </td>
- <td className="px-3 py-3">
+ <td className="px-3 py-3 hidden md:table-cell">
  {account.group ? (
  <Badge tone="slate">{account.group.name}</Badge>
  ) : (
  <span className="text-[var(--text-muted)]">—</span>
  )}
  </td>
- <td className="px-3 py-3 text-[var(--text)]">
+ <td className="px-3 py-3 text-[var(--text)] hidden md:table-cell">
  <div>{account.mobile ?? account.phone ?? account.email ??"—"}</div>
  {account.address ? (
  <div className="mt-0.5 max-w-[18rem] truncate text-xs text-[var(--text-muted)]">
@@ -328,8 +327,8 @@ export default async function AccountsPage({
  </div>
  ) : null}
  </td>
- <td className="px-3 py-3">{statusBadge(account.status)}</td>
- <td className="whitespace-nowrap px-3 py-3 text-[var(--text-muted)]">
+ <td className="px-3 py-3 hidden md:table-cell">{statusBadge(account.status)}</td>
+ <td className="whitespace-nowrap px-3 py-3 text-[var(--text-muted)] hidden md:table-cell">
  {formatDate(account.updatedAt)}
  </td>
  <td className="px-5 py-3">

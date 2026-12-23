@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { login, uniqueName } from "./helpers";
+import { login, uniqueName, openEditorDrawer } from "./helpers";
 
 test.describe("items", () => {
   test.beforeEach(async ({ page }) => { await login(page); });
@@ -9,6 +9,7 @@ test.describe("items", () => {
     await page.goto("/items");
     const itemLabel = (await page.locator("h1").textContent())?.replace(/s$/i, "").trim() || "Item";
     await expect(page.getByRole("heading", { name: `${itemLabel}s` })).toBeVisible();
+    await openEditorDrawer(page);
 
     await page.locator("#name").fill(name);
     await page.locator("#pack").fill("10*10");
@@ -36,6 +37,7 @@ test.describe("items", () => {
 
   test("validates duplicate name and required fields", async ({ page }) => {
     await page.goto("/items");
+    await openEditorDrawer(page);
     // required
     await page.locator("#name").fill("");
     await page.locator("#name").blur();

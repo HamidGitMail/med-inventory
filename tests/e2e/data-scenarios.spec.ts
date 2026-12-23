@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { login, uniqueName } from "./helpers";
+import { login, uniqueName, openEditorDrawer } from "./helpers";
 
 function parseMoney(text: string | null, label?: RegExp) {
   const pattern = label
@@ -26,6 +26,7 @@ test.describe("data entry and cross-screen calculations", () => {
     const name = uniqueName("E2E Expense");
     await page.goto("/expenses?tab=codes");
     const before = await expensesLogTotal(page);
+    await openEditorDrawer(page);
 
     await page.locator("#expense").fill(name);
     await page.locator("#rate").fill("42.50");
@@ -34,6 +35,7 @@ test.describe("data entry and cross-screen calculations", () => {
     await expect(page.getByText("Expense added")).toBeVisible();
 
     await page.getByRole("link", { name: "Expense logs" }).click();
+    await openEditorDrawer(page);
     await page.locator("#code").selectOption({ label: name });
     await expect(page.locator("#amount")).toHaveValue("42.50");
     await page.locator("#method").selectOption("CHEQUE");

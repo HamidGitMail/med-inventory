@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { login, uniqueName } from "./helpers";
+import { login, uniqueName, openEditorDrawer } from "./helpers";
 
 test.describe("accounts", () => {
   test.beforeEach(async ({ page }) => { await login(page); });
@@ -8,6 +8,7 @@ test.describe("accounts", () => {
     const first = uniqueName("Cust");
     await page.goto("/accounts");
     await expect(page.getByRole("heading", { name: "Accounts" })).toBeVisible();
+    await openEditorDrawer(page);
 
     await page.getByLabel("First name").fill(first);
     await page.getByLabel("Last name").fill("E2E");
@@ -23,6 +24,7 @@ test.describe("accounts", () => {
 
   test("shows validation for missing required fields", async ({ page }) => {
     await page.goto("/accounts");
+    await openEditorDrawer(page);
     const save = page.getByRole("button", { name: "Add account" });
     await expect(save).toBeDisabled();
 

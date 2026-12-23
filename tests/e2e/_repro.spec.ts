@@ -1,5 +1,5 @@
 import { test } from "@playwright/test";
-import { login } from "./helpers";
+import { login, openEditorDrawer } from "./helpers";
 
 async function selectByCode(page: import("@playwright/test").Page, selector: string, code: string) {
   const value = await page.locator(selector).evaluate((el: HTMLSelectElement, code) => {
@@ -15,6 +15,7 @@ test("repro credit apply error", async ({ page }) => {
   await login(page);
   await page.goto("/credits?new=1");
   await page.waitForTimeout(1500);
+  await openEditorDrawer(page);
   await page.locator("#kind").selectOption("APPLY");
   await selectByCode(page, "#accountId", "D-0001");
   await page.waitForTimeout(1200);

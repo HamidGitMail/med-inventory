@@ -67,6 +67,22 @@ export function gridRows(page: Page) {
     .filter({ has: page.locator(itemPicker) });
 }
 
+export async function openEditorDrawer(page: Page) {
+  // Named editor button (Stock's "Reconcile", etc.)
+  const editorBtn = page.getByRole("button", { name: "Open editor panel" });
+  if (await editorBtn.isVisible().catch(() => false)) {
+    await editorBtn.click();
+    await page.waitForTimeout(300);
+    return;
+  }
+  // Click the first action link/button in the workspace actions area
+  const action = page.locator("[data-testid='workspace-actions'] a, [data-testid='workspace-actions'] button").first();
+  if (await action.isVisible().catch(() => false)) {
+    await action.click();
+    await page.waitForTimeout(300);
+  }
+}
+
 export async function expectGridLine(page: Page) {
   const table = gridLineItemsTable(page);
   await expect(table.locator("thead th").first()).toHaveText("#");

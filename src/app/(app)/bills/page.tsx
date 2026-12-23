@@ -187,7 +187,6 @@ export default async function BillsPage({
  ) : null}
 
  <SplitWorkspace
- gridClassName="grid gap-6 xl:grid-cols-[minmax(0,1fr)_620px]"
  toolbar={
  <>
  <div className="flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5" data-guide="bills-filters">
@@ -230,7 +229,7 @@ export default async function BillsPage({
  </>
  }
  actions={
- <>
+ <div className="flex items-center gap-2">
  <ExportMenu view="purchases" params={{ ...(from ? { from } : {}), ...(to ? { to } : {}) }} />
  {nextNumber ? (
  <span className="text-xs font-medium text-[var(--text-muted)]">
@@ -241,7 +240,7 @@ export default async function BillsPage({
  <Plus size={16} />
  New bill
  </Link>
- </>
+ </div>
  }
  >
  <ScrollableTable
@@ -274,10 +273,10 @@ export default async function BillsPage({
  <th className="px-5 py-3 font-semibold">#</th>
  <th className="px-3 py-3 font-semibold">Date</th>
  <th className="px-3 py-3 font-semibold">Distributor</th>
- <th className="px-3 py-3 font-semibold">Type</th>
+ <th className="px-3 py-3 font-semibold hidden md:table-cell">Type</th>
  <th className="px-3 py-3 text-right font-semibold">Amount</th>
- <th className="px-3 py-3 text-right font-semibold">Balance</th>
- <th className="px-3 py-3 font-semibold">Status</th>
+ <th className="px-3 py-3 text-right font-semibold hidden md:table-cell">Balance</th>
+ <th className="px-3 py-3 font-semibold hidden md:table-cell">Status</th>
  <th className="px-5 py-3 text-right font-semibold">Actions</th>
  </tr>
  }
@@ -302,7 +301,7 @@ export default async function BillsPage({
  {bill.client ? ` · ${bill.client}` :""}
  </p>
  </td>
- <td className="px-3 py-3">
+ <td className="px-3 py-3 hidden md:table-cell">
  <Badge tone={typeTone[bill.bill_type] ??"slate"}>
  {billTypeLabel[bill.bill_type] ??"Bill"}
  </Badge>
@@ -310,10 +309,10 @@ export default async function BillsPage({
  <td className="whitespace-nowrap px-3 py-3 text-right font-medium text-[var(--text)]">
  {formatMoney(bill.bill_amount)}
  </td>
- <td className="whitespace-nowrap px-3 py-3 text-right text-[var(--text)]">
+ <td className="whitespace-nowrap px-3 py-3 text-right text-[var(--text)] hidden md:table-cell">
  {formatMoney(bill.balance)}
  </td>
- <td className="px-3 py-3">
+ <td className="px-3 py-3 hidden md:table-cell">
  <Badge tone={bill.paid ?"emerald" :"amber"}>
  {bill.paid ?"Paid" :"Unpaid"}
  </Badge>

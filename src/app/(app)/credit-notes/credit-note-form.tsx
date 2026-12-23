@@ -4,6 +4,8 @@ import React from "react";
 import Link from "next/link";
 import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
 import { Plus, Save, Trash2, X } from "lucide-react";
+import useMediaQuery from "@mui/material/useMediaQuery";
+import { MobileLineCard, MobileRow, MobileField, MobileAddLine } from "@/components/ui/mobile-line-editor";
 import * as yup from "yup";
 
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -45,6 +47,7 @@ type Values = yup.InferType<typeof schema>;
 
 export function CustomerCreditNoteForm({ note, lines, accounts, items, restrictions, history, nextNumber }: { note: NoteDefaults; lines: LineDraft[]; accounts: { id: string; name: string; code: string }[]; items: { name: string; pack: string | null }[]; restrictions: Record<string, string[]>; history: Record<string, string[]>; nextNumber: number }) {
   const labels = useLabels();
+  const isMobile = useMediaQuery("(max-width:768px)");
   const [state, formAction] = useActionState<FormState, FormData>(saveCustomerCreditNoteAction, { status: "idle" });
   const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines : [{ ...empty }]);
   const [quick, setQuick] = useState(Boolean(note?.quick));
@@ -169,13 +172,37 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-[var(--text)]">Returned items <span className="text-rose-600">*</span></p>
-            <p className="text-xs text-[var(--text-muted)]">Add the items being returned. Line amount = qty x rate + GST - discount%.</p>
+            {!isMobile && <p className="text-xs text-[var(--text-muted)]">Add the items being returned. Line amount = qty x rate + GST - discount%.</p>}
           </div>
-          <button type="button" onClick={addRow} className={buttonClasses("outline")}><Plus size={16} />Add line</button>
+          {!isMobile && <button type="button" onClick={addRow} className={buttonClasses("outline")}><Plus size={16} />Add line</button>}
         </div>
 
         <datalist id="cn-item-options">{visibleItems.map((item) => <option key={item.name} value={item.name} />)}</datalist>
 
+        {isMobile ? (
+        <div className="space-y-3">
+          {rows.map((row, index) => {
+            const amounts = lineAmounts(row);
+            const issues = linesTouched ? lineIssues[index] ?? [] : [];
+            return (
+              <MobileLineCard key={index} index={index} amount={formatMoney(amounts.amount + amounts.vat - amounts.discount)} onRemove={() => removeRow(index)} issues={issues}>
+                <MobileField label={labels.ITEM + " *"}>
+                  <Input list="cn-item-options" value={row.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder={labels.ITEM} className="h-10 text-sm" />
+                </MobileField>
+                <MobileRow>
+                  <MobileField label="Qty *"><Input type="number" min="0" step="0.001" value={row.qty} onChange={(e) => updateRow(index, { qty: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} className="h-10 text-sm text-right" /></MobileField>
+                  <MobileField label="Rate / MRP"><Input type="number" min="0" step="0.01" value={row.rate} onChange={(e) => updateRow(index, { rate: e.currentTarget.value, mrp: e.currentTarget.value })} className="h-10 text-sm text-right" /></MobileField>
+                </MobileRow>
+                <MobileRow>
+                  <MobileField label="Disc%"><Input type="number" min="0" step="0.0001" value={row.discount} onChange={(e) => updateRow(index, { discount: e.currentTarget.value })} className="h-10 text-sm text-right" /></MobileField>
+                  <MobileField label="GST%"><Input type="number" min="0" step="0.0001" value={row.vat} onChange={(e) => updateRow(index, { vat: e.currentTarget.value })} className="h-10 text-sm text-right" /></MobileField>
+                </MobileRow>
+              </MobileLineCard>
+            );
+          })}
+          <MobileAddLine onClick={addRow} />
+        </div>
+        ) : (
         <div className="overflow-x-auto rounded-[var(--radius-sm)] border border-[var(--border)]">
           <table className="w-full text-xs">
             <thead>
@@ -232,6 +259,7 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
             </tbody>
           </table>
         </div>
+        )}
         {linesTouched && hasLineErrors ? <p className="text-xs font-medium text-rose-700">Fix the line item errors before saving.</p> : null}
       </div>
 

@@ -4,6 +4,8 @@ import React from "react";
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { Plus, Save, Trash2, X } from "lucide-react";
+import useMediaQuery from "@mui/material/useMediaQuery";
+import { MobileLineCard, MobileRow, MobileField, MobileValue, MobileAddLine } from "@/components/ui/mobile-line-editor";
 import * as yup from "yup";
 
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -69,6 +71,7 @@ const schema = yup.object({
 
 export function BillForm({ bill, lines, accounts, items, restrictions, quickPhone, quickAddress, quickEmail, nextNumber, shopStateCode, accountStateCodes }: { bill: BillDefaults; lines: LineDraft[]; accounts: { id: string; name: string; code: string; stateCode?: string | null }[]; items: { name: string; pack: string | null }[]; restrictions: Record<string, string[]>; quickPhone: string; quickAddress: string; quickEmail: string; nextNumber: string; shopStateCode?: string; accountStateCodes?: Record<string, string> }) {
   const labels = useLabels();
+  const isMobile = useMediaQuery("(max-width:768px)");
   const [state, formAction] = useActionState<FormState, FormData>(saveBill, { status: "idle" });
   const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines : [{ ...emptyLine }]);
   const [linesTouched, setLinesTouched] = useState(false);
@@ -228,11 +231,51 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-semibold text-[var(--text)]">Line items <span className="text-rose-600">*</span></p>
-              <p className="text-xs text-[var(--text-muted)]">Pack and units fill from item master (read-only). Line = (qty − free) × rate + GST − disc%.</p>
+              {!isMobile && <p className="text-xs text-[var(--text-muted)]">Pack and units fill from item master (read-only). Line = (qty − free) × rate + GST − disc%.</p>}
             </div>
-            <button type="button" onClick={addRow} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-teal)] hover:text-[var(--color-teal)]"><Plus size={14} />Add line</button>
+            {!isMobile && <button type="button" onClick={addRow} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-teal)] hover:text-[var(--color-teal)]"><Plus size={14} />Add line</button>}
           </div>
           <datalist id="bill-items">{visibleItems.map((item) => <option key={item.name} value={item.name} />)}</datalist>
+
+          {isMobile ? (
+          /* ── Mobile: card-per-line ── */
+          <div className="space-y-3">
+            {rows.map((row, index) => {
+              const amounts = lineAmounts(row);
+              const issues: string[] = [];
+              if (linesTouched && !row.itemName.trim()) issues.push(`${labels.ITEM} is required.`);
+              if (linesTouched && num(row.qty) <= 0) issues.push("Qty must be > 0.");
+              return (
+                <MobileLineCard key={index} index={index} amount={formatMoney(amounts.amount + amounts.vat - amounts.discount)} onRemove={() => removeRow(index)} issues={issues}>
+                  <MobileField label={labels.ITEM + " *"}>
+                    <Input list="bill-items" value={row.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder={labels.ITEM} className="h-10 text-sm" />
+                  </MobileField>
+                  <MobileField label={labels.CODE}>
+                    <Input value={row.batch} onChange={(e) => { updateRow(index, { batch: e.currentTarget.value }); if (items.some((it) => it.name === row.itemName)) applyDefaults(index, row.itemName, e.currentTarget.value); }} placeholder={labels.CODE} className="h-10 text-sm" />
+                  </MobileField>
+                  <MobileRow>
+                    <MobileField label="Qty *"><Input type="number" min="0" step="0.001" value={row.qty} onChange={(e) => updateRow(index, { qty: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} className="h-10 text-sm text-right" /></MobileField>
+                    <MobileField label="Rate"><Input type="number" min="0" step="0.01" value={row.rate} onChange={(e) => updateRow(index, { rate: e.currentTarget.value })} className="h-10 text-sm text-right" /></MobileField>
+                  </MobileRow>
+                  <MobileRow>
+                    <MobileField label="Disc%"><Input type="number" min="0" step="0.01" value={row.discount} onChange={(e) => updateRow(index, { discount: e.currentTarget.value })} className="h-10 text-sm text-right" /></MobileField>
+                    <MobileField label="GST%"><Input type="number" min="0" step="0.01" value={row.vat} onChange={(e) => updateRow(index, { vat: e.currentTarget.value })} className="h-10 text-sm text-right" /></MobileField>
+                  </MobileRow>
+                  <MobileRow>
+                    <MobileField label="Free"><Input type="number" min="0" step="0.001" value={row.free} onChange={(e) => updateRow(index, { free: e.currentTarget.value })} className="h-10 text-sm text-right" /></MobileField>
+                    <MobileField label="Expiry"><Input type="date" value={row.expDate} onChange={(e) => updateRow(index, { expDate: e.currentTarget.value })} className="h-10 text-sm" /></MobileField>
+                  </MobileRow>
+                  <MobileRow>
+                    <MobileField label="MRP"><Input type="number" min="0" step="0.01" value={row.mrp} onChange={(e) => updateRow(index, { mrp: e.currentTarget.value })} className="h-10 text-sm text-right" placeholder="0" /></MobileField>
+                    <MobileField label="Pack / Units"><MobileValue>{row.pack || "—"} · {row.totalUnits || "—"}</MobileValue></MobileField>
+                  </MobileRow>
+                </MobileLineCard>
+              );
+            })}
+            <MobileAddLine onClick={addRow} />
+          </div>
+          ) : (
+          /* ── Desktop: table grid ── */
           <div className="overflow-x-auto rounded-[var(--radius-sm)] border border-[var(--border)]">
             <table className="w-full text-xs">
               <thead>
@@ -287,6 +330,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
               </tbody>
             </table>
           </div>
+          )}
         </div>
       )}
 

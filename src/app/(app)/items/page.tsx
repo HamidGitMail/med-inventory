@@ -111,10 +111,10 @@ export default async function ItemsPage({
  head={
  <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
  <th className="px-5 py-3 font-semibold">{cl.ITEM}</th>
- <th className="px-3 py-3 font-semibold">Pack</th>
- <th className="px-3 py-3 font-semibold">Group</th>
- <th className="px-3 py-3 font-semibold">Location</th>
- <th className="px-3 py-3 font-semibold">Updated</th>
+ <th className="px-3 py-3 font-semibold hidden md:table-cell">Pack</th>
+ <th className="px-3 py-3 font-semibold hidden md:table-cell">Group</th>
+ <th className="px-3 py-3 font-semibold hidden md:table-cell">Location</th>
+ <th className="px-3 py-3 font-semibold hidden md:table-cell">Updated</th>
  <th className="px-5 py-3 text-right font-semibold">Actions</th>
  </tr>
  }
@@ -149,20 +149,20 @@ export default async function ItemsPage({
  </p>
  ) : null}
  </td>
- <td className="px-3 py-3 text-[var(--text)]">
+ <td className="px-3 py-3 text-[var(--text)] hidden md:table-cell">
  {item.pack ??"—"}
  </td>
- <td className="px-3 py-3">
+ <td className="px-3 py-3 hidden md:table-cell">
  {item.group_name ? (
  <Badge tone="sky">{item.group_name}</Badge>
  ) : (
  <span className="text-[var(--text-muted)]">Ungrouped</span>
  )}
  </td>
- <td className="px-3 py-3 text-[var(--text)]">
+ <td className="px-3 py-3 text-[var(--text)] hidden md:table-cell">
  {item.location ??"—"}
  </td>
- <td className="px-3 py-3 text-[var(--text-muted)]">
+ <td className="px-3 py-3 text-[var(--text-muted)] hidden md:table-cell">
  {formatDate(item.updated_at)}
  </td>
  <td className="px-5 py-3">

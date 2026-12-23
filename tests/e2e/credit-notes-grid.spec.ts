@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { login, customItemLabel, expectGridLine, expectGridColumns, gridLineItemsTable, gridRows } from "./helpers";
+import { login, customItemLabel, expectGridLine, expectGridColumns, gridLineItemsTable, gridRows, openEditorDrawer } from "./helpers";
 
 test.describe("credit note forms - line items grid", () => {
   test.beforeEach(async ({ page }) => {
@@ -9,6 +9,7 @@ test.describe("credit note forms - line items grid", () => {
   test("customer credit note uses grid line items like bills/invoices", async ({ page }) => {
     await page.goto("/credit-notes");
     await expect(page.getByRole("heading", { name: "Customer credit notes" })).toBeVisible();
+    await openEditorDrawer(page);
 
     await expect(page.getByText("Returned items")).toBeVisible();
     await expectGridLine(page);
@@ -39,6 +40,7 @@ test.describe("credit note forms - line items grid", () => {
 
   test("customer credit note shows line validation on blur", async ({ page }) => {
     await page.goto("/credit-notes");
+    await openEditorDrawer(page);
     await expectGridLine(page);
 
     const row = gridLineItemsTable(page).locator("tbody tr").first();
@@ -55,6 +57,7 @@ test.describe("credit note forms - line items grid", () => {
   test("distributor credit note uses grid line items like bills/invoices", async ({ page }) => {
     await page.goto("/distributor-credit-notes");
     await expect(page.getByRole("heading", { name: "Distributor credit notes" })).toBeVisible();
+    await openEditorDrawer(page);
 
     await expect(page.getByText("Returned items")).toBeVisible();
     await expectGridLine(page);
@@ -80,6 +83,7 @@ test.describe("credit note forms - line items grid", () => {
 
   test("distributor credit note validates required fields and line errors", async ({ page }) => {
     await page.goto("/distributor-credit-notes");
+    await openEditorDrawer(page);
     await expectGridLine(page);
 
     const save = page.getByRole("button", { name: /Save credit note/ });

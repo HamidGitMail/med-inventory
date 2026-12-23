@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { login, uniqueName } from "./helpers";
+import { login, uniqueName, openEditorDrawer } from "./helpers";
 
 test.describe("groups", () => {
   test.beforeEach(async ({ page }) => { await login(page); });
@@ -8,6 +8,7 @@ test.describe("groups", () => {
     const name = uniqueName("E2E Group");
     await page.goto("/groups");
     await expect(page.getByRole("heading", { name: "Groups" })).toBeVisible();
+    await openEditorDrawer(page);
 
     await page.locator("#name").fill(name);
     await page.locator("#domain").selectOption("ITEM");

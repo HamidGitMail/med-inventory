@@ -53,13 +53,19 @@ export function GuideProvider({ children }: { children: React.ReactNode }) {
   const activeHighlight = open && step?.target ? highlight : null;
   const launchRef = useRef<HTMLButtonElement>(null);
 
+  const dismiss = useCallback(() => {
+  const root = `/${pathname.split("/").filter(Boolean)[0] ?? ""}`;
+  setDismissed(root);
+  setOpen(false);
+  }, [pathname]);
+
   useEffect(() => {
   function onKey(event: KeyboardEvent) {
-  if (event.key ==="Escape") setOpen(false);
+  if (event.key ==="Escape") dismiss();
   }
   window.addEventListener("keydown", onKey);
   return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [dismiss]);
 
   useEffect(() => {
   if (open || autoOffered) return;
@@ -137,7 +143,7 @@ export function GuideProvider({ children }: { children: React.ReactNode }) {
   <button
   ref={launchRef}
   type="button"
-  onClick={() => setOpen((value) => !value)}
+  onClick={() => { if (open) dismiss(); else setOpen(true); }}
   aria-expanded={open}
   aria-label="Open walk me guide"
   className={cn(
@@ -184,7 +190,7 @@ export function GuideProvider({ children }: { children: React.ReactNode }) {
   </div>
   <button
   type="button"
-  onClick={() => setOpen(false)}
+  onClick={dismiss}
   aria-label="Close guide"
   className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--row-hover)] hover:text-[var(--text)]"
   >
@@ -291,36 +297,14 @@ export function GuideProvider({ children }: { children: React.ReactNode }) {
   </button>
   <button
   type="button"
-  onClick={() => {
-  const root = `/${pathname.split("/").filter(Boolean)[0] ?? ""}`;
-  setDismissed(root);
-  setOpen(false);
-  launchRef.current?.focus();
-  }}
-  className="px-2 py-2 text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text)]"
-  title="Don't auto-show tour on this screen again"
-  >
-  Don&apos;t show again
-  </button>
-  <button
-  type="button"
-  onClick={() => {
-  setOpen(false);
-  launchRef.current?.focus();
-  }}
+  onClick={() => { dismiss(); launchRef.current?.focus(); }}
   className="ml-auto px-2 py-2 text-[12px] font-medium text-[var(--text-muted)] hover:text-[var(--text)]"
   >
   Skip
   </button>
   <button
   type="button"
-  onClick={() => {
-  if (current >= total) {
-  const root = `/${pathname.split("/").filter(Boolean)[0] ?? ""}`;
-  setDismissed(root);
-  }
-  next();
-  }}
+  onClick={() => { if (current >= total) dismiss(); else next(); }}
   className="inline-flex items-center gap-1 rounded-lg bg-[var(--color-teal)] px-3 py-2 text-[12px] font-semibold text-white shadow-glow hover:bg-[var(--color-teal-light)]"
   >
   {current >= total ? <Check size={13} /> : null}
