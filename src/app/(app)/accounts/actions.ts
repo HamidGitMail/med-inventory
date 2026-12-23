@@ -128,6 +128,9 @@ export async function saveAccount(
  });
 
  if (!result.ok) {
+ if (result.code ==="name_required") {
+ return { status:"error", message:"Account name is required.", errors: { firstName: ["Name is required."] } };
+ }
  if (result.code ==="duplicate_code") {
  return {
  status:"error",
