@@ -19,7 +19,6 @@ const routes: Route[] = [
   { path: "/expenses", heading: "Expenses" },
   { path: "/day-close", heading: "Day close" },
   { path: "/reports", heading: "Reports" },
-  { path: "/labels", heading: "Labels" },
   { path: "/data-transfer", heading: "Data transfer" },
   { path: "/users", heading: "Users" },
   { path: "/settings", heading: "Settings" },

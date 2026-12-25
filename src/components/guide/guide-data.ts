@@ -104,30 +104,6 @@ export const screenGuides: Record<string, ScreenGuide> = {
   },
   ],
   },
-  "/labels": {
-  label: "Custom labels",
-  summary: "Rename shop-specific UI labels and terms.",
-  steps: [
-  {
-  id: "labels-header",
-  title: "Custom labels",
-  detail: "This screen is for legacy custom label overrides, not for master data. Use it when your shop needs different display wording for a label.",
-  target: "labels-header",
-  },
-  {
-  id: "labels-table",
-  title: "Existing labels",
-  detail: "The table lists each internal Key and its display Value. Use the pencil to edit a label or the trash icon to delete one after confirmation.",
-  target: "labels-table",
-  },
-  {
-  id: "labels-form",
-  title: "New or edit label",
-  detail: "Enter the internal key and the value you want shown, then save. Cancel clears edit mode and returns to creating a new label.",
-  target: "labels-form",
-  },
-  ],
-  },
   "/data-transfer": {
   label: "Data Transfer",
   summary: "Export shop data or import items and accounts from spreadsheets.",
@@ -203,7 +179,7 @@ export const screenGuides: Record<string, ScreenGuide> = {
   {
   id: "settings-tabs",
   title: "Settings tabs",
-  detail: "Use the tabs to move between Shop profile, Global settings, Change ID, Backup & restore, Audit log, About and Users. Each tab loads only its own panel.",
+  detail: "Use the tabs to move between Shop profile, Global settings, Labels, Change ID, Backup & restore, Audit log, About and Users. Each tab loads only its own panel.",
   target: "settings-tabs",
   },
   {
@@ -224,6 +200,12 @@ export const screenGuides: Record<string, ScreenGuide> = {
   detail: "Set currency, default GST/discount/markup, default quantities, expiry and low-stock alerts, negative-stock rules and print behaviour. These defaults are used throughout the app.",
   target: "settings-global-form",
   tip: "Set these before issuing invoices or relying on stock alerts.",
+  },
+  {
+  id: "settings-labels",
+  title: "Labels",
+  detail: "Rename terms such as Item, Batch or Markup to match how your shop speaks. The saved wording is used across the app; this does not rename any data.",
+  target: "settings-labels",
   },
   {
   id: "settings-change-id",
