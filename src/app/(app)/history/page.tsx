@@ -1,19 +1,20 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { History, Search } from "lucide-react";
+import { useEffect, useState, useTransition } from "react";
+import { History } from "lucide-react";
 
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/form-controls";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { cn } from "@/lib/utils";
 
-import { loadItemHistory, loadCustomerHistory, loadDistributorHistory, loadAccounts } from "./actions";
+import { loadItemHistory, loadCustomerHistory, loadDistributorHistory, loadAccounts, loadItems } from "./actions";
 
 type Tab = "item" | "customer" | "distributor";
 
 type ItemRow = { move_date: string; move_type: string; reference: string; party: string; qty: number; units: number | null; batch: string | null; amount: number };
 type AcctRow = { entry_date: string; entry_type: string; reference: string; debit: number; credit: number; balance: number; memo: string | null };
 type Account = { id: string; name: string; code: string };
+type Item = { name: string; pack: string | null };
 
 const TYPE_COLORS: Record<string, string> = {
   Purchase: "bg-[#FDF3E1] text-[#8B5500]",
@@ -41,6 +42,7 @@ export default function HistoryPage() {
   const [pending, startTransition] = useTransition();
 
   // Item tab
+  const [items, setItems] = useState<Item[]>([]);
   const [itemName, setItemName] = useState("");
   const [itemRows, setItemRows] = useState<ItemRow[]>([]);
 
@@ -49,8 +51,15 @@ export default function HistoryPage() {
   const [accountId, setAccountId] = useState("");
   const [acctRows, setAcctRows] = useState<AcctRow[]>([]);
 
+  useEffect(() => {
+    startTransition(async () => {
+      setItems(await loadItems());
+    });
+  }, []);
+
   function switchTab(t: Tab) {
     setTab(t);
+    setItemName("");
     setItemRows([]);
     setAcctRows([]);
     setAccountId("");
@@ -61,10 +70,11 @@ export default function HistoryPage() {
     }
   }
 
-  function searchItem() {
-    if (!itemName.trim()) return;
+  function pickItem(name: string) {
+    setItemName(name);
+    if (!name) { setItemRows([]); return; }
     startTransition(async () => {
-      setItemRows(await loadItemHistory(itemName.trim()));
+      setItemRows(await loadItemHistory(name));
     });
   }
 
@@ -100,17 +110,18 @@ export default function HistoryPage() {
         <Card>
           <CardHeader className="flex flex-wrap items-center gap-3">
             <CardTitle className="flex items-center gap-2"><History size={16} /> Item History</CardTitle>
-            <form onSubmit={(e) => { e.preventDefault(); searchItem(); }} className="flex items-center gap-2">
-              <div className="relative">
-                <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-                <Input value={itemName} onChange={(e) => setItemName(e.currentTarget.value)} placeholder="Item name..." className="pl-8 h-8 w-56 text-sm" />
-              </div>
-              <button type="submit" disabled={pending} className="rounded bg-[var(--color-teal)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-50">Search</button>
-            </form>
+            <SearchableSelect
+              id="history-item"
+              className="w-64"
+              placeholder="Search item..."
+              value={itemName}
+              options={items.map((item) => ({ value: item.name, label: item.name, detail: item.pack ?? undefined }))}
+              onChange={(e) => pickItem(e.target.value)}
+            />
           </CardHeader>
           <CardBody>
             {pending ? <p className="py-6 text-center text-sm text-[var(--text-muted)]">Loading...</p>
-            : itemRows.length === 0 ? <p className="py-6 text-center text-sm text-[var(--text-muted)]">{itemName ? "No history found." : "Enter an item name and search."}</p>
+            : itemRows.length === 0 ? <p className="py-6 text-center text-sm text-[var(--text-muted)]">{itemName ? "No history found." : "Select an item to view its history."}</p>
             : (
               <div className="max-h-[60vh] overflow-auto">
                 <table className="w-full text-sm">
