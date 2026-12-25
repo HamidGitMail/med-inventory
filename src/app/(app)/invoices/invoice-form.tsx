@@ -526,7 +526,7 @@ export function InvoiceForm({
  <Input list="invoice-items" value={line.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder={labels.ITEM} className="h-8 px-2 text-xs" />
  </td>
  <td className="px-1 py-1">
- <Select value={line.batch} onChange={(e) => pickBatch(index, line.itemName, e.currentTarget.value)} disabled={!line.itemName} className="h-8 min-w-[200px] pl-2 pr-6 text-xs" title={batchChoices(line).find((c) => c.value === line.batch)?.label}>
+ <Select value={line.batch} onChange={(e) => pickBatch(index, line.itemName, e.currentTarget.value)} disabled={!line.itemName} className="h-9 min-w-[200px] py-1.5 pl-2 pr-6 text-xs" title={batchChoices(line).find((c) => c.value === line.batch)?.label}>
  {batchChoices(line).map((c) => <option key={c.value} value={c.value} disabled={c.disabled}>{c.label}</option>)}
  </Select>
  </td>

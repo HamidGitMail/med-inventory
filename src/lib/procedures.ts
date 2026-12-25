@@ -832,6 +832,8 @@ export type PaymentRow = {
  detail_count: number;
  created_at: Date;
  created_by: string | null;
+ credit_source: string | null;
+ reversal_of: string | null;
 };
 
 export type PaymentDocRow = {

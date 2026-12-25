@@ -17,7 +17,7 @@ import {
  listPayments,
  openPaymentDocuments,
 } from"@/lib/procedures";
-import { dateInput, formatDate, formatMoney } from"@/lib/utils";
+import { dateInput, formatDate, formatDateTime, formatMoney } from"@/lib/utils";
 import { paymentMethodLabel } from"@/lib/validation";
 import { accountDisplayName } from"@/lib/accounts";
 
@@ -29,10 +29,10 @@ export const instant = false;
 export default async function PaymentsPage({
  searchParams,
 }: {
- searchParams: Promise<{ kind?: string; q?: string; view?: string; from?: string; to?: string; account?: string; doc?: string; flash?: string; error?: string }>;
+ searchParams: Promise<{ kind?: string; q?: string; view?: string; from?: string; to?: string; account?: string; doc?: string; flash?: string; error?: string; source?: string }>;
 }) {
  const session = await requireSession();
- const { kind ="customer", q ="", view, from: fromParam, to: toParam, account, doc, flash, error } = await searchParams;
+ const { kind ="customer", q ="", view, from: fromParam, to: toParam, account, doc, flash, error, source } = await searchParams;
  const activeKind = kind ==="distributor" ?"distributor" :"customer";
  const from = validDateParam(fromParam);
  const to = validDateParam(toParam);
@@ -42,9 +42,13 @@ export default async function PaymentsPage({
  listAccounts(session.shopId, activeKind),
  ]);
 
- // Exclude retainer/credit-balance transactions from the normal payments list;
- // they live in /retainers and /credits.
- const paymentRows = rows.filter((r) => !(r.pay_method === 2 || r.pay_method === 3 || Number(r.unused) > 0));
+ const sourceFilter = source ?? "all";
+ const paymentRows = sourceFilter === "all" ? rows
+   : sourceFilter === "regular" ? rows.filter((r) => r.pay_method !== 2 && r.pay_method !== 3 && !r.reversal_of && !r.credit_source)
+   : sourceFilter === "overpayment" ? rows.filter((r) => r.credit_source === "OVERPAYMENT")
+   : sourceFilter === "credit_note" ? rows.filter((r) => r.credit_source === "CREDIT_NOTE" || r.credit_source === "CREDIT_NOTE_REFUND")
+   : sourceFilter === "retainer" ? rows.filter((r) => r.pay_method === 2 || r.pay_method === 3)
+   : rows;
 
  const accountOptions = accounts.map((account) => ({
  id: account.id,
@@ -86,7 +90,6 @@ export default async function PaymentsPage({
  <p className="mt-1 text-sm text-[var(--text-muted)]">
  {paymentRows.length} {activeKind} payment{paymentRows.length === 1 ?"" :"s"} · total {formatMoney(total)}
  </p>
- <p className="mt-1 text-xs text-[var(--text-muted)]">Retainer/credit balance transactions are managed in <Link href="/retainers" className="font-medium text-[var(--color-teal)] hover:underline">Retainers</Link> and <Link href="/credits" className="font-medium text-[var(--color-teal)] hover:underline">Credits</Link>.</p>
  </div>
  <div className="flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5" data-guide="payments-kind-switch">
  {["customer","distributor"].map((item) => (
@@ -119,6 +122,20 @@ export default async function PaymentsPage({
  <Input name="q" defaultValue={q} placeholder="Search account or receipt..." className="pl-8" />
  </form>
  <DateRangeFilter action="/payments" from={from} to={to} hidden={{ kind: activeKind, q }} active={Boolean(from || to)} />
+ <form method="get" className="flex items-center">
+ <input type="hidden" name="kind" value={activeKind} />
+ {q ? <input type="hidden" name="q" value={q} /> : null}
+ {from ? <input type="hidden" name="from" value={from} /> : null}
+ {to ? <input type="hidden" name="to" value={to} /> : null}
+ <select name="source" defaultValue={sourceFilter} className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 text-xs text-[var(--text)]">
+ <option value="all">All types</option>
+ <option value="regular">Regular</option>
+ <option value="overpayment">Overpayment</option>
+ <option value="credit_note">Credit Note</option>
+ <option value="retainer">{activeKind === "customer" ? "Retainer" : "Credit"} Apply/Refund</option>
+ </select>
+ <button type="submit" className="rounded bg-[var(--surface)] px-2 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] border border-[var(--border)] ml-1">Go</button>
+ </form>
  </>
  }
  actions={<Link href={`/payments?kind=${activeKind}&new=1`} className={buttonClasses("primary")} data-guide="payments-new"><Plus size={16} />New payment</Link>}
@@ -132,7 +149,7 @@ export default async function PaymentsPage({
  <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
  <th className="px-5 py-3 font-semibold">Date</th>
  <th className="px-3 py-3 font-semibold">Account</th>
- <th className="px-3 py-3 font-semibold hidden md:table-cell">Method</th>
+ <th className="px-3 py-3 font-semibold hidden md:table-cell">Method / Source</th>
  <th className="px-3 py-3 text-right font-semibold">Amount</th>
  <th className="px-3 py-3 text-right font-semibold hidden md:table-cell">Unused</th>
  <th className="px-3 py-3 font-semibold hidden lg:table-cell">By</th>
@@ -142,12 +159,20 @@ export default async function PaymentsPage({
  >
  {paymentRows.map((row) => (
  <tr key={row.id} className="hover:bg-[var(--surface)]">
- <td className="whitespace-nowrap px-5 py-3 text-[var(--text)]">{formatDate(row.payment_date)}</td>
+ <td className="whitespace-nowrap px-5 py-3 text-[var(--text)]">{formatDateTime(row.payment_date)}</td>
  <td className="px-3 py-3">
  <p className="font-medium text-[var(--text)]">{row.account_name}</p>
  <p className="text-xs text-[var(--text-muted)]">{row.account_code}{row.receipt_no ? ` · #${row.receipt_no}` :""}</p>
  </td>
- <td className="px-3 py-3 hidden md:table-cell"><Badge tone="slate">{paymentMethodLabel[row.pay_method] ?? `Method ${row.pay_method}`}</Badge></td>
+ <td className="px-3 py-3 hidden md:table-cell">
+ <div className="flex flex-wrap gap-1">
+ <Badge tone="slate">{paymentMethodLabel[row.pay_method] ?? `Method ${row.pay_method}`}</Badge>
+ {row.credit_source === "OVERPAYMENT" ? <Badge tone="amber">Overpayment</Badge> : null}
+ {row.credit_source === "CREDIT_NOTE" || row.credit_source === "CREDIT_NOTE_REFUND" ? <Badge tone="emerald">Credit Note</Badge> : null}
+ {row.pay_method === 2 ? <Badge tone="sky">{activeKind === "customer" ? "Retainer Apply" : "Credit Apply"}</Badge> : null}
+ {row.pay_method === 3 ? <Badge tone="rose">{activeKind === "customer" ? "Retainer Refund" : "Credit Refund"}</Badge> : null}
+ </div>
+ </td>
  <td className="px-3 py-3 text-right font-medium text-[var(--text)]">{formatMoney(Number(row.amount))}</td>
  <td className="px-3 py-3 text-right text-[var(--text)] hidden md:table-cell">{Number(row.unused) > 0 ? formatMoney(Number(row.unused)) :"—"}</td>
  <td className="px-3 py-3 text-xs text-[var(--text-muted)] hidden lg:table-cell">{row.created_by ?? "—"}</td>
