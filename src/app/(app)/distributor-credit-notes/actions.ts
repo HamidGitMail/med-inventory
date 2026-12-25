@@ -65,7 +65,7 @@ export async function saveDistributorCreditNoteAction(_prev: FormState = idle, f
  const receiptNo = field(formData, "receiptNo");
  const result = await saveDistributorCreditNote({ shopId: session.shopId, id, accountId, noteNumber, noteDate, memo, lines, amountPaid, receiptNo, userId: session.userId });
  if (!result.ok) {
- const msg = result.code ==="account_required" ?"Choose a distributor." : result.code ==="number_required" ?"Enter note number." : result.code ==="duplicate_number" ?"That note number already exists." : result.code ==="no_items" ?"Add at least one line." :"Credit note could not be saved.";
+ const msg = result.code ==="account_required" ?"Choose a distributor." : result.code ==="number_required" ?"Enter note number." : result.code ==="duplicate_number" ?"That note number already exists." : result.code ==="no_items" ?"Add at least one line." : result.code ==="insufficient_stock" ? `Not enough stock for ${result.item ?? "an item"}${result.batch ? ` (batch ${result.batch})` : ""}.` :"Credit note could not be saved.";
  return fail(msg);
  }
 
@@ -90,5 +90,8 @@ export async function deleteDistributorCreditNoteAction(id: string) {
  const session = await requireAccess(MODULE.DIST_CREDIT_NOTES, ACCESS.DELETE);
  const result = await deleteDistributorCreditNote(session.shopId, id);
  revalidatePath("/distributor-credit-notes"); revalidatePath("/accounts"); revalidatePath("/reports"); revalidatePath("/stock");
- redirect(result.ok ?"/distributor-credit-notes?flash=Credit%20note%20deleted" :"/distributor-credit-notes?error=Credit%20note%20could%20not%20be%20deleted");
+ const msg = !result.ok && result.code === "insufficient_stock" ? "Cannot delete: not enough stock to reverse this credit note."
+ : !result.ok && result.code === "credit_used" ? "Cannot delete: the credit from this credit note has already been used."
+ : !result.ok ? "Credit note could not be deleted." : null;
+ redirect(msg ? `/distributor-credit-notes?error=${encodeURIComponent(msg)}` : "/distributor-credit-notes?flash=Credit%20note%20deleted");
 }

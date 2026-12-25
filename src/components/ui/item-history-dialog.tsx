@@ -67,7 +67,7 @@ export function ItemHistoryDialog({
  {pending ? (
  <p className="py-8 text-center text-sm text-[var(--text-muted)]">Loading…</p>
  ) : rows.length === 0 ? (
- <p className="py-8 text-center text-sm text-[var(--text-muted)]">No purchase or sale history for this item.</p>
+ <p className="py-8 text-center text-sm text-[var(--text-muted)]">No history for this item.</p>
  ) : (
  <table className="w-full text-sm">
  <thead>
@@ -90,8 +90,10 @@ export function ItemHistoryDialog({
  <td className="py-2 pr-3">
  <span className={cn(
 "inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold",
- row.move_type === "Purchase"
- ? "bg-[#FDF3E1] text-[#8B5500]"
+ row.move_type === "Purchase" ? "bg-[#FDF3E1] text-[#8B5500]"
+ : row.move_type.startsWith("Credit Note (D") ? "bg-rose-50 text-rose-700"
+ : row.move_type.startsWith("Credit Note (C") ? "bg-emerald-50 text-emerald-700"
+ : row.move_type === "Reconciliation" ? "bg-slate-100 text-slate-600"
  : "bg-[#E4F0FB] text-[#1B5C94]"
  )}>
  {row.move_type}

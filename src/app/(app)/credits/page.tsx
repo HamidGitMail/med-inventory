@@ -26,6 +26,10 @@ const KIND: Record<string, { label: string; tone:"emerald" |"amber" |"rose" |"sl
  APPLY: { label:"Applied (debit)", tone:"amber" },
  REFUND: { label:"Refunded (debit)", tone:"rose" },
 };
+function kindFor(row: { kind: string; source?: string | null }) {
+ if (row.source === "CREDIT_NOTE") return { label:"Credit Note", tone:"emerald" as const };
+ return KIND[row.kind] ?? { label: row.kind, tone:"slate" as const };
+};
 
 export default async function CreditsPage({
  searchParams,
@@ -113,7 +117,7 @@ export default async function CreditsPage({
  data-guide="credits-list"
  >
  {rows.map((row) => {
- const meta = KIND[row.kind] ?? { label: row.kind, tone:"slate" as const };
+ const meta = kindFor(row);
  const effect = Number(row.balance_effect);
  return (
  <tr key={row.id} className="hover:bg-[var(--surface)]">

@@ -63,7 +63,7 @@ export async function saveCustomerCreditNoteAction(_prev: FormState = idle, form
  const receiptNo = field(formData, "receiptNo");
  const result = await saveCustomerCreditNote({ shopId: session.shopId, id, accountId, noteDate, memo, client, lines, amountPaid, receiptNo, userId: session.userId });
  if (!result.ok) {
- const msg = result.code ==="account_required" ?"Choose a customer." : result.code ==="no_items" ?"Add at least one line." :"Credit note could not be saved.";
+ const msg = result.code ==="account_required" ?"Choose a customer." : result.code ==="no_items" ?"Add at least one line." : result.code ==="insufficient_stock" ? `Not enough stock for ${result.item ?? "an item"}${result.batch ? ` (batch ${result.batch})` : ""}.` :"Credit note could not be saved.";
  return fail(msg);
  }
 
@@ -88,5 +88,8 @@ export async function deleteCustomerCreditNoteAction(id: string) {
  const session = await requireAccess(MODULE.CREDIT_NOTES, ACCESS.DELETE);
  const result = await deleteCustomerCreditNote(session.shopId, id);
  revalidatePath("/credit-notes"); revalidatePath("/accounts"); revalidatePath("/reports"); revalidatePath("/stock");
- redirect(result.ok ?"/credit-notes?flash=Credit%20note%20deleted" :"/credit-notes?error=Credit%20note%20could%20not%20be%20deleted");
+ const msg = !result.ok && result.code === "insufficient_stock" ? "Cannot delete: not enough stock to reverse this credit note."
+ : !result.ok && result.code === "credit_used" ? "Cannot delete: the retainer from this credit note has already been used."
+ : !result.ok ? "Credit note could not be deleted." : null;
+ redirect(msg ? `/credit-notes?error=${encodeURIComponent(msg)}` : "/credit-notes?flash=Credit%20note%20deleted");
 }

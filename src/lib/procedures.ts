@@ -48,7 +48,9 @@ export type WriteCode =
  |"bad_method"
  |"bad_source"
  |"target_required"
- |"over_reversed";
+ |"over_reversed"
+ |"insufficient_stock"
+ |"bad_line";
 
 export type WriteResult = {
  ok: boolean;
@@ -71,6 +73,8 @@ export type WriteResult = {
  credit_notes?: number;
  retainer?: number;
  credit?: number;
+ item?: string;
+ batch?: string;
 };
 
 export type LoginRow = {
@@ -825,13 +829,8 @@ export type PaymentRow = {
  payment_date: Date;
  memo: string | null;
  detail_count: number;
- credit_source: string | null;
- credit_original: unknown;
- credit_applied: unknown;
- credit_refunded: unknown;
- reversal_of: string | null;
- created_at?: Date;
- created_by?: string | null;
+ created_at: Date;
+ created_by: string | null;
 };
 
 export type PaymentDocRow = {
@@ -1137,7 +1136,7 @@ export async function listStock(shopId: string, search ="") {
 }
 export type ItemHistoryRow = {
  move_date: Date;
- move_type:"Purchase" |"Sale";
+ move_type:"Purchase" |"Sale" |"Credit Note (Distributor)" |"Credit Note (Customer)" |"Reconciliation";
  reference: string;
  party: string;
  qty: unknown;
@@ -1146,7 +1145,12 @@ export type ItemHistoryRow = {
  amount: unknown;
 };
 
-export async function getItemHistory(shopId: string, itemName: string) {
+export async function getItemHistory(shopId: string, itemName: string, batch?: string) {
+ if (batch) {
+ return prisma.$queryRaw<ItemHistoryRow[]>(
+ Prisma.sql`select * from hb_item_history(${shopId}::text, ${itemName}::text, ${batch}::text)`
+ );
+ }
  return prisma.$queryRaw<ItemHistoryRow[]>(
  Prisma.sql`select * from hb_item_history(${shopId}::text, ${itemName}::text)`
  );

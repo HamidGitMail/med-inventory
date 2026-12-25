@@ -1,5 +1,5 @@
 import Link from"next/link";
-import { Package, Search } from"lucide-react";
+import { History, Package, Search } from"lucide-react";
 
 import { Badge } from"@/components/ui/badge";
 import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
@@ -24,21 +24,28 @@ function daysUntil(value: Date | null) {
 export default async function StockPage({
  searchParams,
 }: {
- searchParams: Promise<{ tab?: string; q?: string; flash?: string; history?: string }>;
+ searchParams: Promise<{ tab?: string; q?: string; flash?: string; history?: string; batch?: string }>;
 }) {
  const session = await requireSession();
- const { tab, q ="", flash, history } = await searchParams;
+ const { tab, q ="", flash, history, batch: batchFilter } = await searchParams;
  const activeTab = tab === "returnable" ? "returnable" : tab === "reconciliations" ? "reconciliations" : "stock";
 
  const [stock, reconciliations, items, movements, returnable, rawLabels] = await Promise.all([
  activeTab === "stock" ? listStock(session.shopId, q) : Promise.resolve([]),
  activeTab === "stock" || activeTab === "reconciliations" ? listReconciliations(session.shopId, q) : Promise.resolve([]),
  activeTab === "stock" ? listItems(session.shopId,"") : Promise.resolve([]),
- activeTab === "stock" && history ? getItemHistory(session.shopId, history) : Promise.resolve([]),
+ activeTab === "stock" && history ? getItemHistory(session.shopId, history, batchFilter || undefined) : Promise.resolve([]),
  activeTab === "returnable" ? nearExpiryReturnable(session.shopId, 180) : Promise.resolve([]),
  getLabelMap(session.shopId),
  ]);
  const cl = { ...labelDefaults, ...rawLabels } as LabelMap;
+
+ const batches = history ? [...new Set(movements.map(m => m.batch).filter(Boolean) as string[])].sort() : [];
+ let _running = 0;
+ const withBalance = movements.map(m => { _running += Number(m.qty); return { ...m, balance: _running }; });
+ const finalBalance = _running;
+ const historyCurrentStock = history ? stock.filter(s => s.item_name === history && (!batchFilter || s.batch === batchFilter)).reduce((sum, s) => sum + Number(s.qty), 0) : 0;
+ const historyMismatch = history && movements.length > 0 && Math.abs(finalBalance - historyCurrentStock) > 0.001;
 
  const tabs = [
  { key: "stock", label: "Stock" },
@@ -77,11 +84,28 @@ export default async function StockPage({
  {history ? (
  <Card className="overflow-hidden" data-guide="stock-movements-reconcile">
  <CardHeader className="flex flex-wrap items-center justify-between gap-3">
+ <div className="flex flex-wrap items-center gap-3">
  <CardTitle>Movements · {history}</CardTitle>
+ {batches.length > 0 && (
+ <form method="get" className="flex items-center gap-1.5">
+ <input type="hidden" name="history" value={history} />
+ <select name="batch" defaultValue={batchFilter ?? ""} className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs text-[var(--text)]">
+ <option value="">All batches</option>
+ {batches.map(b => <option key={b} value={b}>{b}</option>)}
+ </select>
+ <button type="submit" className="rounded bg-[var(--surface)] px-2 py-1 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] border border-[var(--border)]">Go</button>
+ </form>
+ )}
+ </div>
  <Link href="/stock" className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)]">Close</Link>
  </CardHeader>
+ {historyMismatch && (
+ <div className="mx-5 mb-2 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
+ Running balance ({finalBalance}) does not match current stock ({historyCurrentStock}).
+ </div>
+ )}
  {movements.length === 0 ? (
- <CardBody><p className="text-sm text-[var(--text-muted)]">No purchases or sales for this item yet.</p></CardBody>
+ <CardBody><p className="text-sm text-[var(--text-muted)]">No history for this item yet.</p></CardBody>
  ) : (
  <div className="max-h-[calc(100vh-320px)] overflow-y-auto overflow-x-auto">
  <table className="w-full text-sm">
@@ -91,21 +115,23 @@ export default async function StockPage({
  <th className="px-3 py-3 font-semibold">Movement</th>
  <th className="px-3 py-3 font-semibold hidden md:table-cell">{cl.CODE}</th>
  <th className="px-3 py-3 text-right font-semibold">Qty</th>
+ <th className="px-3 py-3 text-right font-semibold hidden md:table-cell">Balance</th>
  <th className="px-5 py-3 text-right font-semibold">Amount</th>
  </tr>
  </thead>
  <tbody className="divide-y divide-[var(--border)]">
- {movements.map((m, index) => (
+ {withBalance.map((m, index) => (
  <tr key={`${m.move_type}-${m.reference}-${index}`}>
  <td className="whitespace-nowrap px-5 py-3 text-[var(--text)]">{formatDate(m.move_date)}</td>
  <td className="px-3 py-3">
- <p className="font-medium text-[var(--text)]">{m.move_type} #{m.reference}</p>
+ <p className="font-medium text-[var(--text)]">{m.move_type}{m.reference ? ` #${m.reference}` : ""}</p>
  <p className="text-xs text-[var(--text-muted)]">{m.party}</p>
  </td>
  <td className="px-3 py-3 text-[var(--text)] hidden md:table-cell">{m.batch ??""}</td>
  <td className={`px-3 py-3 text-right font-medium ${Number(m.qty) < 0 ?"text-rose-600" :"text-[var(--color-teal)]"}`}>
  {Number(m.qty) > 0 ?"+" :""}{Number(m.qty)}
  </td>
+ <td className="px-3 py-3 text-right tabular-nums text-[var(--text)] hidden md:table-cell">{m.balance}</td>
  <td className="px-5 py-3 text-right text-[var(--text)]">{formatMoney(m.amount)}</td>
  </tr>
  ))}
@@ -129,6 +155,7 @@ export default async function StockPage({
  <th className="px-3 py-3 text-right font-semibold hidden md:table-cell">Units</th>
  <th className="px-3 py-3 font-semibold hidden md:table-cell">Expiry</th>
  <th className="px-5 py-3 text-right font-semibold hidden md:table-cell">MRP</th>
+ <th className="w-10 px-2 py-3"></th>
  </tr>
  }
  >
@@ -143,6 +170,7 @@ export default async function StockPage({
  <td className="px-3 py-3 text-right text-[var(--text)] hidden md:table-cell">{row.units}</td>
  <td className={`whitespace-nowrap px-3 py-3 hidden md:table-cell ${tone}`}>{formatDate(row.exp_date)}{daysLeft !== null ? <p className="text-xs">{daysLeft < 0 ? `Expired ${Math.abs(daysLeft)}d ago` : `${daysLeft}d left`}</p> : null}</td>
  <td className="px-5 py-3 text-right text-[var(--text)] hidden md:table-cell">{formatMoney(row.mrp)}</td>
+ <td className="px-2 py-3"><Link href={`/stock?history=${encodeURIComponent(row.item_name)}`} className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--row-hover)] hover:text-[var(--text)] inline-block" title="Item history"><History size={15} /></Link></td>
  </tr>
  );
  })}
