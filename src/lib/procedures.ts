@@ -50,7 +50,8 @@ export type WriteCode =
  |"target_required"
  |"over_reversed"
  |"insufficient_stock"
- |"bad_line";
+ |"bad_line"
+ |"batch_required";
 
 export type WriteResult = {
  ok: boolean;
@@ -1153,6 +1154,28 @@ export async function getItemHistory(shopId: string, itemName: string, batch?: s
  }
  return prisma.$queryRaw<ItemHistoryRow[]>(
  Prisma.sql`select * from hb_item_history(${shopId}::text, ${itemName}::text)`
+ );
+}
+
+export type AccountHistoryRow = {
+ entry_date: Date;
+ entry_type: string;
+ reference: string;
+ debit: unknown;
+ credit: unknown;
+ balance: unknown;
+ memo: string | null;
+};
+
+export async function getCustomerHistory(shopId: string, accountId: string) {
+ return prisma.$queryRaw<AccountHistoryRow[]>(
+ Prisma.sql`select * from hb_customer_history(${shopId}::text, ${accountId}::text)`
+ );
+}
+
+export async function getDistributorHistory(shopId: string, accountId: string) {
+ return prisma.$queryRaw<AccountHistoryRow[]>(
+ Prisma.sql`select * from hb_distributor_history(${shopId}::text, ${accountId}::text)`
  );
 }
 

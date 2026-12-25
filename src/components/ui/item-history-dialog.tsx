@@ -85,7 +85,7 @@ export function ItemHistoryDialog({
  {rows.map((row, i) => (
  <tr key={`${row.reference}-${i}`}>
  <td className={cn("whitespace-nowrap py-2 pr-3 text-[var(--text)]")}>
- {new Date(row.move_date).toLocaleDateString("en-GB", { day:"2-digit", month:"short", year:"numeric" })}
+ {new Date(row.move_date).toLocaleString("en-GB", { day:"2-digit", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit", hour12: true })}
  </td>
  <td className="py-2 pr-3">
  <span className={cn(

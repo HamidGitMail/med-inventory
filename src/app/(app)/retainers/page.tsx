@@ -13,7 +13,7 @@ import { SplitWorkspace } from"@/components/ui/split-workspace";
 import { requireSession } from"@/lib/auth";
 import { accountDisplayName } from"@/lib/accounts";
 import { listAccounts, listRetainers, openPaymentDocuments } from"@/lib/procedures";
-import { dateInput, formatDate, formatMoney } from"@/lib/utils";
+import { dateInput, formatDate, formatDateTime, formatMoney } from"@/lib/utils";
 
 import { deleteRetainer } from"./actions";
 import { RetainerForm } from"./retainer-form";
@@ -121,7 +121,7 @@ export default async function RetainersPage({
  const effect = Number(row.balance_effect);
  return (
  <tr key={row.id} className="hover:bg-[var(--surface)]">
- <td className="whitespace-nowrap px-5 py-3 text-[var(--text)]">{formatDate(row.entry_date)}</td>
+ <td className="whitespace-nowrap px-5 py-3 text-[var(--text)]">{formatDateTime(row.entry_date)}</td>
  <td className="px-3 py-3">
  <p className="font-medium text-[var(--text)]">{row.account_name}</p>
  <p className="text-xs text-[var(--text-muted)]">{row.account_code}</p>

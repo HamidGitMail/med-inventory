@@ -177,6 +177,9 @@ export async function saveBill(
  message:"This bill has payments attached. Delete its payments before editing it.",
  };
  }
+ if (result.code ==="batch_required") {
+ return { status:"error", message:`Batch is required for ${result.item ?? "each item"}.` };
+ }
  if (result.code ==="not_found") {
  return { status:"error", message:"That bill no longer exists." };
  }

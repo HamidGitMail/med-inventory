@@ -13,6 +13,7 @@ import { requireSession } from"@/lib/auth";
 import { getItemHistory, getLabelMap, listItems, listReconciliations, listStock, nearExpiryReturnable } from"@/lib/procedures";
 import { formatDate, formatDateTime, formatMoney } from"@/lib/utils";
 
+import { HistoryDialog } from"./history-dialog";
 import { ReconcileForm } from"./reconcile-form";
 
 export const instant = false;
@@ -82,7 +83,8 @@ export default async function StockPage({
  >
  <div className="space-y-6">
  {history ? (
- <Card className="overflow-hidden" data-guide="stock-movements-reconcile">
+ <HistoryDialog closeHref="/stock">
+ <Card className="overflow-hidden border-0 shadow-none" data-guide="stock-movements-reconcile">
  <CardHeader className="flex flex-wrap items-center justify-between gap-3">
  <div className="flex flex-wrap items-center gap-3">
  <CardTitle>Movements · {history}</CardTitle>
@@ -122,7 +124,7 @@ export default async function StockPage({
  <tbody className="divide-y divide-[var(--border)]">
  {withBalance.map((m, index) => (
  <tr key={`${m.move_type}-${m.reference}-${index}`}>
- <td className="whitespace-nowrap px-5 py-3 text-[var(--text)]">{formatDate(m.move_date)}</td>
+ <td className="whitespace-nowrap px-5 py-3 text-[var(--text)]">{formatDateTime(m.move_date)}</td>
  <td className="px-3 py-3">
  <p className="font-medium text-[var(--text)]">{m.move_type}{m.reference ? ` #${m.reference}` : ""}</p>
  <p className="text-xs text-[var(--text-muted)]">{m.party}</p>
@@ -140,6 +142,7 @@ export default async function StockPage({
  </div>
  )}
  </Card>
+ </HistoryDialog>
  ) : null}
 
  <ScrollableTable

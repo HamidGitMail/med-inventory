@@ -12,6 +12,7 @@ import {
  ChevronRight,
  FileText,
  FolderTree,
+ History,
  LayoutDashboard,
  KeyRound,
  LogOut,
@@ -89,6 +90,7 @@ const sections: NavSection[] = [
  {
  title:"Insights",
  items: [
+ { href:"/history", label:"History", icon: History, module:"REPORTS" },
  { href:"/reports", label:"Reports", icon: PieChart, module:"REPORTS" },
  { href:"/labels", label:"Labels", icon: Boxes, module:"LABELS" },
  ],

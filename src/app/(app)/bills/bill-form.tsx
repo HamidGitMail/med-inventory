@@ -250,7 +250,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
                     <Input list="bill-items" value={row.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder={labels.ITEM} className="h-10 text-sm" />
                   </MobileField>
                   <MobileField label={labels.CODE}>
-                    <Input value={row.batch} onChange={(e) => { updateRow(index, { batch: e.currentTarget.value }); if (items.some((it) => it.name === row.itemName)) applyDefaults(index, row.itemName, e.currentTarget.value); }} placeholder={labels.CODE} className="h-10 text-sm" />
+                    <Input value={row.batch} onChange={(e) => { const v = e.currentTarget.value.toUpperCase(); updateRow(index, { batch: v }); if (items.some((it) => it.name === row.itemName)) applyDefaults(index, row.itemName, v); }} placeholder={labels.CODE} className="h-10 text-sm" />
                   </MobileField>
                   <MobileRow>
                     <MobileField label="Qty *"><Input type="number" min="0" step="0.001" value={row.qty} onChange={(e) => updateRow(index, { qty: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} className="h-10 text-sm text-right" /></MobileField>
@@ -307,7 +307,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
                       <tr className={issues.length > 0 ? "bg-rose-50/50" : ""}>
                         <td className="px-2 py-1.5 text-center text-[var(--text-muted)] font-medium">{index + 1}</td>
                         <td className="px-1 py-1"><Input list="bill-items" value={row.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder={labels.ITEM} className="h-8 px-2 text-xs" /></td>
-                        <td className="px-1 py-1"><Input value={row.batch} onChange={(e) => { updateRow(index, { batch: e.currentTarget.value }); if (items.some((it) => it.name === row.itemName)) applyDefaults(index, row.itemName, e.currentTarget.value); }} placeholder={labels.CODE} className="h-8 w-[100px] px-2 text-xs" /></td>
+                        <td className="px-1 py-1"><Input value={row.batch} onChange={(e) => { const v = e.currentTarget.value.toUpperCase(); updateRow(index, { batch: v }); if (items.some((it) => it.name === row.itemName)) applyDefaults(index, row.itemName, v); }} placeholder={labels.CODE} className="h-8 w-[100px] px-2 text-xs" /></td>
                         <td className="px-1 py-1"><Input type="number" min="0" step="0.001" value={row.qty} onChange={(e) => updateRow(index, { qty: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} className="h-8 w-[150px] px-2 text-xs text-right" /></td>
                         <td className="px-2 py-1.5 text-right text-[var(--text-muted)]">{row.pack || "—"}</td>
                         <td className="px-2 py-1.5 text-right text-[var(--text-muted)]">{row.totalUnits || (packFactor(row.pack) ? String(Math.trunc(num(row.qty) * (packFactor(row.pack) ?? 0))) : "—")}</td>

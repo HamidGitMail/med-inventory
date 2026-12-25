@@ -171,7 +171,7 @@ export function DistributorCreditNoteForm({ note, lines, accounts, items, restri
                   <Input list="dcn-item-options" value={row.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder={labels.ITEM} className="h-10 text-sm" />
                 </MobileField>
                 <MobileRow>
-                  <MobileField label={labels.CODE}><Input value={row.batch} onChange={(e) => updateRow(index, { batch: e.currentTarget.value })} placeholder={labels.CODE} className="h-10 text-sm" /></MobileField>
+                  <MobileField label={labels.CODE}><Input value={row.batch} onChange={(e) => updateRow(index, { batch: e.currentTarget.value.toUpperCase() })} placeholder={labels.CODE} className="h-10 text-sm" /></MobileField>
                   <MobileField label="Pack"><Input value={row.pack} onChange={(e) => updateRow(index, { pack: e.currentTarget.value })} placeholder="10*10" className="h-10 text-sm" /></MobileField>
                 </MobileRow>
                 <MobileRow>
@@ -217,7 +217,7 @@ export function DistributorCreditNoteForm({ note, lines, accounts, items, restri
                       <td className="px-1 py-1">
                         <Input list="dcn-item-options" value={row.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder={labels.ITEM} className="h-8 px-2 text-xs" />
                       </td>
-                      <td className="px-1 py-1"><Input value={row.batch} onChange={(e) => updateRow(index, { batch: e.currentTarget.value })} placeholder={labels.CODE} className="h-8 px-2 text-xs" /></td>
+                      <td className="px-1 py-1"><Input value={row.batch} onChange={(e) => updateRow(index, { batch: e.currentTarget.value.toUpperCase() })} placeholder={labels.CODE} className="h-8 px-2 text-xs" /></td>
                       <td className="px-1 py-1"><Input type="number" min="0" step="0.001" value={row.qty} onChange={(e) => updateRow(index, { qty: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} className="h-8 w-full px-2 text-xs text-right" /></td>
                       <td className="px-1 py-1"><Input value={row.pack} onChange={(e) => updateRow(index, { pack: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} placeholder="10*10" className="h-8 px-2 text-xs" /></td>
                       <td className="px-1 py-1"><Input type="date" value={row.expDate} onChange={(e) => updateRow(index, { expDate: e.currentTarget.value })} className="h-8 px-2 text-xs" /></td>
