@@ -85,7 +85,7 @@ test.describe("data entry and cross-screen calculations", () => {
   });
 
   test("custom labels: save, apply to invoice grid, and restore", async ({ page }) => {
-    await page.goto("/labels");
+    await page.goto("/settings?tab=labels");
     const original = await page.locator("#val_ITEM").inputValue();
     const custom = "Medicine / Item";
     try {
@@ -97,7 +97,7 @@ test.describe("data entry and cross-screen calculations", () => {
       const header = page.locator("thead th", { hasText: `${custom} *` });
       await expect(header).toBeVisible();
     } finally {
-      await page.goto("/labels");
+      await page.goto("/settings?tab=labels");
       await page.locator("#val_ITEM").fill(original);
       await page.getByRole("button", { name: "Save labels" }).click();
       await expect(page.getByText("Labels saved")).toBeVisible();

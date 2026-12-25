@@ -31,7 +31,6 @@ const screenList = [
   { href: "/expenses", label: "Expenses", desc: "Expense codes and daily logs" },
   { href: "/day-close", label: "Day Close", desc: "Cash count and daily closure" },
   { href: "/reports", label: "Reports", desc: "Sales, purchases, stock, tax and profitability" },
-  { href: "/labels", label: "Labels", desc: "Custom UI label overrides" },
   { href: "/data-transfer", label: "Data Transfer", desc: "Import and export shop data" },
   { href: "/users", label: "Users", desc: "User accounts and shop assignments" },
   { href: "/roles", label: "Roles", desc: "Permission roles and module access" },

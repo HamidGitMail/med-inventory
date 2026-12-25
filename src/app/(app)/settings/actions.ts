@@ -11,6 +11,7 @@ import {
  changeId as changeIdProc,
  deleteUser as delUser,
  restoreShop,
+ saveCustomLabel,
  saveGlobalSetting,
  saveSettings as saveShop,
  saveShopLogo,
@@ -183,4 +184,17 @@ export async function saveGlobalSettings(_prev: SimpleFormState, formData: FormD
  }
  revalidatePath("/settings");
  redirect(`/settings?tab=global&flash=${encodeURIComponent("Global settings saved")}`);
+}
+
+const LABEL_KEYS = ["ITEM","CODE","MARKUP","MARKUPAMOUNT","HSNCODE"] as const;
+
+export async function saveLabels(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
+ const session = await requireAccess(MODULE.LABELS, ACCESS.WRITE);
+ for (const key of LABEL_KEYS) {
+ const id = field(formData, `id_${key}`) || null;
+ const value = field(formData, `val_${key}`);
+ await saveCustomLabel({ shopId: session.shopId, id, key, value });
+ }
+ revalidatePath("/settings");
+ redirect("/settings?tab=labels&flash=Labels%20saved");
 }

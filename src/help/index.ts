@@ -16,7 +16,6 @@ const loaders: Record<string, () => Promise<{ default: ScreenHelp }>> = {
   "/expenses": () => import("./screens/expenses"),
   "/day-close": () => import("./screens/day-close"),
   "/reports": () => import("./screens/reports"),
-  "/labels": () => import("./screens/labels"),
   "/data-transfer": () => import("./screens/data-transfer"),
   "/users": () => import("./screens/users"),
   "/roles": () => import("./screens/roles"),

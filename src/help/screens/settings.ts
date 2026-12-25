@@ -4,8 +4,8 @@ const help: ScreenHelp = {
   slug: "settings",
   title: "Settings",
   purpose:
-    "Configure shop identity, billing defaults, backup/restore, audit log, and manage shop users. Settings are organised in tabs: Shop profile, Global settings, Change ID, Backup & restore, Audit log, About and Users.",
-  permissions: "Requires SETTINGS read to view, write to modify. Backup restore requires delete access. User management requires USERS module access.",
+    "Configure shop identity, billing defaults, backup/restore, audit log, and manage shop users. Settings are organised in tabs: Shop profile, Global settings, Labels, Change ID, Backup & restore, Audit log, About and Users.",
+  permissions: "Requires SETTINGS read to view, write to modify. Backup restore requires delete access. Labels requires LABELS read to view and write to save. User management requires USERS module access.",
   fields: [
     { field: "Shop name", meaning: "Business name on documents", required: true, rules: "Appears on invoices, bills and statements", example: "Hamid Medical Store" },
     { field: "Greeting", meaning: "Dashboard welcome message", required: false, rules: "Shown on the dashboard hero card", example: "Welcome back" },
@@ -18,6 +18,7 @@ const help: ScreenHelp = {
     { field: "LowStockAlert", meaning: "Threshold for low-stock alerts", required: false, rules: "Items at or below this quantity are flagged. Default: 0 (disabled).", example: "5" },
     { field: "NegativeStock", meaning: "Allow selling more than in stock", required: false, rules: "0 = block, 1 = allow. Default: 0.", example: "0" },
     { field: "AllowExpiredSale", meaning: "Allow selling expired batches", required: false, rules: "0 = block, 1 = allow. Default: 0.", example: "0" },
+    { field: "Labels: ITEM / CODE / MARKUP / MARKUPAMOUNT / HSNCODE", meaning: "Display text for Item, Batch, Markup, Markup Amount and HSN Code", required: false, rules: "Shop-specific. Changes wording only, not data.", example: "Medicine" },
     { field: "Change ID: Kind", meaning: "What to rename (account code, bill number, invoice number, item name)", required: true, rules: "Choose the entity type", example: "Invoice number" },
     { field: "Change ID: Old value", meaning: "Current ID to change", required: true, rules: "Must exist in the shop", example: "INV-001" },
     { field: "Change ID: New value", meaning: "Replacement ID", required: true, rules: "Must not be in use. Invoice numbers must be positive whole numbers.", example: "INV-100" },
@@ -28,6 +29,7 @@ const help: ScreenHelp = {
     "Shop profile: set business identity and contact info. Save updates the shop record.",
     "Shop logo: upload a PNG/JPEG image up to 1 MB.",
     "Global settings: configure currency, defaults, alerts and stock rules. Save updates all changed settings.",
+    "Labels: enter the wording your shop uses (e.g. 'Product' instead of 'Item') and save.",
     "Change ID: select what to rename, enter old and new values. References are updated across the shop.",
     "Backup: download a full JSON backup, or restore one by uploading the file and typing RESTORE.",
     "Audit log: view the latest 200 changes made in the shop.",
@@ -60,6 +62,7 @@ User management:
   workflow: `flowchart TD
     A[Settings] --> B[Shop profile]
     A --> C[Global settings]
+    A --> L[Labels]
     A --> D[Change ID]
     A --> E[Backup & restore]
     A --> F[Audit log]
@@ -78,6 +81,7 @@ User management:
     { error: "That user is already in this shop", meaning: "Duplicate login name", fix: "Use a different login name" },
   ],
   relatedScreens: [
+    { href: "/items", label: "Items", why: "The ITEM label affects the Items screen heading and forms" },
     { href: "/roles", label: "Roles", why: "Create roles before assigning them to users" },
     { href: "/dashboard", label: "Dashboard", why: "Greeting and alert settings affect the dashboard" },
     { href: "/invoices", label: "Invoices", why: "NegativeStock and AllowExpiredSale affect invoices" },

@@ -5,12 +5,13 @@ import { Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form-controls";
-import { saveLabelsAction, type FormState } from "./actions";
+import type { SimpleFormState } from "@/lib/form-state";
+import { saveLabels } from "./actions";
 
 type LabelField = { key: string; description: string; id: string; value: string };
 
 export function LabelsForm({ fields }: { fields: LabelField[] }) {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(saveLabelsAction, { status: "idle" });
+  const [state, formAction, isPending] = useActionState<SimpleFormState, FormData>(saveLabels, { status: "idle" });
   return (
     <form action={formAction} className="space-y-4">
       {fields.map((f) => (

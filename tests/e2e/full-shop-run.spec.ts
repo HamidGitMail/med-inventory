@@ -985,7 +985,7 @@ test.describe("Full Shop Run", () => {
   // =========================================================================
   test("12.1 Custom labels: save and restore", async ({ page }) => {
     await loginAsOwner(page);
-    await page.goto("/labels");
+    await page.goto("/settings?tab=labels");
     const itemInput = page.locator("#val_ITEM");
     if (await itemInput.isVisible().catch(() => false)) {
       const original = await itemInput.inputValue();
@@ -995,7 +995,7 @@ test.describe("Full Shop Run", () => {
       record(34, "12.1", "Labels", "Labels", "Save custom label", "Labels saved (ITEM→Medicine)", "Labels saved", "PASS");
 
       // Restore
-      await page.goto("/labels");
+      await page.goto("/settings?tab=labels");
       await page.locator("#val_ITEM").fill(original || "Item");
       await page.getByRole("button", { name: "Save labels" }).click();
       await expect(page.getByText("Labels saved")).toBeVisible();

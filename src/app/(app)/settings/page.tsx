@@ -5,6 +5,7 @@ import { Badge } from"@/components/ui/badge";
 import { Button } from"@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from"@/components/ui/card";
 import { ScrollableTable } from"@/components/ui/scrollable-table";
+import { LabelsPanel } from"./labels-panel";
 import { AddUserForm, ChangeIdForm, ShopProfileForm } from "./settings-forms";
 import { GlobalSettingsForm } from "./global-settings-form";
 import { ConfirmSubmit } from"@/components/ui/confirm-submit";
@@ -21,6 +22,7 @@ import { AboutPanel, AuditPanel, BackupPanel, ShopLogoForm } from"./panels";
 const tabLabels: Record<string, string> = {
  shop:"Shop profile",
  global:"Global settings",
+ labels:"Labels",
  users:"Users",
 "change-id":"Change ID",
  backup:"Backup & restore",
@@ -39,7 +41,8 @@ export default async function SettingsPage({
  const { tab ="shop", flash, error } = await searchParams;
  const moduleAccess = session.isSuperAdmin ? new Map<string, number>() : await getModuleAccess(session.roleId);
  const canManageUsers = session.isSuperAdmin || hasAccess(moduleAccess, MODULE.USERS, ACCESS.WRITE);
- const tabs = ["shop","global","change-id","backup","audit","about", ...(canManageUsers ? ["users"] : [])];
+ const canReadLabels = session.isSuperAdmin || hasAccess(moduleAccess, MODULE.LABELS, ACCESS.READ);
+ const tabs = ["shop","global", ...(canReadLabels ? ["labels"] : []),"change-id","backup","audit","about", ...(canManageUsers ? ["users"] : [])];
  const activeTab = tabs.includes(tab) ? tab :"shop";
  const [settings, users, globalRows, logo, auditRows, roles] = await Promise.all([
  getSettings(session.shopId),
@@ -119,6 +122,8 @@ export default async function SettingsPage({
  <ShopLogoForm hasLogo={hasLogo} />
  </CardBody>
  </Card>
+ ) : activeTab ==="labels" ? (
+ <LabelsPanel shopId={session.shopId} />
  ) : activeTab ==="change-id" ? (
  <Card className="max-w-2xl" data-guide="settings-change-id">
  <CardHeader><CardTitle>Change ID</CardTitle></CardHeader>
