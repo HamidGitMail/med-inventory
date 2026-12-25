@@ -6,6 +6,7 @@ import {
   getCustomerHistory,
   getDistributorHistory,
   listAccounts,
+  listItems,
   type AccountHistoryRow,
 } from "@/lib/procedures";
 
@@ -22,6 +23,12 @@ export async function loadItemHistory(itemName: string, batch?: string) {
     batch: r.batch,
     amount: Number(r.amount),
   }));
+}
+
+export async function loadItems() {
+  const session = await requireSession();
+  const rows = await listItems(session.shopId, "");
+  return rows.map((i) => ({ name: i.name, pack: i.pack }));
 }
 
 function mapHistory(rows: AccountHistoryRow[]) {

@@ -72,6 +72,7 @@ export function SearchableSelect({
         value={open ? search : selected?.label ?? ""}
         disabled={disabled}
         onFocus={() => { setOpen(true); setSearch(""); }}
+        onClick={() => setOpen(true)}
         onChange={(e) => { setSearch(e.target.value); if (!open) setOpen(true); }}
         onKeyDown={handleKeyDown}
         autoComplete="off"
