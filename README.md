@@ -15,12 +15,17 @@ mechanical port. Business rules and the data model are reused, the WinForms desi
 | Items | done (barcode, reorder level) |
 | Accounts (customers / distributors) | done (opening balance kept as retainer/credit advance) |
 | Invoices (invoice, quick, manual, expense) | done (sales decrement stock; delete restores; stock/expiry guard) |
-| Bills (bill, quick, manual) | done (receive stock on save; reverse on delete/edit) |
-| Payments (customer receipts / distributor payments) | done |
+| Bills (bill, quick, manual) | done (batch required, stock adjust on edit, block edit when paid) |
+| Payments (customer receipts / distributor payments) | done (source filter, overpayment/CN/retainer badges) |
+| Credit notes (customer + distributor) | done (stock checks, credit guards, cash + retainer/credit split) |
+| Retainers / credits | done (overpayment shows retainer portion only, CN entries labelled) |
 | Expenses (codes & logs) | done |
+| Stock & reconciliation | done (batch uppercase, history modal with mismatch warning) |
+| Item history | done (purchases, sales, credit notes, reconciliation, batch filter, running balance) |
+| History (Insights) | done (item / customer ledger / distributor ledger with running balance) |
+| Day close | done (cash reconciliation, correct cash-in/cash-out figures) |
 | Reports (summary, item sales, HSN, ageing, day book, P&L, valuation) | done (+ CSV export) |
 | Settings (shop profile, users, global settings, logo, audit log) | done |
-| Receive items & stock reconciliation | done (bill receive + manual reconcile) |
 | Backup & restore · CSV import · global search | done |
 | Password self-service · expiry / low-stock alerts | done |
 
@@ -65,7 +70,7 @@ Sign in with **admin / admin123** (seeded). Change the password before deploying
 ## Architecture
 
 ```
-src/app/(app)          authenticated shell: dashboard, items, groups, accounts, invoices, bills
+src/app/(app)          authenticated shell: dashboard, items, groups, accounts, invoices, bills, credit notes, history
 src/app/login          login page + server action
 src/components/ui      hand-built primitives (button, card, form controls, badge…)
 src/proxy.ts           request gate: verifies the session cookie before rendering
@@ -115,7 +120,8 @@ is the only module that calls them; pages and server actions never write SQL.
   one) and wrappers in `src/lib/procedures.ts`.
 - Domain errors travel as `code` values, not exceptions, so a failed save never aborts the
   request with a 500: `duplicate_name`, `duplicate_code`, `duplicate_number`, `not_found`,
-  `bad_type`, `bad_domain`, `in_use`, `account_required`, `no_items`.
+  `bad_type`, `bad_domain`, `in_use`, `account_required`, `no_items`, `insufficient_stock`,
+  `batch_required`, `credit_used`.
 
 ### Legacy mapping notes
 
@@ -170,6 +176,8 @@ stored on `Bill.client`.
   balance.
 - Bill numbers come from `max(billNumber) + 1` per shop but stay editable; a duplicate number
   in the same shop is rejected.
+- Batch is required for standard bills (`billType = 1`); the save returns `batch_required` with the item name if missing. Batch values are always uppercased.
+- Editing a bill that has any payments is blocked — the user must revert payments first.
 - "Amount paid now" writes a `BillPayment` + `BillPaymentDetail` in the same transaction;
   editing a bill adds another receipt instead of rewriting history.
 - Editing replaces the lines (line order survives through `BillDetail.sortOrder`). Deleting a
@@ -191,7 +199,9 @@ When a route becomes cacheable, wrap the request-time parts in `<Suspense>` and 
 - `Payment`/`PaymentDetail` record customer receipts; `BillPayment`/`BillPaymentDetail` record distributor payments.
 - A payment is saved with an account, amount, method, date, memo/receipt and explicit allocations to that account's open documents.
 - Allocations are validated against current open balances and cannot exceed the payment amount or a document's balance.
-- Unused money is kept on the account as `retainerAvailable` (customer) or `creditAvailable` (distributor).
+- Overpayments are split: the allocated portion pays the document, the excess goes to `retainerAvailable` (customer) or `creditAvailable` (distributor). The retainers/credits page shows only the excess portion, not the full payment.
+- The payments list shows all transaction types (regular, overpayment, credit note, retainer apply/refund) with source badges and a type filter dropdown.
+- `creditSource` tracks origin: `PAYMENT`, `OVERPAYMENT`, `CREDIT_NOTE`, `CREDIT_NOTE_REFUND`, `OPENING`.
 - Saving recalculates affected invoice/bill paid/balance state and the account's open balance. Deleting a payment reverses its allocations, reopens documents, and removes its unused retainer/credit.
 
 ### Expenses (ported rules)
@@ -200,11 +210,38 @@ When a route becomes cacheable, wrap the request-time parts in `<Suspense>` and 
 - `ExpenseLog` stores dated expense entries: `amount = qty * rate + markup - discount`.
 - Expense codes in use by logs cannot be deleted.
 
+### Credit notes
+
+- `CustomerCreditNote` / `DistributorCreditNote` with line items in `*Detail` tables.
+- Distributor CN: stock goes **down** on save (returned to distributor), **up** on delete. Save checks stock sufficiency per batch and returns `insufficient_stock` if not enough.
+- Customer CN: stock goes **up** on save (customer returned goods), **down** on delete. Delete checks stock sufficiency.
+- Cash refund creates a `Payment`/`BillPayment` row with `receiptNo = 'CN:{id}'`/`'DCN:{id}'`.
+- Retainer/credit portion creates a separate row with `receiptNo = 'CN-RET:{id}'`/`'DCN-CR:{id}'` and `creditSource = 'CREDIT_NOTE'`, visible in the Retainers/Credits pages.
+- Deleting a CN is blocked if the retainer/credit has been consumed (balance would go negative).
+- Credit note movements appear in item history with types `Credit Note (Distributor)` and `Credit Note (Customer)`.
+
 ### Stock / reconciliation (ported rules)
 
 - Saving a bill upserts `ItemStock` by resolved item name + batch (free-text item names create a catalogue item if missing). Editing a bill reverses old line stock before applying new lines; deleting a bill reverses its stock impact.
-- `/stock` lists on-hand `ItemStock` and recent `StoreReconciliation` rows.
+- Batch values are always stored in uppercase — enforced in all stock helper functions (`hb_item_stock_upsert`, `hb_item_stock_reduce`, `hb_item_stock_check`, `hb_stock_reconcile`) and in the UI inputs.
+- `/stock` lists on-hand `ItemStock` and recent `StoreReconciliation` rows. Per-item history opens in a modal dialog with batch filter, running balance column, and mismatch warning when the running balance doesn't match current stock.
 - Manual reconciliation sets new qty/units for an item+batch and writes a `StoreReconciliation` delta record.
+- Item history (`hb_item_history`) includes purchases, sales, credit notes (both directions), and reconciliation entries, with optional batch filter parameter.
+
+### History (Insights)
+
+- Under Insights → History: three tabs for Item, Customer and Distributor history.
+- **Item tab**: search by item name, shows all movements (same as stock history).
+- **Customer tab**: select an account to see a full ledger — opening balance, invoices, payments and credit notes with running balance via window function.
+- **Distributor tab**: same pattern with bills instead of invoices.
+- All history timestamps use `createdAt` (full datetime) instead of business-date fields, so entries show actual creation time.
+
+### Day close
+
+- End-of-day cash reconciliation: shows cash received (customer payments), cash paid (distributor payments), expenses, and net cash.
+- Cash figures include all real payment methods (cash, cheque, bank, card) but exclude retainer apply/refund (methods 2, 3) and credit note internal rows.
+- The user enters counted cash; the system calculates variance.
+
 ### Reports and settings
 
 - Reports provide summary totals for sales, purchases, payments and expenses, plus item sales, stock valuation, GST/HSN summary, customer/distributor ageing, day book and profit & loss. Every view exports to CSV.
