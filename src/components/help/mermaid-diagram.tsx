@@ -2,20 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { mermaidConfig } from "./mermaid-config";
+
 let mermaidReady: Promise<typeof import("mermaid")> | null = null;
 
 function ensureMermaid() {
-  if (!mermaidReady) {
-    mermaidReady = import("mermaid").then((m) => {
-      m.default.initialize({
-        startOnLoad: false,
-        theme: "neutral",
-        fontFamily: "inherit",
-        flowchart: { useMaxWidth: true },
-      });
-      return m;
-    });
-  }
+  mermaidReady ??= import("mermaid").then((m) => {
+    m.default.initialize(mermaidConfig(getComputedStyle(document.body).fontFamily));
+    return m;
+  });
   return mermaidReady;
 }
 

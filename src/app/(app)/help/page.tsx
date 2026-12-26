@@ -105,7 +105,7 @@ export default function HelpCenterPage() {
         <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
           <MermaidDiagram
             chart={businessFlowDiagram}
-            className="[&_svg]:max-w-full"
+            className="[&_svg]:mx-auto [&_svg]:max-w-full"
             onNodeClick={(nodeId) => {
               const el = document.getElementById(nodeId.toLowerCase().replace(/_/g, "-"));
               if (el) el.scrollIntoView({ behavior: "smooth" });

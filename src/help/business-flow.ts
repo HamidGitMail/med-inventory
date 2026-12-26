@@ -1,68 +1,37 @@
 export const businessFlowDiagram = `flowchart TD
-    subgraph Masters["Masters"]
+    subgraph Masters["1. Set up"]
+        SETTINGS[Shop Settings]
         ITEMS[Items & Groups]
         ACCOUNTS[Customers & Distributors]
-        SETTINGS[Shop Settings]
     end
 
-    subgraph Purchases["Purchases"]
-        BILLS[Bills]
-        DCN[Dist. Credit Notes]
+    subgraph Purchases["2. Purchases"]
+        DCN[Dist. Credit Notes] --> BILLS[Bills]
+        BILLS --> PAY_OUT[Distributor Payments]
+        PAY_OUT -->|Extra paid| CREDITS[Distributor Credits]
     end
 
-    subgraph Sales["Sales"]
-        INVOICES[Invoices]
-        CCN[Customer Credit Notes]
+    subgraph Sales["3. Sales"]
+        CCN[Customer Credit Notes] --> INVOICES[Invoices]
+        INVOICES --> PAY_IN[Customer Payments]
+        PAY_IN -->|Extra paid| RETAINERS[Customer Retainers]
     end
 
-    subgraph Stock["Inventory"]
-        STOCK[Stock & Batches]
-        RECONCILE[Reconciliation]
+    subgraph Stock["4. Inventory"]
+        RECONCILE[Reconciliation] --> STOCK[Stock & Batches]
     end
 
-    subgraph Finance["Finance"]
-        PAY_IN[Customer Payments]
-        PAY_OUT[Distributor Payments]
-        RETAINERS[Customer Retainers]
-        CREDITS[Distributor Credits]
-        EXPENSES[Expenses]
-        DAYCLOSE[Day Close]
-    end
-
-    subgraph Insights["Insights"]
+    subgraph Insights["5. Close & report"]
+        EXPENSES[Expenses] --> DAYCLOSE[Day Close]
         REPORTS[Reports & GSTR-1]
         EXPORT[Data Transfer]
     end
 
-    SETTINGS --> ITEMS
-    SETTINGS --> ACCOUNTS
-    ITEMS --> BILLS
-    ITEMS --> INVOICES
-    ACCOUNTS --> BILLS
-    ACCOUNTS --> INVOICES
-    BILLS -->|Add stock| STOCK
-    INVOICES -->|Deduct stock| STOCK
-    CCN -->|Return stock| STOCK
-    RECONCILE --> STOCK
-    INVOICES --> PAY_IN
-    PAY_IN --> RETAINERS
-    RETAINERS -->|Apply| INVOICES
-    BILLS --> PAY_OUT
-    PAY_OUT --> CREDITS
-    CREDITS -->|Apply| BILLS
-    DCN --> BILLS
-    CCN --> INVOICES
-    PAY_IN --> DAYCLOSE
-    PAY_OUT --> DAYCLOSE
-    EXPENSES --> DAYCLOSE
-    INVOICES --> REPORTS
-    BILLS --> REPORTS
-    PAY_IN --> REPORTS
-    PAY_OUT --> REPORTS
-    EXPENSES --> REPORTS
-    STOCK --> REPORTS
-    ITEMS --> EXPORT
-    ACCOUNTS --> EXPORT
+    Masters --> Purchases
+    Masters --> Sales
+    Purchases -->|Adds stock| Stock
+    Sales -->|Deducts stock| Stock
+    Stock --> Insights
 
     click ITEMS "/help#items"
     click ACCOUNTS "/help#accounts"

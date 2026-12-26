@@ -1,5 +1,62 @@
-import { test, expect } from "@playwright/test";
+import path from "node:path";
+import { test, expect, type Page } from "@playwright/test";
 import { login } from "./helpers";
+
+/** Labels that spill out of their box, and boxes that sit on top of each other. */
+function layoutProblems(page: Page, selector: string) {
+  return page.locator(selector).evaluate((svg) => {
+    const nodes = [...svg.querySelectorAll("g.node")].map((node) => ({
+      text: node.textContent?.trim() ?? "",
+      box: node.querySelector("rect, polygon, path, circle")!.getBoundingClientRect(),
+      labels: [...node.querySelectorAll("text")].map((t) => t.getBoundingClientRect()),
+    }));
+    const problems: string[] = [];
+    nodes.forEach((a, i) => {
+      if (a.labels.length === 0) problems.push(`no label found: ${a.text}`);
+      if (a.labels.some((l) => l.left < a.box.left - 1 || l.right > a.box.right + 1))
+        problems.push(`text overflows: ${a.text}`);
+      for (const b of nodes.slice(i + 1)) {
+        const x = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+        const y = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+        if (x > 1 && y > 1) problems.push(`boxes overlap: ${a.text} / ${b.text}`);
+      }
+    });
+    return problems;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Static: every help diagram renders without overlapping text or boxes
+// ---------------------------------------------------------------------------
+
+test("help diagrams render without overlapping text or boxes", async ({ page }) => {
+  const { businessFlowDiagram } = await import("../../src/help/business-flow");
+  const { mermaidConfig } = await import("../../src/components/help/mermaid-config");
+  const { allScreenSlugs, loadScreenHelp } = await import("../../src/help/index");
+
+  const charts: [string, string][] = [["business flow", businessFlowDiagram]];
+  for (const slug of allScreenSlugs()) {
+    const workflow = (await loadScreenHelp(slug))?.workflow;
+    if (workflow) charts.push([slug, workflow]);
+  }
+
+  // A wide font, so a box sized with any other font is too small for its text.
+  const font = "'Courier New', monospace";
+  await page.setContent(`<body style="font-family: ${font}; line-height: 1.5"><div id="d"></div></body>`);
+  await page.addScriptTag({ path: path.resolve(__dirname, "../../node_modules/mermaid/dist/mermaid.min.js") });
+
+  for (const [name, chart] of charts) {
+    await page.evaluate(
+      async ([config, source]) => {
+        const { mermaid } = window as unknown as { mermaid: typeof import("mermaid").default };
+        mermaid.initialize(config);
+        document.getElementById("d")!.innerHTML = (await mermaid.render("chart", source)).svg;
+      },
+      [mermaidConfig(font), chart] as const
+    );
+    expect(await layoutProblems(page, "#d svg"), name).toEqual([]);
+  }
+});
 
 // ---------------------------------------------------------------------------
 // Static: every screen with guide data has a help content file
@@ -168,7 +225,9 @@ test.describe("help center", () => {
   test("business flow diagram renders", async ({ page }) => {
     await page.goto("/help");
     // Mermaid renders SVG
-    await expect(page.locator("svg").first()).toBeVisible({ timeout: 10_000 });
+    const diagram = page.locator('svg[id^="mermaid-"]');
+    await expect(diagram).toBeVisible({ timeout: 10_000 });
+    expect(await layoutProblems(page, 'svg[id^="mermaid-"]')).toEqual([]);
   });
 });
 
