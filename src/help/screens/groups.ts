@@ -27,7 +27,7 @@ const help: ScreenHelp = {
 Deletion:
 • Deleting a group does not delete the items or accounts in it — they become ungrouped.
 • No special restrictions on deletion beyond the duplicate check.`,
-  workflow: `flowchart LR
+  workflow: `flowchart TD
     A[Create group] --> B[Assign to items or accounts]
     B --> C[Filter and report by group]`,
   commonErrors: [

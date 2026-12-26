@@ -19,7 +19,7 @@ const help: ScreenHelp = {
     `Minimum query length: 2 characters. Shorter queries return no results.
 Search covers: account names/codes, item names/barcodes, invoice numbers, bill numbers, and phone numbers.
 Results respect module access — a user without INVOICES read access won't see invoice results.`,
-  workflow: `flowchart LR
+  workflow: `flowchart TD
     A[Type query] --> B[Submit]
     B --> C[Grouped results]
     C --> D[Click to open record]`,

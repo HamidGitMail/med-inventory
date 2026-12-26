@@ -170,6 +170,44 @@ test.describe("help center", () => {
     // Mermaid renders SVG
     await expect(page.locator("svg").first()).toBeVisible({ timeout: 10_000 });
   });
+
+  test("business flow diagram has no overlapping or clipped text", async ({ page }) => {
+    await page.goto("/help");
+    const svg = page.locator('svg[id^="mermaid-"]');
+    await expect(svg).toBeVisible({ timeout: 10_000 });
+
+    const problems = await svg.evaluate((root) => {
+      const box = (el: Element) => el.getBoundingClientRect();
+      const overlaps = (a: DOMRect, b: DOMRect) =>
+        a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+      const found: string[] = [];
+
+      // Boxes, group titles and arrow labels must never sit on top of each other.
+      const items = [...root.querySelectorAll("g.node, .cluster-label, g.edgeLabel")].filter(
+        (el) => el.textContent?.trim()
+      );
+      items.forEach((a, i) => {
+        for (const b of items.slice(i + 1)) {
+          if (overlaps(box(a), box(b))) found.push(`${a.textContent} overlaps ${b.textContent}`);
+        }
+      });
+
+      // Every label must fit inside its box.
+      for (const node of root.querySelectorAll("g.node")) {
+        const label = node.querySelector("text");
+        const shape = node.querySelector("rect");
+        if (!label || !shape) continue; // invisible spacer nodes have neither
+        const l = box(label);
+        const s = box(shape);
+        if (l.left < s.left - 1 || l.right > s.right + 1 || l.top < s.top - 1 || l.bottom > s.bottom + 1) {
+          found.push(`${node.textContent} spills out of its box`);
+        }
+      }
+      return found;
+    });
+
+    expect(problems).toEqual([]);
+  });
 });
 
 // ---------------------------------------------------------------------------
