@@ -28,7 +28,7 @@ const help: ScreenHelp = {
 Modules: Dashboard, Items, Groups, Accounts, Invoices, Credit Notes, Bills, Dist. Credit Notes, Stock, Payments, Retainers, Credits, Expenses, Reports, Labels, Data Transfer, Settings, Users, Audit Log.
 
 Setup order: create shops first, then roles, then assign roles to users.`,
-  workflow: `flowchart LR
+  workflow: `flowchart TD
     A[Select shop] --> B[Create role]
     B --> C[Set permissions]
     C --> D[Assign to users]`,

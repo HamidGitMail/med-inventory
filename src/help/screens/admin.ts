@@ -24,7 +24,7 @@ const help: ScreenHelp = {
     `Creating a shop also creates its first user (the owner).
 Super admins have unrestricted access to all shops and all modules.
 Opening a shop sets the session context — all subsequent pages show that shop's data.`,
-  workflow: `flowchart LR
+  workflow: `flowchart TD
     A[Create shop] --> B[Owner login created]
     B --> C[Open shop]
     C --> D[Work in shop context]`,

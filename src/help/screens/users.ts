@@ -28,7 +28,7 @@ If the login name matches an existing user in another shop, the user is linked (
 Password: min 6 characters, hashed with bcrypt (cost 12).
 Cannot delete the last user in a shop.
 Create roles on the Roles screen before assigning them here.`,
-  workflow: `flowchart LR
+  workflow: `flowchart TD
     A[Create role] --> B[Create user]
     B --> C[Assign shop + role]
     C --> D[User can sign in]`,

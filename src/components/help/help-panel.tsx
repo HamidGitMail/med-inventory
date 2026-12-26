@@ -254,7 +254,10 @@ export function HelpPanel() {
                   title="Workflow"
                   icon={<BookOpen size={14} className="text-[var(--color-teal)]" />}
                 >
-                  <MermaidDiagram chart={help.workflow} className="overflow-x-auto [&_svg]:max-w-full" />
+                  <MermaidDiagram
+                    chart={help.workflow}
+                    className="overflow-x-auto rounded-lg border border-[var(--border)] bg-white p-3 [&_svg]:mx-auto [&_svg]:max-w-full"
+                  />
                 </Section>
               )}
 

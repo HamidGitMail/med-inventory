@@ -29,7 +29,7 @@ Only cash-method transactions are included.
 Variance = Counted cash − System cash.
 Positive variance means more cash than expected; negative means a shortage.
 Log payments and expenses before closing so the system figure is complete.`,
-  workflow: `flowchart LR
+  workflow: `flowchart TD
     A[Select date] --> B[View summary]
     B --> C[Enter counted cash]
     C --> D[Save closure]

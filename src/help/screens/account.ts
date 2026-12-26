@@ -21,7 +21,7 @@ const help: ScreenHelp = {
     `Password change requires current password verification.
 New password must be at least 8 characters.
 Only your own password can be changed here — admin changes other users' passwords in Settings > Users.`,
-  workflow: `flowchart LR
+  workflow: `flowchart TD
     A[View profile] --> B[Enter current password]
     B --> C[Enter new password]
     C --> D[Confirm and save]`,

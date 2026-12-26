@@ -33,7 +33,7 @@ const help: ScreenHelp = {
 • Top margin: items with highest profit margin.
 
 Reports reflect saved data only — unsaved changes are not included.`,
-  workflow: `flowchart LR
+  workflow: `flowchart TD
     A[Select view] --> B[Choose date range]
     B --> C[View report]
     C --> D[Export or Print]`,

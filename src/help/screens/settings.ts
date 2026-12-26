@@ -59,7 +59,7 @@ User management:
 • Duplicate login names within the same shop are rejected.
 • Cannot delete the last user in a shop.
 • Toggle active/inactive to enable or block sign-in.`,
-  workflow: `flowchart TD
+  workflow: `flowchart LR
     A[Settings] --> B[Shop profile]
     A --> C[Global settings]
     A --> L[Labels]

@@ -2,17 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { mermaidConfig } from "@/help/diagram-config";
+
 let mermaidReady: Promise<typeof import("mermaid")> | null = null;
 
 function ensureMermaid() {
   if (!mermaidReady) {
     mermaidReady = import("mermaid").then((m) => {
-      m.default.initialize({
-        startOnLoad: false,
-        theme: "neutral",
-        fontFamily: "inherit",
-        flowchart: { useMaxWidth: true },
-      });
+      m.default.initialize(mermaidConfig);
       return m;
     });
   }

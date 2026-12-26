@@ -37,7 +37,7 @@ Example: ExpiryAlertBefore = 30, today is 22 Dec 2026.
 A batch expiring 20 Dec 2026 is "Expired".
 A batch expiring 15 Jan 2027 is "Expiring soon" (24 days left < 30).
 A batch expiring 15 Feb 2027 is not at risk.`,
-  workflow: `flowchart LR
+  workflow: `flowchart TD
     A[Open app] --> B[Dashboard]
     B --> C{Quick actions}
     C --> D[New invoice]
