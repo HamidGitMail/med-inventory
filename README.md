@@ -234,6 +234,7 @@ When a route becomes cacheable, wrap the request-time parts in `<Suspense>` and 
 - **Item tab**: search by item name, shows all movements (same as stock history).
 - **Customer tab**: select an account to see a full ledger — opening balance, invoices, payments and credit notes with running balance via window function.
 - **Distributor tab**: same pattern with bills instead of invoices.
+- Each tab has a **Print / PDF** link for the selected item or account (`/api/print/history`, needs Reports read access).
 - All history timestamps use `createdAt` (full datetime) instead of business-date fields, so entries show actual creation time.
 
 ### Day close

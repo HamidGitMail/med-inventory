@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { History } from "lucide-react";
+import { History, Printer } from "lucide-react";
 
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { SearchableSelect } from "@/components/ui/searchable-select";
@@ -36,6 +36,14 @@ function fmtDate(v: string) {
   return new Date(v).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true });
 }
 function fmtMoney(v: number) { return `Rs ${v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; }
+
+function PrintLink({ query }: { query: Record<string, string> }) {
+  return (
+    <a href={`/api/print/history?${new URLSearchParams(query)}`} target="_blank" className="ml-auto flex items-center gap-1.5 text-xs font-medium text-[var(--color-teal)]">
+      <Printer size={14} /> Print / PDF
+    </a>
+  );
+}
 
 export default function HistoryPage() {
   const [tab, setTab] = useState<Tab>("item");
@@ -118,6 +126,7 @@ export default function HistoryPage() {
               options={items.map((item) => ({ value: item.name, label: item.name, detail: item.pack ?? undefined }))}
               onChange={(e) => pickItem(e.target.value)}
             />
+            {itemName && <PrintLink query={{ kind: "item", item: itemName }} />}
           </CardHeader>
           <CardBody>
             {pending ? <p className="py-6 text-center text-sm text-[var(--text-muted)]">Loading...</p>
@@ -168,6 +177,7 @@ export default function HistoryPage() {
               <option value="">Select {tab === "customer" ? "customer" : "distributor"}...</option>
               {accounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.code})</option>)}
             </select>
+            {accountId && <PrintLink query={{ kind: tab, id: accountId }} />}
           </CardHeader>
           <CardBody>
             {pending ? <p className="py-6 text-center text-sm text-[var(--text-muted)]">Loading...</p>
