@@ -330,7 +330,7 @@ export default async function BillsPage({
  <a href={`/api/print/bill?id=${bill.id}`} target="_blank" className="rounded-md px-2 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--surface-alt)] hover:text-[var(--text)]" title="Print">Print</a>
  {!bill.paid ? (
  <Link
- href={`/payments?kind=distributor&account=${bill.account_id}&doc=${bill.id}`}
+ href={`/payments?kind=distributor&account=${bill.account_id}&doc=${bill.id}&new=1`}
  className="rounded-md px-2 py-1.5 text-xs font-semibold text-[var(--color-teal)] hover:bg-[var(--row-hover)]"
  title={`Pay bill #${bill.bill_number}`}
  >
