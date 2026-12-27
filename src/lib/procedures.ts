@@ -310,7 +310,7 @@ export async function getDashboardCharts(shopId: string, months = 6) {
  monthly: monthly.map((row) => {
  const monthStart = new Date(row.month_start);
  return {
- month: `${monthStart.toLocaleDateString("en-GB", {
+ month: `${monthStart.toLocaleDateString(undefined, {
  month:"short",
  timeZone:"UTC",
  })} '${String(monthStart.getUTCFullYear()).slice(2)}`,

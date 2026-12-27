@@ -30,7 +30,7 @@ export function formatDate(value: Date | string | null | undefined) {
  if (!value) return"—";
  const date = typeof value ==="string" ? new Date(value) : value;
  if (Number.isNaN(date.getTime())) return"—";
- return date.toLocaleString("en-GB", {
+ return date.toLocaleString(undefined, {
  day:"2-digit",
  month:"short",
  year:"numeric",
@@ -42,7 +42,7 @@ export function formatDateTime(value: Date | string | null | undefined) {
  if (!value) return"—";
  const date = typeof value ==="string" ? new Date(value) : value;
  if (Number.isNaN(date.getTime())) return"—";
- return date.toLocaleString("en-GB", {
+ return date.toLocaleString(undefined, {
  day:"2-digit",
  month:"short",
  year:"numeric",
