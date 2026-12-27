@@ -65,6 +65,12 @@ function extractStrength(composition) {
   return match ? match[1] : null;
 }
 
+function normalizePack(packLabel) {
+  if (!packLabel) return "1*1";
+  const m = packLabel.match(/strip of (\d+)/i);
+  return m ? `1*${m[1]}` : "1*1";
+}
+
 const BATCH_SIZE = 500;
 
 async function run() {
@@ -100,7 +106,7 @@ async function run() {
       strength: extractStrength(row.short_composition1),
       form: extractForm(name, row.pack_size_label || ""),
       manufacturer: row.manufacturer_name?.trim() || null,
-      pack: row.pack_size_label?.trim() || null,
+      pack: normalizePack(row.pack_size_label),
       price: isNaN(price) ? null : price,
       isDiscontinued,
     });
