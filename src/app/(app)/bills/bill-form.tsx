@@ -20,6 +20,9 @@ import { saveBill, type FormState } from "./actions";
 
 type DefaultField = "rate" | "mrp" | "discount" | "vat";
 
+// A bill line's MRP is written to stock, so it is never filled from a rate.
+const PRICING = { keepMrpBlank: true };
+
 function applyDefaultFields(row: LineDraft, values: Partial<Record<DefaultField, number>>): LineDraft {
   const autoFilled = new Set(row.autoFilled ?? []);
   const next: LineDraft = { ...row };
@@ -37,7 +40,7 @@ function applyDefaultFields(row: LineDraft, values: Partial<Record<DefaultField,
 }
 
 type BillDefaults = { id: string; accountId: string; billNumber: string; billType: number; billDate: string; memo: string | null; client: string | null; amount?: number; markup?: number; discountPct?: number } | null;
-export type LineDraft = { itemName: string; pack: string; qty: string; totalUnits: string; batch: string; mrp: string; expDate: string; rate: string; discount: string; vat: string; free: string; hsnCode: string; autoFilled?: DefaultField[]; rateTyped?: boolean };
+export type LineDraft = { itemName: string; pack: string; qty: string; totalUnits: string; batch: string; mrp: string; expDate: string; rate: string; discount: string; vat: string; free: string; hsnCode: string; autoFilled?: DefaultField[]; rateTyped?: boolean; listPrice?: number };
 const emptyLine: LineDraft = { itemName: "", pack: "", qty: "1", totalUnits: "", batch: "", mrp: "", expDate: "", rate: "", discount: "0", vat: "0", free: "0", hsnCode: "" };
 const round2 = (value: number) => Math.round(value * 100) / 100;
 const num = (value: string) => { const parsed = Number(value); return Number.isFinite(parsed) ? parsed : 0; };
@@ -75,7 +78,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
   const labels = useLabels();
   const isMobile = useIsMobile();
   const [state, formAction] = useActionState<FormState, FormData>(saveBill, { status: "idle" });
-  const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines.map(priceFromStored) : [{ ...emptyLine }]);
+  const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines.map((line) => priceFromStored(line, PRICING)) : [{ ...emptyLine }]);
   const [linesTouched, setLinesTouched] = useState(false);
 
   const form = useServerForm<Record<string, string>>({
@@ -162,7 +165,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
   function updateRow(index: number, patch: Partial<LineDraft>) {
     setRows((current) => current.map((row, rowIndex) => {
       if (rowIndex !== index) return row;
-      const next = { ...repriceLine(row, patch), autoFilled: (row.autoFilled ?? []).filter((field) => !(field in patch) && !(field === "rate" && ("mrp" in patch || "discount" in patch))) };
+      const next = { ...repriceLine(row, patch, PRICING), autoFilled: (row.autoFilled ?? []).filter((field) => !(field in patch) && !(field === "rate" && ("mrp" in patch || "discount" in patch))) };
       const factor = packFactor(next.pack);
       if (!factor) return next;
       if ("totalUnits" in patch) { const typed = patch.totalUnits ?? ""; return typed === "" ? next : { ...next, qty: String(round2(num(typed) / factor)) }; }
@@ -182,7 +185,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
     const next = applyDefaultFields(row, { vat: defaults.billVat });
     const autoPriced = row.autoFilled?.includes("rate") || (num(row.rate) === 0 && num(row.mrp) === 0 && num(row.discount) === 0);
     if (!autoPriced) return next;
-    const price = itemPrice(defaults.defaultMrp, defaults.defaultRate, defaults.billDiscount);
+    const price = itemPrice(defaults.defaultMrp, defaults.defaultRate, defaults.billDiscount, PRICING);
     if (price.rate === "") return next;
     return { ...next, ...price, autoFilled: [...(next.autoFilled ?? []), "rate"] };
   }

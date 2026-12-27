@@ -12,6 +12,16 @@ export type PriceFields = {
   discount: string;
   /** The user entered the rate, so a later MRP change must not overwrite it. */
   rateTyped?: boolean;
+  /** Undiscounted price of a line whose MRP is left blank. Form state only, never saved. */
+  listPrice?: number;
+};
+
+export type PricingOptions = {
+  /**
+   * Set on bills, where the line MRP is written to stock: a default or undiscounted rate
+   * (often the purchase price) must never be filled in as the MRP.
+   */
+  keepMrpBlank?: boolean;
 };
 
 const round2 = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
@@ -27,28 +37,39 @@ const discountFor = (mrp: number, rate: number) =>
   mrp > 0 && rate < mrp ? text(clampPct(((mrp - rate) / mrp) * 100)) : "0";
 
 /** Recalculates the other price fields after the user (or an item pick) changes one. */
-export function repriceLine<T extends PriceFields>(row: T, patch: Partial<PriceFields>): T {
+export function repriceLine<T extends PriceFields>(
+  row: T,
+  patch: Partial<PriceFields>,
+  { keepMrpBlank = false }: PricingOptions = {},
+): T {
   const next: T = { ...row, ...patch };
   const mrp = num(next.mrp);
 
   if ("rate" in patch && "discount" in patch) {
     // Both supplied together: an item change resetting or filling the price.
     next.rateTyped = false;
+    next.listPrice = undefined;
   } else if ("rate" in patch) {
+    next.listPrice = undefined;
     next.rateTyped = next.rate !== "";
     next.discount = next.rate === "" ? "0" : discountFor(mrp, num(next.rate));
   } else if ("discount" in patch) {
     if (next.discount !== "" && num(next.discount) !== clampPct(num(next.discount))) {
       next.discount = String(clampPct(num(next.discount)));
     }
-    // Without an MRP the undiscounted rate is the list price; keep it as the MRP so the
-    // discount survives saving.
+    // Without an MRP the undiscounted rate is the list price. Invoices keep it as the MRP
+    // so the discount survives saving; bills only remember it while the form is open.
     const previous = clampPct(num(row.discount));
-    const list = mrp > 0 ? mrp : previous < 100 ? num(row.rate) / (1 - previous / 100) : 0;
+    const list =
+      mrp > 0 ? mrp : row.listPrice ?? (previous < 100 ? num(row.rate) / (1 - previous / 100) : 0);
     if (list > 0) {
-      next.rateTyped = false;
       next.rate = rateFor(list, num(next.discount));
-      if (mrp <= 0 && num(next.discount) > 0) next.mrp = text(list);
+      // On a bill without an MRP the rate is the cost, so a later MRP must not replace it.
+      next.rateTyped = keepMrpBlank && mrp <= 0;
+      if (mrp <= 0) {
+        if (keepMrpBlank) next.listPrice = list;
+        else if (num(next.discount) > 0) next.mrp = text(list);
+      }
     }
   } else if ("mrp" in patch && mrp > 0) {
     if (next.rateTyped) next.discount = discountFor(mrp, num(next.rate));
@@ -58,23 +79,33 @@ export function repriceLine<T extends PriceFields>(row: T, patch: Partial<PriceF
 }
 
 /** Price of a newly picked item: rate equals MRP unless a default rate or discount applies. */
-export function itemPrice(mrp: number, defaultRate: number, defaultDiscount: number): PriceFields {
+export function itemPrice(
+  mrp: number,
+  defaultRate: number,
+  defaultDiscount: number,
+  { keepMrpBlank = false }: PricingOptions = {},
+): PriceFields {
   const list = mrp > 0 ? mrp : defaultRate;
   if (!(list > 0)) return { mrp: "", rate: "", discount: "0", rateTyped: false };
   const rate =
     defaultRate > 0 && defaultRate < list ? text(defaultRate) : rateFor(list, defaultDiscount);
-  return { mrp: text(list), rate, discount: discountFor(list, num(rate)), rateTyped: false };
+  const discount = discountFor(list, num(rate));
+  if (keepMrpBlank && !(mrp > 0)) return { mrp: "", rate, discount, rateTyped: true, listPrice: list };
+  return { mrp: text(list), rate, discount, rateTyped: false, listPrice: undefined };
 }
 
 /**
  * Converts a saved line for editing. Lines saved before this rule kept the undiscounted
  * rate plus a discount %, so the discount is folded into the rate (same amount payable).
  */
-export function priceFromStored<T extends PriceFields>(line: T): T {
+export function priceFromStored<T extends PriceFields>(
+  line: T,
+  { keepMrpBlank = false }: PricingOptions = {},
+): T {
   if (line.rate === "") return { ...line, rateTyped: false };
   const stored = clampPct(num(line.discount));
   const rate = round2(num(line.rate) * (1 - stored / 100));
-  const mrp = num(line.mrp) > 0 ? num(line.mrp) : stored > 0 ? num(line.rate) : 0;
+  const mrp = num(line.mrp) > 0 ? num(line.mrp) : stored > 0 && !keepMrpBlank ? num(line.rate) : 0;
   return {
     ...line,
     mrp: mrp > 0 ? text(mrp) : line.mrp,

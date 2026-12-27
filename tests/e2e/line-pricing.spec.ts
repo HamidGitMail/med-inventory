@@ -63,3 +63,19 @@ for (const screen of [
     await expect(row).toContainText("99.00");
   });
 }
+
+test("bills never invent an MRP from a rate", () => {
+  const bill = { keepMrpBlank: true };
+  const picked = itemPrice(0, 70, 10, bill);
+  expect(picked).toMatchObject({ mrp: "", rate: "63", discount: "10" });
+  // Discount edits work from the remembered list price, even after 100%.
+  const free = repriceLine(picked, { discount: "100" }, bill);
+  expect(repriceLine(free, { discount: "20" }, bill)).toMatchObject({ mrp: "", rate: "56" });
+  // Typing the real MRP keeps the purchase rate.
+  let line = picked;
+  for (const mrp of ["1", "10", "100"]) line = repriceLine(line, { mrp }, bill);
+  expect(line).toMatchObject({ mrp: "100", rate: "63", discount: "37" });
+  expect(repriceLine({ mrp: "", rate: "200", discount: "0" }, { discount: "10" }, bill)).toMatchObject({ mrp: "", rate: "180" });
+  expect(priceFromStored({ mrp: "", rate: "100", discount: "10" }, bill)).toMatchObject({ mrp: "", rate: "90", discount: "0" });
+  expect(itemPrice(100, 70, 0, bill)).toMatchObject({ mrp: "100", rate: "70", discount: "30" });
+});

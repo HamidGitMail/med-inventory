@@ -176,6 +176,8 @@ stored on `Bill.client`.
 - A line bills only the paid quantity: `amount = (qty − free) × rate`.
 - MRP, rate, discount and GST follow the invoice rules above. A default rate below MRP is
   kept and shows as the discount.
+- A bill line's MRP is written to stock, so it is only filled from the item's default MRP. Without
+  one, MRP stays blank and only the rate is filled; an MRP typed afterwards keeps that rate.
 - `totalAmount` is the sum of line amounts; `billAmount = total + GST − discount`.
 - `balance = billAmount − money paid`. A zero-or-less balance is stored as `paid` with a zero
   balance.

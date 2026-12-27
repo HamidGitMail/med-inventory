@@ -174,7 +174,7 @@ export function InvoiceForm({
  accountStateCodes?: Record<string, string>;
 }) {
  const [state, formAction] = useActionState<FormState, FormData>(saveInvoice, { status: "idle" });
- const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines.map(priceFromStored) : [{ ...emptyLine }]);
+ const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines.map((line) => priceFromStored(line)) : [{ ...emptyLine }]);
  const labels = useLabels();
  const isMobile = useIsMobile();
  const [linesTouched, setLinesTouched] = useState(false);
