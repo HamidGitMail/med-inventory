@@ -368,7 +368,7 @@ export default async function BillsPage({
  bill={editing}
  lines={lines}
  accounts={accounts}
- items={items.map((item) => ({ name: item.name, pack: item.pack }))}
+ items={items.map((item) => ({ name: item.name, pack: item.pack, source: item.source, salt: item.salt }))}
  restrictions={restrictions}
  quickPhone={quickBill?.phone ??""}
  quickAddress={quickBill?.address ??""}

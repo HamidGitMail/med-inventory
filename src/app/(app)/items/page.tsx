@@ -29,7 +29,7 @@ export default async function ItemsPage({
  const session = await requireSession();
  const { q ="", edit, defaults, flash, error } = await searchParams;
 
- const [items, catalogItems, groups, editingItem, defaultsItem, defaultRows, rawLabels] = await Promise.all([
+ const [allItems, catalogItems, groups, editingItem, defaultsItem, defaultRows, rawLabels] = await Promise.all([
  listItems(session.shopId, q),
  listItems(session.shopId, ""),
  listGroups(session.shopId),
@@ -38,6 +38,7 @@ export default async function ItemsPage({
  defaults ? listItemDefaults(session.shopId) : Promise.resolve([]),
  getLabelMap(session.shopId),
  ]);
+ const items = allItems.filter((i): i is typeof i & { id: string } => i.source === "item");
  const cl = { ...labelDefaults, ...rawLabels } as LabelMap;
  const defaultsForItem = defaultRows.filter((row) => row.item_id === defaults);
 
@@ -47,7 +48,7 @@ export default async function ItemsPage({
 
  const editing = editingItem
  ? {
- id: editingItem.id,
+ id: editingItem.id!,
  name: editingItem.name,
  pack: editingItem.pack,
  location: editingItem.location,
@@ -236,7 +237,7 @@ export default async function ItemsPage({
  <td className="py-2 pr-3 text-right">{row.invoice_discount == null ?"—" : Number(row.invoice_discount)}</td>
  <td className="py-2 pr-3 text-right">{row.invoice_markup == null ?"—" : Number(row.invoice_markup)}</td>
  <td className="py-2 text-right">
- <form action={deleteItemDefault.bind(null, defaultsItem.id, row.id)}>
+ <form action={deleteItemDefault.bind(null, defaultsItem.id!, row.id)}>
  <ConfirmSubmit message="Delete these defaults?" className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600">
  <Trash2 size={14} />
  </ConfirmSubmit>
@@ -249,7 +250,7 @@ export default async function ItemsPage({
  </div>
  )}
 
- <ItemDefaultForm itemId={defaultsItem.id} />
+ <ItemDefaultForm itemId={defaultsItem.id!} />
  </CardBody>
  </Card>
  ) : null}
@@ -263,7 +264,7 @@ export default async function ItemsPage({
  key={editing?.id ??"new"}
  item={editing}
  groups={itemGroups}
- existingItems={catalogItems.map((row) => ({ id: row.id, name: row.name, barcode: row.barcode }))}
+ existingItems={catalogItems.filter((r) => r.source === "item").map((row) => ({ id: row.id!, name: row.name, barcode: row.barcode }))}
  />
  </CardBody>
  </Card>

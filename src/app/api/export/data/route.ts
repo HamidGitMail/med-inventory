@@ -59,7 +59,7 @@ export async function GET(request: Request) {
  switch (view) {
  case"items": {
  header = ["Name","Pack","Group","Manufacturer","Location","Barcode","Reorder level"];
- rows = (await listItems(shopId,"")).map((item) => [
+ rows = (await listItems(shopId,"")).filter((i) => i.source === "item").map((item) => [
  item.name,
  item.pack,
  item.group_name,

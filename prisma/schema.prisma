@@ -221,22 +221,41 @@ model GroupDetail {
 // Items (legacy ItemList, ItemsAvailable, ItemPricesAndTaxes)
 // ---------------------------------------------------------------------------
 
+/// Global medicine master — seed data shared across all shops.
+model Medicine {
+  id              Int      @id @default(autoincrement())
+  name            String   @unique
+  salt            String?
+  strength        String?
+  form            String?
+  manufacturer    String?
+  hsnCode         String?
+  pack            String?
+  price           Float?
+  isDiscontinued  Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  items Item[]
+}
+
 model Item {
-  id           String   @id @default(cuid())
+  id           String    @id @default(cuid())
   shopId       String
-  shop         Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  shop         Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
   name         String // legacy ItemName (legacy natural key)
   pack         String? // legacy ItemPack, e.g. "1*10"
   location     String? // legacy ItemLocation
   manufacturer String?
   description  String? // legacy ItemDescription
   barcode      String?
-  reorderLevel Decimal? @db.Decimal(18, 3)
+  reorderLevel Decimal?  @db.Decimal(18, 3)
   groupId      String?
-  group        Group?   @relation(fields: [groupId], references: [id], onDelete: SetNull)
-  createdAt    DateTime @default(now())
+  group        Group?    @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  medicineId   Int?
+  medicine     Medicine? @relation(fields: [medicineId], references: [id], onDelete: SetNull)
+  createdAt    DateTime  @default(now())
   createdBy    String?
-  updatedAt    DateTime @updatedAt
+  updatedAt    DateTime  @updatedAt
 
   stocks ItemStock[]
   prices ItemPriceTax[]
@@ -245,6 +264,7 @@ model Item {
   @@unique([shopId, barcode])
   @@index([shopId])
   @@index([groupId])
+  @@index([medicineId])
 }
 
 /// Legacy `ItemsAvailable` â€” stock batches on hand.

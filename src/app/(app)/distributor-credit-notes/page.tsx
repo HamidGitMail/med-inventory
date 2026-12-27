@@ -61,7 +61,7 @@ export default async function DistributorCreditNotesPage({ searchParams }: { sea
  </ScrollableTable>
  <Card>
  <CardHeader className="flex-row items-center justify-between gap-3"><div><CardTitle>{editing ? `Edit DCN-${editing.credit_note_number}` :"New distributor credit note"}</CardTitle><p className="mt-0.5 text-xs text-[var(--text-muted)]">Credit note reduces the distributor balance.</p></div>{editing ? <Link href="/distributor-credit-notes" className="text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)]">Cancel</Link> : null}</CardHeader>
- <CardBody><DistributorCreditNoteForm note={editingDefaults} lines={lines} accounts={accounts} items={items.map(i=>({name:i.name, pack:i.pack}))} restrictions={restrictions} /></CardBody>
+ <CardBody><DistributorCreditNoteForm note={editingDefaults} lines={lines} accounts={accounts} items={items.map(i=>({name:i.name, pack:i.pack, source:i.source}))} restrictions={restrictions} /></CardBody>
  </Card>
  </SplitWorkspace>
  </div>

@@ -68,7 +68,7 @@ const schema = yup.object({
   lines: yup.string(),
 });
 
-export function BillForm({ bill, lines, accounts, items, restrictions, quickPhone, quickAddress, quickEmail, nextNumber, shopStateCode, accountStateCodes }: { bill: BillDefaults; lines: LineDraft[]; accounts: { id: string; name: string; code: string; stateCode?: string | null }[]; items: { name: string; pack: string | null }[]; restrictions: Record<string, string[]>; quickPhone: string; quickAddress: string; quickEmail: string; nextNumber: string; shopStateCode?: string; accountStateCodes?: Record<string, string> }) {
+export function BillForm({ bill, lines, accounts, items, restrictions, quickPhone, quickAddress, quickEmail, nextNumber, shopStateCode, accountStateCodes }: { bill: BillDefaults; lines: LineDraft[]; accounts: { id: string; name: string; code: string; stateCode?: string | null }[]; items: { name: string; pack: string | null; source?: string; salt?: string | null }[]; restrictions: Record<string, string[]>; quickPhone: string; quickAddress: string; quickEmail: string; nextNumber: string; shopStateCode?: string; accountStateCodes?: Record<string, string> }) {
   const labels = useLabels();
   const isMobile = useIsMobile();
   const [state, formAction] = useActionState<FormState, FormData>(saveBill, { status: "idle" });
@@ -111,8 +111,10 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
   const manualDiscount = String(form.values.discountPct ?? "0");
   const isQuick = type === "2";
   const isManual = type === "3";
+  const [myMedicinesOnly, setMyMedicinesOnly] = useState(false);
   const allowedItems = accountId ? restrictions[accountId] : undefined;
-  const visibleItems = allowedItems && allowedItems.length > 0 ? items.filter((item) => allowedItems.includes(item.name)) : items;
+  const filteredItems = myMedicinesOnly ? items.filter((item) => item.source === "item") : items;
+  const visibleItems = allowedItems && allowedItems.length > 0 ? filteredItems.filter((item) => allowedItems.includes(item.name)) : filteredItems;
 
   const totals = useMemo(() => {
     if (isManual) {
@@ -232,7 +234,13 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
               <p className="text-sm font-semibold text-[var(--text)]">Line items <span className="text-rose-600">*</span></p>
               {!isMobile && <p className="text-xs text-[var(--text-muted)]">Pack and units fill from item master (read-only). Line = (qty − free) × rate + GST − disc%.</p>}
             </div>
+            <div className="flex items-center gap-2">
+            <label className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] cursor-pointer select-none">
+            <input type="checkbox" checked={myMedicinesOnly} onChange={(e) => setMyMedicinesOnly(e.target.checked)} className="accent-[var(--primary)]" />
+            My medicines
+            </label>
             {!isMobile && <button type="button" onClick={addRow} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-teal)] hover:text-[var(--color-teal)]"><Plus size={14} />Add line</button>}
+            </div>
           </div>
           <datalist id="bill-items">{visibleItems.map((item) => <option key={item.name} value={item.name} />)}</datalist>
 

@@ -133,7 +133,7 @@ export type DashboardTopAccountRow = {
 };
 
 export type ItemRow = {
- id: string;
+ id: string | null;
  name: string;
  pack: string | null;
  location: string | null;
@@ -144,6 +144,10 @@ export type ItemRow = {
  updated_at: Date;
  barcode: string | null;
  reorder_level: unknown;
+ source: string;
+ medicine_id: number | null;
+ salt: string | null;
+ price: number | null;
 };
 
 export type GroupRow = {
@@ -336,9 +340,9 @@ export async function getDashboardCharts(shopId: string, months = 6) {
 // Items
 // ---------------------------------------------------------------------------
 
-export async function listItems(shopId: string, search ="") {
+export async function listItems(shopId: string, search ="", myOnly = false) {
  return prisma.$queryRaw<ItemRow[]>(
- Prisma.sql`select * from hb_items_list(${shopId}::text, ${search}::text)`
+ Prisma.sql`select * from hb_items_list(${shopId}::text, ${search}::text, ${myOnly}::boolean)`
  );
 }
 

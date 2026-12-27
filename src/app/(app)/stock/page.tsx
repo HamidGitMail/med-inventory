@@ -180,7 +180,7 @@ export default async function StockPage({
  </ScrollableTable>
  </div>
 
- <Card className="h-fit" data-guide="stock-reconcile-form"><CardHeader><CardTitle>Reconcile stock</CardTitle></CardHeader><CardBody><ReconcileForm items={items.map((i) => ({ id: i.id, name: i.name, pack: i.pack }))} /></CardBody></Card>
+ <Card className="h-fit" data-guide="stock-reconcile-form"><CardHeader><CardTitle>Reconcile stock</CardTitle></CardHeader><CardBody><ReconcileForm items={items.filter((i): i is typeof i & { id: string } => i.source === "item").map((i) => ({ id: i.id, name: i.name, pack: i.pack }))} /></CardBody></Card>
  </SplitWorkspace>
  ) : activeTab === "returnable" ? (
  <ScrollableTable

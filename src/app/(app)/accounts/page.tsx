@@ -387,7 +387,7 @@ export default async function AccountsPage({
             <p className="text-xs text-[var(--text-muted)]">
               Tick the items this account is billed with. Leave all unticked to allow every item.
             </p>
-            <AllowedItemsForm accountId={itemsAccount.id} items={allItems.map((item) => ({ id: item.id, name: item.name }))} defaultSelected={allowedItems.map((row) => row.item_name)} />
+            <AllowedItemsForm accountId={itemsAccount.id} items={allItems.filter((i) => i.source === "item").map((item) => ({ id: item.id!, name: item.name }))} defaultSelected={allowedItems.map((row) => row.item_name)} />
           </CardBody>
         </Card>
       ) : null}
