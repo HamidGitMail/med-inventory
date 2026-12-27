@@ -14,10 +14,14 @@ import { AppForm, bind, defaultFormData, fieldError, useServerForm } from "@/com
 import { useLabels } from"@/components/labels-context";
 import { dateInput, formatMoney } from "@/lib/utils";
 import { paymentMethodLabel, tenderMethods } from "@/lib/validation";
+import { itemPrice, lineSavings, priceFromStored, repriceLine } from "@/lib/line-pricing";
 import { lookupItemDefaults, searchItems } from "../items/actions";
 import { saveBill, type FormState } from "./actions";
 
 type DefaultField = "rate" | "mrp" | "discount" | "vat";
+
+// A bill line's MRP is written to stock, so it is never filled from a rate.
+const PRICING = { keepMrpBlank: true };
 
 function applyDefaultFields(row: LineDraft, values: Partial<Record<DefaultField, number>>): LineDraft {
   const autoFilled = new Set(row.autoFilled ?? []);
@@ -36,7 +40,7 @@ function applyDefaultFields(row: LineDraft, values: Partial<Record<DefaultField,
 }
 
 type BillDefaults = { id: string; accountId: string; billNumber: string; billType: number; billDate: string; memo: string | null; client: string | null; amount?: number; markup?: number; discountPct?: number } | null;
-export type LineDraft = { itemName: string; pack: string; qty: string; totalUnits: string; batch: string; mrp: string; expDate: string; rate: string; discount: string; vat: string; free: string; hsnCode: string; autoFilled?: DefaultField[] };
+export type LineDraft = { itemName: string; pack: string; qty: string; totalUnits: string; batch: string; mrp: string; expDate: string; rate: string; discount: string; vat: string; free: string; hsnCode: string; autoFilled?: DefaultField[]; rateTyped?: boolean; listPrice?: number };
 const emptyLine: LineDraft = { itemName: "", pack: "", qty: "1", totalUnits: "", batch: "", mrp: "", expDate: "", rate: "", discount: "0", vat: "0", free: "0", hsnCode: "" };
 const round2 = (value: number) => Math.round(value * 100) / 100;
 const num = (value: string) => { const parsed = Number(value); return Number.isFinite(parsed) ? parsed : 0; };
@@ -46,7 +50,7 @@ function lineAmounts(line: LineDraft) {
   const billableQty = Math.max(num(line.qty) - num(line.free), 0);
   const amount = round2(billableQty * num(line.rate));
   const vat = round2((amount * num(line.vat)) / 100);
-  const discount = round2(((amount + vat) * num(line.discount)) / 100);
+  const discount = lineSavings(line.mrp, line.rate, billableQty);
   return { amount, vat, discount };
 }
 function packFactor(pack: string) { const match = /^\s*(\d+)\s*\*\s*(\d+)\s*$/.exec(pack); return match ? Number(match[1]) * Number(match[2]) : null; }
@@ -74,7 +78,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
   const labels = useLabels();
   const isMobile = useIsMobile();
   const [state, formAction] = useActionState<FormState, FormData>(saveBill, { status: "idle" });
-  const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines : [{ ...emptyLine }]);
+  const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines.map((line) => priceFromStored(line, PRICING)) : [{ ...emptyLine }]);
   const [linesTouched, setLinesTouched] = useState(false);
 
   const form = useServerForm<Record<string, string>>({
@@ -153,7 +157,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
     let total = 0, vat = 0, discount = 0;
     for (const line of rows) { const a = lineAmounts(line); total += a.amount; vat += a.vat; discount += a.discount; }
     total = round2(total); vat = round2(vat); discount = round2(discount);
-    const billAmount = round2(total + vat - discount);
+    const billAmount = round2(total + vat);
     const balance = round2(billAmount - num(amountPaid));
     return { total, vat, discount, billAmount, balance };
   }, [rows, amountPaid, isManual, manualAmount, manualMarkup, manualDiscount]);
@@ -161,7 +165,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
   function updateRow(index: number, patch: Partial<LineDraft>) {
     setRows((current) => current.map((row, rowIndex) => {
       if (rowIndex !== index) return row;
-      const next = { ...row, ...patch, autoFilled: (row.autoFilled ?? []).filter((field) => !(field in patch)) };
+      const next = { ...repriceLine(row, patch, PRICING), autoFilled: (row.autoFilled ?? []).filter((field) => !(field in patch) && !(field === "rate" && ("mrp" in patch || "discount" in patch))) };
       const factor = packFactor(next.pack);
       if (!factor) return next;
       if ("totalUnits" in patch) { const typed = patch.totalUnits ?? ""; return typed === "" ? next : { ...next, qty: String(round2(num(typed) / factor)) }; }
@@ -173,8 +177,17 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
   function applyDefaults(index: number, name: string, batch: string) {
     lookupItemDefaults(name, batch).then((defaults) => {
       if (!defaults) return;
-      setRows((current) => current.map((row, rowIndex) => rowIndex === index && row.itemName === name && row.batch === batch ? applyDefaultFields(row, { rate: defaults.defaultRate, mrp: defaults.defaultMrp, discount: defaults.billDiscount, vat: defaults.billVat }) : row));
+      setRows((current) => current.map((row, rowIndex) => rowIndex === index && row.itemName === name && row.batch === batch ? withDefaults(row, defaults) : row));
     }).catch(() => undefined);
+  }
+  // Item defaults fill the price only while the user has not entered one.
+  function withDefaults(row: LineDraft, defaults: { defaultRate: number; defaultMrp: number; billDiscount: number; billVat: number }): LineDraft {
+    const next = applyDefaultFields(row, { vat: defaults.billVat });
+    const autoPriced = row.autoFilled?.includes("rate") || (num(row.rate) === 0 && num(row.mrp) === 0 && num(row.discount) === 0);
+    if (!autoPriced) return next;
+    const price = itemPrice(defaults.defaultMrp, defaults.defaultRate, defaults.billDiscount, PRICING);
+    if (price.rate === "") return next;
+    return { ...next, ...price, autoFilled: [...(next.autoFilled ?? []), "rate"] };
   }
   function addRow() { setLinesTouched(true); setRows((current) => [...current, { ...emptyLine }]); }
   function removeRow(index: number) { setLinesTouched(true); setRows((current) => current.length === 1 ? [{ ...emptyLine }] : current.filter((_, rowIndex) => rowIndex !== index)); }
@@ -185,7 +198,9 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
     const pack = item?.pack ?? "";
     const factor = packFactor(pack);
     const qty = rows[index]?.qty ?? "1";
-    updateRow(index, { itemName: name, pack, totalUnits: factor ? String(Math.trunc(num(qty) * factor)) : "" });
+    // A different catalogue item starts from its own price, not the previous one's.
+    const changed = item && name !== rows[index]?.itemName;
+    updateRow(index, { itemName: name, pack, totalUnits: factor ? String(Math.trunc(num(qty) * factor)) : "", ...(changed ? { mrp: "", rate: "", discount: "0" } : {}) });
     if (item) applyDefaults(index, name, rows[index]?.batch ?? "");
   }
 
@@ -202,7 +217,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
   });
   const hasLineErrors = !isManual && lineIssues.some((i) => i.length > 0);
 
-  const payload = JSON.stringify(isManual ? [] : rows.map((line) => ({ itemName: line.itemName, pack: line.pack, qty: num(line.qty), totalUnits: line.totalUnits === "" ? null : num(line.totalUnits), batch: line.batch, mrp: line.mrp === "" ? null : num(line.mrp), expDate: line.expDate === "" ? null : line.expDate, rate: num(line.rate), discount: num(line.discount), vat: num(line.vat), free: line.free === "" ? 0 : num(line.free), hsnCode: line.hsnCode })));
+  const payload = JSON.stringify(isManual ? [] : rows.map((line) => ({ itemName: line.itemName, pack: line.pack, qty: num(line.qty), totalUnits: line.totalUnits === "" ? null : num(line.totalUnits), batch: line.batch, mrp: line.mrp === "" ? null : num(line.mrp), expDate: line.expDate === "" ? null : line.expDate, rate: num(line.rate), discount: 0 /* already reflected in rate */, vat: num(line.vat), free: line.free === "" ? 0 : num(line.free), hsnCode: line.hsnCode })));
 
   return (
     <AppForm form={form} className="space-y-5">
@@ -258,7 +273,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-semibold text-[var(--text)]">Line items <span className="text-rose-600">*</span></p>
-              {!isMobile && <p className="text-xs text-[var(--text-muted)]">Pack and units fill from item master (read-only). Line = (qty − free) × rate + GST − disc%.</p>}
+              {!isMobile && <p className="text-xs text-[var(--text-muted)]">Pack and units fill from item master (read-only). Line = (qty − free) × rate + GST. Disc% is the gap between MRP and rate.</p>}
             </div>
             <div className="flex items-center gap-2">
             <label className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] cursor-pointer select-none">
@@ -279,7 +294,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
               if (linesTouched && !row.itemName.trim()) issues.push(`${labels.ITEM} is required.`);
               if (linesTouched && num(row.qty) <= 0) issues.push("Qty must be > 0.");
               return (
-                <MobileLineCard key={index} index={index} amount={formatMoney(amounts.amount + amounts.vat - amounts.discount)} onRemove={() => removeRow(index)} issues={issues}>
+                <MobileLineCard key={index} index={index} amount={formatMoney(amounts.amount + amounts.vat)} onRemove={() => removeRow(index)} issues={issues}>
                   <MobileField label={labels.ITEM + " *"}>
                     <Input list="bill-items" value={row.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder={labels.ITEM} className="h-10 text-sm" />
                   </MobileField>
@@ -351,7 +366,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
                         <td className="px-1 py-1"><Input type="number" min="0" step="0.01" value={row.discount} onChange={(e) => updateRow(index, { discount: e.currentTarget.value })} className="h-8 w-[150px] px-2 text-xs text-right" /></td>
                         <td className="px-1 py-1"><Input type="number" min="0" step="0.01" value={row.vat} onChange={(e) => updateRow(index, { vat: e.currentTarget.value })} className="h-8 w-[150px] px-2 text-xs text-right" /></td>
                         <td className="px-1 py-1"><Input type="number" min="0" step="0.001" value={row.free} onChange={(e) => updateRow(index, { free: e.currentTarget.value })} className="h-8 w-[150px] px-2 text-xs text-right" /></td>
-                        <td className="px-2 py-1.5 text-right font-medium text-[var(--text)]">{formatMoney(amounts.amount + amounts.vat - amounts.discount)}</td>
+                        <td className="px-2 py-1.5 text-right font-medium text-[var(--text)]">{formatMoney(amounts.amount + amounts.vat)}</td>
                         <td className="px-1 py-1"><button type="button" onClick={() => removeRow(index)} className="rounded p-1 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600" aria-label="Remove line"><Trash2 size={13} /></button></td>
                       </tr>
                       {issues.length > 0 ? (
@@ -385,10 +400,10 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
         </>) : (
           <div className="flex justify-between"><span className="text-[var(--text-muted)]">GST</span><span className="font-medium">{formatMoney(totals.vat)}</span></div>
         )}
-        <div className="flex justify-between"><span className="text-[var(--text-muted)]">Discount</span><span className="font-medium">-{formatMoney(totals.discount)}</span></div>
+        <div className="flex justify-between"><span className="text-[var(--text-muted)]">{isManual ? "Discount" : "Discount (included in rate)"}</span><span className="font-medium">{isManual ? "-" : ""}{formatMoney(totals.discount)}</span></div>
         <div className="mt-2 flex justify-between border-t border-[var(--border)] pt-2 text-[var(--text)]"><span className="font-semibold">Bill amount</span><span className="font-semibold">{formatMoney(totals.billAmount)}</span></div>
         <div className="flex justify-between"><span className="text-[var(--text-muted)]">Balance due</span><span className={totals.balance > 0 ? "font-semibold text-amber-700" : "font-medium"}>{formatMoney(totals.balance)}</span></div>
-        <p className="mt-2 text-xs text-[var(--text-muted)]">{isManual ? "Manual bill: enter the final amount (no item lines / no stock change)." : "Line math: (qty - free) x rate + GST - discount%. Totals round to 2 decimals."} Free quantity is deducted before the line amount is calculated.</p>
+        <p className="mt-2 text-xs text-[var(--text-muted)]">{isManual ? "Manual bill: enter the final amount (no item lines / no stock change)." : "Line math: (qty - free) x rate + GST; rate is after discount. Totals round to 2 decimals."} Free quantity is deducted before the line amount is calculated.</p>
         {bill ? <p className="mt-1 text-xs text-[var(--text-muted)]">Editing adds a new payment; older receipts are kept.</p> : null}
       </div>
 

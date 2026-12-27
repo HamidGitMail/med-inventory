@@ -12,6 +12,7 @@ import { ScrollableTable } from"@/components/ui/scrollable-table";
 import { SplitWorkspace } from"@/components/ui/split-workspace";
 import { accountDisplayName } from"@/lib/accounts";
 import { requireSession } from"@/lib/auth";
+import { creditNoteRate } from"@/lib/line-pricing";
 import { getCustomerCreditNote, getCustomerCreditNoteDetails, getQuickCustomerNote, listAccountItemHistory, listAccountItemRestrictions, listAccounts, listCustomerCreditNotes, listItems, nextCustomerCreditNoteNumber } from"@/lib/procedures";
 import { dateInput, formatDate, formatMoney } from"@/lib/utils";
 import { deleteCustomerCreditNoteAction } from"./actions";
@@ -41,7 +42,7 @@ export default async function CustomerCreditNotesPage({ searchParams }: { search
  const history: Record<string, string[]> = {}; for (const row of historyRows) (history[row.account_id] ??= []).push(row.item_name);
  const quickContact = editing ? await getQuickCustomerNote(session.shopId, editing.credit_note_number) : null;
  const accounts = accountRows.map((row) => ({ id: row.id, code: row.code, name: accountDisplayName({ salutation: row.salutation, firstName: row.first_name, middleName: row.middle_name, lastName: row.last_name, parent: row.parent }) }));
- const lines: LineDraft[] = editingLines.map((l) => ({ itemName: l.item_name ??"", pack: l.pack ??"", qty: decimal(l.qty), totalUnits: l.total_units === null ?"" : String(l.total_units), batch: l.batch ??"", mrp: decimal(l.mrp), expDate: dateInput(l.exp_date), rate: decimal(l.mrp), discount: decimal(l.discount), vat: decimal(l.vat) }));
+ const lines: LineDraft[] = editingLines.map((l) => ({ itemName: l.item_name ??"", pack: l.pack ??"", qty: decimal(l.qty), totalUnits: l.total_units === null ?"" : String(l.total_units), batch: l.batch ??"", mrp: decimal(l.mrp), expDate: dateInput(l.exp_date), rate: String(creditNoteRate(l)), discount: decimal(l.discount), vat: decimal(l.vat) }));
  const editingDefaults = editing ? { id: editing.id, accountId: quickContact ?"" : editing.account_id, noteDate: dateInput(editing.note_date), memo: editing.memo, client: quickContact?.name ?? editing.client, quick: Boolean(quickContact), clientPhone: quickContact?.phone ??"", clientAddress: quickContact?.address ??"" } : null;
  return (
  <div className="">

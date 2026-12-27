@@ -49,7 +49,9 @@ Allowed items:
 • Blocked items are listed by name in the error message.
 
 Line item calculation:
-• Per line: amount = qty × rate − (qty × rate × discount / 100) + (qty × rate × GST / 100)
+• Rate is the price after discount. Picking an item sets rate = MRP (less any item discount).
+• Changing the rate recalculates discount % against MRP; changing the discount % recalculates the rate.
+• Per line: amount = (qty − free) × rate, plus GST on that amount.
 • Total = sum of all line amounts
 • Amount paid creates a payment record linked to this invoice.
 

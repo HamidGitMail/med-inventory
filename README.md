@@ -150,8 +150,13 @@ is the only module that calls them; pages and server actions never write SQL.
 `invoiceType` keeps the legacy codes: `1` Invoice, `2` Quick, `3` Manual, `4` Expense.
 The quick customer name is stored on `Invoice.client`.
 
-- Line `amount = qty × rate`.
-- Line GST is `amount × vat%`. Line discount is `(amount + GST) × discount%`.
+- Line `amount = (qty − free) × rate`, where `rate` is the price **after** discount. Picking an
+  item sets MRP and rate to the same value (a configured item discount lowers the rate).
+- Editing the rate recalculates the discount % against MRP; editing the discount recalculates
+  the rate (`src/lib/line-pricing.ts`, shared with bills).
+- Line GST is `amount × vat%`, i.e. on the discounted amount. Line documents are saved with a
+  discount of 0 so it is not taken off twice; the % shown is derived from MRP and rate. Manual
+  documents keep their document-level markup and discount.
 - `totalAmount` is the sum of line amounts; `invoiceAmount = total + GST − discount`.
 - `balance = invoiceAmount − money received`. Receipts are written to `Payment`/`PaymentDetail`
   in the same transaction, so the Payments module can list them later.
@@ -169,8 +174,10 @@ The quick customer name is stored on `Invoice.client`.
 stored on `Bill.client`.
 
 - A line bills only the paid quantity: `amount = (qty − free) × rate`.
-- Line GST is `amount × vat%`. Line discount is `(amount + GST) × discount%`, matching the
-  desktop formula.
+- MRP, rate, discount and GST follow the invoice rules above. A default rate below MRP is
+  kept and shows as the discount.
+- A bill line's MRP is written to stock, so it is only filled from the item's default MRP. Without
+  one, MRP stays blank and only the rate is filled; an MRP typed afterwards keeps that rate.
 - `totalAmount` is the sum of line amounts; `billAmount = total + GST − discount`.
 - `balance = billAmount − money paid`. A zero-or-less balance is stored as `paid` with a zero
   balance.

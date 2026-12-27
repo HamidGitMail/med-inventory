@@ -6,6 +6,7 @@ import { redirect } from"next/navigation";
 import type { DocumentLine } from"@/components/ui/line-items-dialog";
 import { requireAccess, requireSession } from"@/lib/auth";
 import { ACCESS, MODULE } from"@/lib/modules";
+import { lineDiscountPct } from "@/lib/line-pricing";
 import { dateInput } from"@/lib/utils";
 import {
  deleteBill as deleteBillProcedure,
@@ -228,7 +229,7 @@ export async function billLineItems(id: string): Promise<DocumentLine[]> {
  qty: Number(row.qty ?? 0),
  units: row.total_units,
  rate: Number(row.rate ?? 0),
- discount: Number(row.discount ?? 0),
+ discount: lineDiscountPct(row.mrp, row.rate, row.discount),
  vat: Number(row.vat ?? 0),
  amount: Number(row.amount ?? 0),
  free: Number(row.free ?? 0),

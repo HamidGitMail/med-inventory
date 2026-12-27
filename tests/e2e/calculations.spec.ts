@@ -15,15 +15,16 @@ test.describe("calculations and data scenarios", () => {
     const nums = row.locator('input[type="number"]');
     await nums.nth(0).fill("2");
     await nums.nth(1).fill("100");
-    await nums.nth(2).fill("10");
-    await nums.nth(3).fill("12");
+    await nums.nth(3).fill("10"); // discount lowers the rate
+    await nums.nth(4).fill("12");
+    await expect(nums.nth(1)).toHaveValue("90");
     await page.waitForTimeout(200);
 
     await expect(row).toContainText("201.60");
     const totals = page.locator("dl").filter({ hasText: "Invoice amount" });
-    await expect(totals).toContainText("200.00");
-    await expect(totals).toContainText("24.00");
-    await expect(totals).toContainText("22.40");
+    await expect(totals).toContainText("180.00");
+    await expect(totals).toContainText("21.60");
+    await expect(totals).toContainText("20.00");
     await expect(totals).toContainText("201.60");
 
     await page.locator("#amountPaid").fill("50");
@@ -36,12 +37,12 @@ test.describe("calculations and data scenarios", () => {
     const nums2 = row2.locator('input[type="number"]');
     await nums2.nth(0).fill("3");
     await nums2.nth(1).fill("50");
-    await nums2.nth(2).fill("0");
-    await nums2.nth(3).fill("5");
+    await nums2.nth(3).fill("0");
+    await nums2.nth(4).fill("5");
     await page.waitForTimeout(200);
     await expect(row2).toContainText("157.50");
-    await expect(totals).toContainText("350.00");
-    await expect(totals).toContainText("31.50");
+    await expect(totals).toContainText("330.00");
+    await expect(totals).toContainText("29.10");
     await expect(totals).toContainText("359.10");
     await expect(totals).toContainText("309.10");
 
@@ -73,15 +74,16 @@ test.describe("calculations and data scenarios", () => {
     await nums.nth(4).fill("12");
     await nums.nth(5).fill("2");
 
-    await expect(row).toContainText("680.96");
+    await expect(nums.nth(2)).toHaveValue("114");
+    await expect(row).toContainText("1,021.44");
     const totals = page.locator("div").filter({ hasText: "Bill amount" }).filter({ hasText: "Subtotal" }).last();
-    await expect(totals).toContainText("640.00");
-    await expect(totals).toContainText("76.80");
-    await expect(totals).toContainText("35.84");
-    await expect(totals).toContainText("680.96");
+    await expect(totals).toContainText("912.00");
+    await expect(totals).toContainText("109.44");
+    await expect(totals).toContainText("48.00");
+    await expect(totals).toContainText("1,021.44");
 
     await page.locator("#amountPaid").fill("100");
-    await expect(totals).toContainText("580.96");
+    await expect(totals).toContainText("921.44");
 
     await page.locator("#billType").selectOption("3");
     await page.locator("#amount").fill("2000");
