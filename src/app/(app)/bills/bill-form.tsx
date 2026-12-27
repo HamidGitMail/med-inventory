@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Save, Trash2, X } from "lucide-react";
 import { useIsMobile, MobileLineCard, MobileRow, MobileField, MobileValue, MobileAddLine } from "@/components/ui/mobile-line-editor";
 import * as yup from "yup";
@@ -13,7 +13,7 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { AppForm, bind, defaultFormData, fieldError, useServerForm } from "@/components/ui/app-form";
 import { useLabels } from"@/components/labels-context";
 import { dateInput, formatMoney } from "@/lib/utils";
-import { lookupItemDefaults } from "../items/actions";
+import { lookupItemDefaults, searchItems } from "../items/actions";
 import { saveBill, type FormState } from "./actions";
 
 type DefaultField = "rate" | "mrp" | "discount" | "vat";
@@ -112,8 +112,30 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
   const isQuick = type === "2";
   const isManual = type === "3";
   const [myMedicinesOnly, setMyMedicinesOnly] = useState(false);
+  const [searchResults, setSearchResults] = useState<typeof items>([]);
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastQuery = useRef("");
+
+  const doSearch = useCallback((query: string) => {
+    if (searchTimer.current) clearTimeout(searchTimer.current);
+    lastQuery.current = query;
+    if (query.length < 3) { setSearchResults([]); return; }
+    searchTimer.current = setTimeout(() => {
+      searchItems(query, myMedicinesOnly).then((results) => {
+        if (lastQuery.current === query) setSearchResults(results);
+      });
+    }, 2000);
+  }, [myMedicinesOnly]);
+
+  useEffect(() => () => { if (searchTimer.current) clearTimeout(searchTimer.current); }, []);
+
+  const allItems = useMemo(() => {
+    const seen = new Set(items.map((i) => i.name));
+    return [...items, ...searchResults.filter((r) => !seen.has(r.name))];
+  }, [items, searchResults]);
+
   const allowedItems = accountId ? restrictions[accountId] : undefined;
-  const filteredItems = myMedicinesOnly ? items.filter((item) => item.source === "item") : items;
+  const filteredItems = myMedicinesOnly ? allItems.filter((item) => item.source === "item") : allItems;
   const visibleItems = allowedItems && allowedItems.length > 0 ? filteredItems.filter((item) => allowedItems.includes(item.name)) : filteredItems;
 
   const totals = useMemo(() => {
@@ -155,7 +177,8 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
   function removeRow(index: number) { setLinesTouched(true); setRows((current) => current.length === 1 ? [{ ...emptyLine }] : current.filter((_, rowIndex) => rowIndex !== index)); }
   function pickItem(index: number, name: string) {
     setLinesTouched(true);
-    const item = items.find((candidate) => candidate.name === name);
+    doSearch(name);
+    const item = allItems.find((candidate) => candidate.name === name);
     const pack = item?.pack ?? "";
     const factor = packFactor(pack);
     const qty = rows[index]?.qty ?? "1";

@@ -214,10 +214,8 @@ export function InvoiceForm({
  const isManual = type === "3";
  const showLineEditor = !isManual;
  const showLineErrors = linesTouched || submitAttempted || state.status === "error";
- const [myMedicinesOnly, setMyMedicinesOnly] = useState(false);
  const allowedItems = accountId ? restrictions[accountId] : undefined;
- const filteredItems = myMedicinesOnly ? items.filter((item) => item.source === "item") : items;
- const visibleItems = allowedItems && allowedItems.length > 0 ? filteredItems.filter((item) => allowedItems.includes(item.name)) : filteredItems;
+ const visibleItems = allowedItems && allowedItems.length > 0 ? items.filter((item) => allowedItems.includes(item.name)) : items;
 
  const totals = useMemo(() => {
  if (isManual) {
@@ -458,10 +456,6 @@ export function InvoiceForm({
  {!isMobile && <p className="text-xs text-[var(--text-muted)]">Pack, units and MRP fill from selected item (read-only).</p>}
  </div>
  <div className="flex items-center gap-2">
- <label className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] cursor-pointer select-none">
- <input type="checkbox" checked={myMedicinesOnly} onChange={(e) => setMyMedicinesOnly(e.target.checked)} className="accent-[var(--primary)]" />
- My medicines
- </label>
  {!isMobile && <button type="button" onClick={addRow} className={buttonClasses("outline")}><Plus size={16} />Add line</button>}
  </div>
  </div>

@@ -76,7 +76,7 @@ export default async function InvoicesPage({
  await Promise.all([
  listInvoices(session.shopId, activeFilter, q, from, to),
  listAccounts(session.shopId,"customer",""),
- listItems(session.shopId,""),
+ listItems(session.shopId,"", true),
  edit ? getInvoice(session.shopId, edit) : Promise.resolve(null),
  edit
  ? getInvoiceDetails(session.shopId, edit)

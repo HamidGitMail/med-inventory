@@ -16,6 +16,8 @@ import { requireSession } from"@/lib/auth";
 import { getItem, getLabelMap, listGroups, listItemDefaults, listItems } from"@/lib/procedures";
 import { formatDate } from"@/lib/utils";
 
+export const instant = false;
+
 import { ItemHistoryDialog } from"@/components/ui/item-history-dialog";
 
 import { deleteItem, deleteItemDefault, loadItemHistory, saveItemDefault } from"./actions";

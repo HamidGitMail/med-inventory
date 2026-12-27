@@ -176,6 +176,13 @@ export async function loadItemHistory(itemName: string) {
  }));
 }
 
+/** Called by bill/invoice forms to search items + medicines with debounce. */
+export async function searchItems(query: string, myOnly = false) {
+  const session = await requireShopSession();
+  const rows = await (await import("@/lib/procedures")).listItems(session.shopId, query, myOnly);
+  return rows.map((r) => ({ name: r.name, pack: r.pack, source: r.source, salt: r.salt, price: r.price }));
+}
+
 /** Called by the bill and invoice forms when an item is picked. */
 export async function lookupItemDefaults(itemName: string, batch: string) {
  const session = await requireShopSession();
