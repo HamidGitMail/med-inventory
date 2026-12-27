@@ -3,8 +3,9 @@
 -- Unlink items from medicines (old seed data being replaced)
 UPDATE "Item" SET "medicineId" = NULL WHERE "medicineId" IS NOT NULL;
 
--- Clear medicine table (CASCADE needed because Item.medicineId FK)
-TRUNCATE "Medicine" RESTART IDENTITY CASCADE;
+-- Clear medicine table safely (DELETE, not TRUNCATE CASCADE which wipes Item/ItemStock)
+DELETE FROM "Medicine";
+ALTER SEQUENCE "Medicine_id_seq" RESTART WITH 1;
 
 -- Add new columns
 ALTER TABLE "Medicine" ADD COLUMN IF NOT EXISTS "price" DOUBLE PRECISION;
