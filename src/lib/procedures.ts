@@ -53,7 +53,8 @@ export type WriteCode =
  |"over_reversed"
  |"insufficient_stock"
  |"bad_line"
- |"batch_required";
+ |"batch_required"
+ |"system_group";
 
 export type WriteResult = {
  ok: boolean;
@@ -159,6 +160,7 @@ export type GroupRow = {
  domain:"CUSTOMER" |"DISTRIBUTOR" |"ITEM";
  item_count: number;
  account_count: number;
+ is_system: boolean;
 };
 
 export type AccountRow = {

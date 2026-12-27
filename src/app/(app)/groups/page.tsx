@@ -1,5 +1,5 @@
 import Link from"next/link";
-import { Pencil, Plus, Trash2 } from"lucide-react";
+import { Lock, Pencil, Plus, Trash2 } from"lucide-react";
 
 import { Badge, domainTone } from"@/components/ui/badge";
 import { buttonClasses } from"@/components/ui/button";
@@ -101,6 +101,9 @@ export default async function GroupsPage({
  </div>
 
  <div className="flex items-center gap-1">
+ {group.is_system ? (
+ <span className="rounded-md p-1.5 text-[var(--text-muted)]" title="System group"><Lock size={15} /></span>
+ ) : (<>
  <Link
  href={`/groups?edit=${group.id}`}
  className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-alt)] hover:text-[var(--text)]"
@@ -111,12 +114,13 @@ export default async function GroupsPage({
  <form action={deleteGroup.bind(null, group.id)}>
  <ConfirmSubmit
  ariaLabel={`Delete ${group.name}`}
- message={`Delete the group “${group.name}”? Members will become ungrouped.`}
+ message={`Delete the group "${group.name}"? Members will become ungrouped.`}
  className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600"
  >
  <Trash2 size={15} />
  </ConfirmSubmit>
  </form>
+ </>)}
  </div>
  </div>
  );

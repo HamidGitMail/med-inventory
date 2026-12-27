@@ -189,6 +189,7 @@ model Group {
   name        String
   description String?
   domain      EntityDomain
+  isSystem    Boolean      @default(false)
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 

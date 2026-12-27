@@ -73,7 +73,10 @@ export async function saveGroup(
 
 export async function deleteGroup(id: string) {
  const session = await requireAccess(MODULE.GROUPS, ACCESS.DELETE);
- await deleteGroupProcedure(session.shopId, id);
+ const result = await deleteGroupProcedure(session.shopId, id);
+ if (!result.ok && result.code === "system_group") {
+  redirect("/groups?flash=" + encodeURIComponent("System groups cannot be deleted."));
+ }
  revalidatePath("/groups");
  revalidatePath("/items");
  revalidatePath("/accounts");
