@@ -14,6 +14,7 @@ import { getSession } from"@/lib/session";
  */
 
 export type WriteCode =
+ |"exceeds_purchased"
  |"duplicate_name"
  |"duplicate_code"
  |"not_found"
@@ -679,15 +680,13 @@ export type AccountDocLine = {
  free: number | null;
 };
 
-export async function listAccountInvoiceLines(shopId: string, accountId: string) {
- return prisma.$queryRaw<AccountDocLine[]>(Prisma.sql`
-   select d."itemName" as item_name, d.pack, d.qty::float8 as qty, d."totalUnits" as total_units,
-          d.batch, d.mrp::float8 as mrp, d."expDate"::text as exp_date,
-          d.rate::float8 as rate, d.discount::float8 as discount, d.vat::float8 as vat, d.free::float8 as free
-   from "InvoiceDetail" d join "Invoice" i on d."invoiceId" = i.id
-   where i."shopId" = ${shopId} and i."accountId" = ${accountId}
-   order by i."invoiceDate" desc, d."sortOrder"
- `);
+/** A purchased item + batch; `qty` is what the customer can still return. */
+export type ReturnableLine = AccountDocLine & { sold_qty: number };
+
+export async function listCustomerReturnableLines(shopId: string, accountId: string, noteId: string | null = null) {
+ return prisma.$queryRaw<ReturnableLine[]>(
+   Prisma.sql`select * from hb_customer_returnable_lines(${shopId}::text, ${accountId}::text, ${noteId}::text)`
+ );
 }
 
 export async function listAccountBillLines(shopId: string, accountId: string) {

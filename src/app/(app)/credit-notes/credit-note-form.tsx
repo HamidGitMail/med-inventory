@@ -14,11 +14,12 @@ import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-fo
 import { useLabels } from"@/components/labels-context";
 import { dateInput, formatMoney } from "@/lib/utils";
 import { paymentMethodLabel, tenderMethods } from "@/lib/validation";
-import { fetchCustomerInvoiceLines, saveCustomerCreditNoteAction, type FormState } from "./actions";
-import type { AccountDocLine } from "@/lib/procedures";
+import { fetchCustomerReturnableLines, saveCustomerCreditNoteAction, type FormState } from "./actions";
+import type { ReturnableLine } from "@/lib/procedures";
 
 export type LineDraft = { itemName: string; pack: string; qty: string; totalUnits: string; batch: string; mrp: string; expDate: string; rate: string; discount: string; vat: string };
 const empty: LineDraft = { itemName: "", pack: "", qty: "1", totalUnits: "", batch: "", mrp: "", expDate: "", rate: "", discount: "0", vat: "0" };
+const keyOf = (item: string | null, batch: string | null) => `${(item ?? "").trim().toLowerCase()}|${(batch ?? "").trim().toUpperCase()}`;
 const num = (v: string) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -53,7 +54,8 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
   const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines : [{ ...empty }]);
   const [quick, setQuick] = useState(Boolean(note?.quick));
   const [linesTouched, setLinesTouched] = useState(false);
-  const [docLines, setDocLines] = useState<AccountDocLine[]>([]);
+  // Purchases of one customer; accountId records whose they are, so a stale list is never applied.
+  const [purchases, setPurchases] = useState<{ accountId: string; lines: ReturnableLine[] }>({ accountId: "", lines: [] });
   const [, startFetch] = useTransition();
 
   const form = useServerForm<Values>({
@@ -76,16 +78,25 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
 
   const accountId = form.values.accountId;
 
-  useEffect(() => {
-    if (!accountId || quick) { setDocLines([]); return; }
-    startFetch(async () => {
-      const lines = await fetchCustomerInvoiceLines(accountId);
-      setDocLines(lines);
-    });
-  }, [accountId, quick]);
+  const noteId = note?.id ?? null;
 
-  const docItemNames = useMemo(() => [...new Set(docLines.map((l) => l.item_name).filter(Boolean))], [docLines]);
-  const visibleItems = !quick && docItemNames.length > 0 ? items.filter((i) => docItemNames.includes(i.name)) : items;
+  useEffect(() => {
+    if (!accountId || quick) return;
+    let stale = false;
+    startFetch(async () => {
+      const lines = await fetchCustomerReturnableLines(accountId, noteId);
+      if (!stale) setPurchases({ accountId, lines });
+    });
+    return () => { stale = true; };
+  }, [accountId, quick, noteId]);
+
+  // Quick notes have no selected customer, so nothing limits them.
+  const limited = !quick && Boolean(accountId);
+  const loaded = limited && purchases.accountId === accountId;
+  const docLines = loaded ? purchases.lines : [];
+  const returnable = docLines.filter((l) => l.qty > 0);
+  const visibleItems = limited ? [...new Set(returnable.map((l) => l.item_name))].map((name) => ({ name })) : items;
+  const batchesFor = (name: string) => returnable.filter((l) => keyOf(l.item_name, "") === keyOf(name, ""));
 
   const totals = useMemo(() => {
     let total = 0, vat = 0, discount = 0;
@@ -98,35 +109,63 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
   }, [rows]);
 
   function updateRow(i: number, patch: Partial<LineDraft>) { setRows((cur) => cur.map((r, idx) => idx === i ? { ...r, ...patch } : r)); }
+  function fromPurchase(doc: ReturnableLine): Partial<LineDraft> {
+    return {
+      itemName: doc.item_name,
+      pack: doc.pack ?? "",
+      batch: doc.batch ?? "",
+      mrp: doc.mrp != null ? String(doc.mrp) : "",
+      rate: doc.rate != null ? String(doc.rate) : (doc.mrp != null ? String(doc.mrp) : ""),
+      discount: doc.discount != null ? String(doc.discount) : "0",
+      vat: doc.vat != null ? String(doc.vat) : "0",
+      expDate: doc.exp_date ? dateInput(new Date(doc.exp_date)) : "",
+      qty: String(Math.min(1, doc.qty)),
+      totalUnits: doc.total_units != null ? String(doc.total_units) : "",
+    };
+  }
   function pickItem(i: number, name: string) {
     setLinesTouched(true);
-    const doc = docLines.find((l) => l.item_name === name);
+    const doc = batchesFor(name)[0];
     if (doc) {
-      updateRow(i, {
-        itemName: name,
-        pack: doc.pack ?? "",
-        batch: doc.batch ?? "",
-        mrp: doc.mrp != null ? String(doc.mrp) : "",
-        rate: doc.rate != null ? String(doc.rate) : (doc.mrp != null ? String(doc.mrp) : ""),
-        discount: doc.discount != null ? String(doc.discount) : "0",
-        vat: doc.vat != null ? String(doc.vat) : "0",
-        expDate: doc.exp_date ? dateInput(new Date(doc.exp_date)) : "",
-        qty: "1",
-        totalUnits: doc.total_units != null ? String(doc.total_units) : "",
-      });
+      updateRow(i, { ...fromPurchase(doc), itemName: name });
     } else {
       const item = items.find((x) => x.name === name);
-      updateRow(i, { itemName: name, ...(item?.pack && !rows[i]?.pack ? { pack: item.pack } : {}) });
+      updateRow(i, { itemName: name, batch: "", ...(item?.pack && !rows[i]?.pack ? { pack: item.pack } : {}) });
     }
+  }
+  function pickBatch(i: number, batch: string) {
+    setLinesTouched(true);
+    const doc = batchesFor(rows[i].itemName).find((l) => (l.batch ?? "") === batch);
+    if (doc) updateRow(i, { ...fromPurchase(doc), itemName: rows[i].itemName });
+  }
+  function batchSelect(row: LineDraft, index: number, className: string) {
+    const options = batchesFor(row.itemName);
+    const current = row.batch.trim().toUpperCase();
+    return (
+      <Select value={current} onChange={(e) => pickBatch(index, e.currentTarget.value)} aria-label={`Batch for line ${index + 1}`} className={className} disabled={!limited}>
+        {options.some((l) => (l.batch ?? "") === current) ? null : <option value={current}>{current || "—"}</option>}
+        {options.map((l) => <option key={l.batch ?? ""} value={l.batch ?? ""}>{l.batch ?? "No batch"} ({l.qty} left)</option>)}
+      </Select>
+    );
   }
   function addRow() { setLinesTouched(true); setRows((c) => [...c, { ...empty }]); }
   function removeRow(i: number) { setLinesTouched(true); setRows((c) => c.length === 1 ? [{ ...empty }] : c.filter((_, idx) => idx !== i)); }
+
+  // Several lines can name the same item + batch, so the limit applies to their sum.
+  const requested = new Map<string, number>();
+  for (const r of rows) requested.set(keyOf(r.itemName, r.batch), (requested.get(keyOf(r.itemName, r.batch)) ?? 0) + num(r.qty));
 
   const lineIssues = rows.map((r) => {
     const issues: string[] = [];
     if (!r.itemName.trim()) issues.push(`${labels.ITEM} is required.`);
     if (num(r.qty) <= 0) issues.push("Qty must be greater than 0.");
     if (num(r.rate || r.mrp) < 0) issues.push("Rate cannot be negative.");
+    if (loaded && r.itemName.trim()) {
+      const key = keyOf(r.itemName, r.batch);
+      const doc = docLines.find((l) => keyOf(l.item_name, l.batch) === key);
+      if (!doc) issues.push("This customer has not purchased this item and batch.");
+      else if ((requested.get(key) ?? 0) > doc.qty) issues.push(doc.qty > 0 ? `Only ${doc.qty} can be returned (purchased ${doc.sold_qty}).` : "Already fully returned.");
+    }
     return issues;
   });
   const hasLineErrors = lineIssues.some((i) => i.length > 0);
@@ -174,7 +213,7 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-[var(--text)]">Returned items <span className="text-rose-600">*</span></p>
-            {!isMobile && <p className="text-xs text-[var(--text-muted)]">Add the items being returned. Line amount = qty x rate + GST - discount%.</p>}
+            {!isMobile && <p className="text-xs text-[var(--text-muted)]">Add the items being returned. Line amount = qty x rate + GST - discount%.{limited ? " Only items this customer purchased can be returned." : ""}</p>}
           </div>
           {!isMobile && <button type="button" onClick={addRow} className={buttonClasses("outline")}><Plus size={16} />Add line</button>}
         </div>
@@ -191,6 +230,7 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
                 <MobileField label={labels.ITEM + " *"}>
                   <Input list="cn-item-options" value={row.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder={labels.ITEM} className="h-10 text-sm" />
                 </MobileField>
+                <MobileField label="Batch">{batchSelect(row, index, "h-10 text-sm")}</MobileField>
                 <MobileRow>
                   <MobileField label="Qty *"><Input type="number" min="0" step="0.001" value={row.qty} onChange={(e) => updateRow(index, { qty: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} className="h-10 text-sm text-right" /></MobileField>
                   <MobileField label="Rate / MRP"><Input type="number" min="0" step="0.01" value={row.rate} onChange={(e) => updateRow(index, { rate: e.currentTarget.value, mrp: e.currentTarget.value })} className="h-10 text-sm text-right" /></MobileField>
@@ -211,6 +251,7 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
               <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
                 <th className="px-2 py-2 font-semibold">#</th>
                 <th className="px-2 py-2 font-semibold min-w-[180px]">{labels.ITEM} *</th>
+                <th className="px-2 py-2 font-semibold w-[160px]">Batch</th>
                 <th className="px-2 py-2 font-semibold text-right w-[120px]">Qty *</th>
                 <th className="px-2 py-2 font-semibold text-right w-[140px]">Rate / MRP</th>
                 <th className="px-2 py-2 font-semibold text-right w-[120px]">Disc%</th>
@@ -230,6 +271,7 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
                       <td className="px-1 py-1">
                         <Input list="cn-item-options" value={row.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder={labels.ITEM} className="h-8 px-2 text-xs" />
                       </td>
+                      <td className="px-1 py-1">{batchSelect(row, index, "h-8 w-full px-2 text-xs")}</td>
                       <td className="px-1 py-1">
                         <Input type="number" min="0" step="0.001" value={row.qty} onChange={(e) => updateRow(index, { qty: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} className="h-8 w-full px-2 text-xs text-right" />
                       </td>
@@ -250,7 +292,7 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
                     {issues.length > 0 ? (
                       <tr>
                         <td></td>
-                        <td colSpan={7} className="px-2 pb-1.5">
+                        <td colSpan={8} className="px-2 pb-1.5">
                           <div className="flex flex-wrap gap-1.5">{issues.map((issue) => <span key={issue} className="inline-flex items-center rounded bg-rose-50 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700">{issue}</span>)}</div>
                         </td>
                       </tr>
