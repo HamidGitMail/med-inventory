@@ -8,6 +8,12 @@ async function fillQuickParty(page: Page, typeField: string) {
   await page.locator("#clientPhone").fill("9999999999");
 }
 
+// Today's drawer figure on day close; non-cash payments must not move it.
+async function dayCloseFigure(page: Page, label: "Cash received" | "Cash paid") {
+  await page.goto("/day-close");
+  return page.getByText(label, { exact: true }).locator("xpath=following-sibling::p").innerText();
+}
+
 async function expectPaymentListed(page: Page, kind: "customer" | "distributor", search: string, method: string) {
   await page.goto(`/payments?kind=${kind}&q=${encodeURIComponent(search)}&source=regular`);
   const row = page.locator("tbody tr").filter({ hasText: /50\.00/ });
@@ -20,6 +26,7 @@ test.describe("payment method for amount paid on invoices and bills", () => {
 
   test("invoice receipt keeps the chosen method and appears in payments", async ({ page }) => {
     const receipt = uniqueName("RCPT");
+    const cashBefore = await dayCloseFigure(page, "Cash received");
     await page.goto("/invoices");
     await openEditorDrawer(page);
     await fillQuickParty(page, "#invoiceType");
@@ -38,10 +45,12 @@ test.describe("payment method for amount paid on invoices and bills", () => {
     await expect(page.getByText(/Invoice #\d+ saved/)).toBeVisible();
 
     await expectPaymentListed(page, "customer", receipt, "Cheque");
+    expect(await dayCloseFigure(page, "Cash received")).toBe(cashBefore);
   });
 
   test("bill payment keeps the chosen method and appears in payments", async ({ page }) => {
     const memo = uniqueName("BillPay");
+    const cashBefore = await dayCloseFigure(page, "Cash paid");
     await page.goto("/bills");
     await openEditorDrawer(page);
     await fillQuickParty(page, "#billType");
@@ -61,5 +70,6 @@ test.describe("payment method for amount paid on invoices and bills", () => {
     await expect(page.getByText(/Bill .+ saved/)).toBeVisible();
 
     await expectPaymentListed(page, "distributor", memo, "Net banking");
+    expect(await dayCloseFigure(page, "Cash paid")).toBe(cashBefore);
   });
 });
