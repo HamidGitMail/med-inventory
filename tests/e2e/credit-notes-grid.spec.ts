@@ -16,7 +16,7 @@ test.describe("credit note forms - line items grid", () => {
 
     const table = gridLineItemsTable(page);
     const itemLabel = await customItemLabel(page);
-    await expectGridColumns(page, ["#", `${itemLabel} *`, "Qty *", "Rate / MRP", "Disc%", "GST%", "Amount"], table);
+    await expectGridColumns(page, ["#", `${itemLabel} *`, "Batch", "Qty *", "Rate / MRP", "Disc%", "GST%", "Amount"], table);
 
     const rows = gridRows(page);
     await expect(rows.first()).toBeVisible();
@@ -32,7 +32,7 @@ test.describe("credit note forms - line items grid", () => {
     await numberInputs.nth(1).fill("100");
     await numberInputs.nth(2).fill("0");
     await numberInputs.nth(3).fill("10");
-    await expect(row.locator("td").nth(6)).toContainText("220");
+    await expect(row.locator("td").nth(7)).toContainText("220");
 
     await rows.nth(1).getByRole("button", { name: /Remove line/ }).click();
     await expect(rows).toHaveCount(1);

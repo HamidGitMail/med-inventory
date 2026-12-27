@@ -223,6 +223,7 @@ When a route becomes cacheable, wrap the request-time parts in `<Suspense>` and 
 - `CustomerCreditNote` / `DistributorCreditNote` with line items in `*Detail` tables.
 - Distributor CN: stock goes **down** on save (returned to distributor), **up** on delete. Save checks stock sufficiency per batch and returns `insufficient_stock` if not enough.
 - Customer CN: stock goes **up** on save (customer returned goods), **down** on delete. Delete checks stock sufficiency.
+- Customer CN lines are limited to what the selected customer bought (`hb_customer_returnable_lines`): per item + batch, invoiced qty (free units included, expense invoices ignored) minus qty on their other credit notes; otherwise the save returns `exceeds_purchased`. Quick credit notes have no selected customer and are not limited.
 - Cash refund creates a `Payment`/`BillPayment` row with `receiptNo = 'CN:{id}'`/`'DCN:{id}'`.
 - Retainer/credit portion creates a separate row with `receiptNo = 'CN-RET:{id}'`/`'DCN-CR:{id}'` and `creditSource = 'CREDIT_NOTE'`, visible in the Retainers/Credits pages.
 - Deleting a CN is blocked if the retainer/credit has been consumed (balance would go negative).

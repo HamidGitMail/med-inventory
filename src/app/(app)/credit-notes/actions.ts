@@ -8,10 +8,10 @@ import {
  deleteCustomerCreditNote,
  ensureQuickAccount,
  listAccountItems,
- listAccountInvoiceLines,
+ listCustomerReturnableLines,
  saveCustomerCreditNote,
  saveQuickCustomerNote,
- type AccountDocLine,
+ type ReturnableLine,
 } from"@/lib/procedures";
 import { field } from"@/lib/validation";
 
@@ -64,7 +64,7 @@ export async function saveCustomerCreditNoteAction(_prev: FormState = idle, form
  const payMethod = Number(field(formData, "payMethod") || "1") || 1;
  const result = await saveCustomerCreditNote({ shopId: session.shopId, id, accountId, noteDate, memo, client, lines, amountPaid, receiptNo, userId: session.userId, payMethod });
  if (!result.ok) {
- const msg = result.code ==="account_required" ?"Choose a customer." : result.code ==="no_items" ?"Add at least one line." : result.code ==="bad_pay_method" ?"Choose a payment method." : result.code ==="insufficient_stock" ? `Not enough stock for ${result.item ?? "an item"}${result.batch ? ` (batch ${result.batch})` : ""}.` :"Credit note could not be saved.";
+ const msg = result.code ==="account_required" ?"Choose a customer." : result.code ==="no_items" ?"Add at least one line." : result.code ==="bad_pay_method" ?"Choose a payment method." : result.code ==="insufficient_stock" ? `Not enough stock for ${result.item ?? "an item"}${result.batch ? ` (batch ${result.batch})` : ""}.` :result.code ==="exceeds_purchased" ? `${result.item || "An item"}${result.batch ? ` (batch ${result.batch})` : ""}: ${Number(result.amount) > 0 ? `only ${Number(result.amount)} can be returned by this customer.` : "nothing left to return for this customer."}` :"Credit note could not be saved.";
  return fail(msg);
  }
 
@@ -80,9 +80,9 @@ export async function saveCustomerCreditNoteAction(_prev: FormState = idle, form
  redirect(`/credit-notes?flash=${encodeURIComponent(id ?"Credit note updated" : `Credit note #${result.credit_note_number} saved`)}`);
 }
 
-export async function fetchCustomerInvoiceLines(accountId: string): Promise<AccountDocLine[]> {
+export async function fetchCustomerReturnableLines(accountId: string, noteId: string | null): Promise<ReturnableLine[]> {
  const session = await requireSession();
- return listAccountInvoiceLines(session.shopId, accountId);
+ return listCustomerReturnableLines(session.shopId, accountId, noteId);
 }
 
 export async function deleteCustomerCreditNoteAction(id: string) {
