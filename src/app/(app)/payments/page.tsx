@@ -12,6 +12,7 @@ import { SplitWorkspace } from"@/components/ui/split-workspace";
 import { buttonClasses } from"@/components/ui/button";
 import { requireSession } from"@/lib/auth";
 import {
+ getAccount,
  getPaymentDetails,
  listAccounts,
  listPayments,
@@ -50,7 +51,16 @@ export default async function PaymentsPage({
    : sourceFilter === "retainer" ? rows.filter((r) => r.pay_method === 2 || r.pay_method === 3)
    : rows;
 
- const accountOptions = accounts.map((account) => ({
+ // The list omits the walk-in accounts of quick invoices/bills, so a Pay link
+ // for one of those has to fetch its account separately.
+ const linked = account && !accounts.some((row) => row.id === account)
+ ? await getAccount(session.shopId, account)
+ : null;
+ const selectable = linked && linked.is_customer === (activeKind === "customer")
+ ? [...accounts, linked]
+ : accounts;
+
+ const accountOptions = selectable.map((account) => ({
  id: account.id,
  code: account.code,
  name: accountDisplayName({

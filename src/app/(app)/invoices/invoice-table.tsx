@@ -131,7 +131,7 @@ export function InvoiceTable({
  <a href={`/api/print/invoice?id=${inv.id}`} target="_blank" className="rounded-md px-2 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--row-hover)] hover:text-[var(--text)]" title="Print">Print</a>
  {!inv.paid && (
  <Link
- href={`/payments?kind=customer&account=${inv.account_id}&doc=${inv.id}`}
+ href={`/payments?kind=customer&account=${inv.account_id}&doc=${inv.id}&new=1`}
  className="rounded-md px-2 py-1.5 text-xs font-semibold text-[var(--color-teal)] hover:bg-[var(--row-hover)]"
  title={`Receive payment for invoice #${inv.invoice_number}`}
  >
