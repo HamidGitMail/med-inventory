@@ -1,5 +1,6 @@
 ﻿import { NextResponse } from"next/server";
 
+import { lineDiscountPct } from "@/lib/line-pricing";
 import { accountDisplayName } from"@/lib/accounts";
 import { requireAccess } from"@/lib/auth";
 import { ACCESS, MODULE } from"@/lib/modules";
@@ -56,7 +57,7 @@ export async function GET(request: Request) {
  : details
  .map(
  (l) =>
- `<tr><td>${escapeHtml(l.item_name ??"")}${l.pack ? ` <span class="muted">(${escapeHtml(l.pack)})</span>` :""}</td><td>${escapeHtml(l.batch ??"—")}</td><td>${dateStr(l.exp_date)}</td><td>${escapeHtml(l.hsn_code ??"")}</td><td class="right">${Number(l.qty ?? 0)}</td><td class="right">${dashMoney(l.mrp)}</td><td class="right">${dashMoney(l.rate)}</td><td class="right">${Number(l.discount ?? 0)}</td><td class="right">${Number(l.vat ?? 0)}</td><td class="right">${dashMoney(l.cgstAmount)}</td><td class="right">${dashMoney(l.sgstAmount)}</td><td class="right">${dashMoney(l.igstAmount)}</td><td class="right">${money(l.amount)}</td></tr>`
+ `<tr><td>${escapeHtml(l.item_name ??"")}${l.pack ? ` <span class="muted">(${escapeHtml(l.pack)})</span>` :""}</td><td>${escapeHtml(l.batch ??"—")}</td><td>${dateStr(l.exp_date)}</td><td>${escapeHtml(l.hsn_code ??"")}</td><td class="right">${Number(l.qty ?? 0)}</td><td class="right">${dashMoney(l.mrp)}</td><td class="right">${dashMoney(l.rate)}</td><td class="right">${lineDiscountPct(l.mrp, l.rate, l.discount)}</td><td class="right">${Number(l.vat ?? 0)}</td><td class="right">${dashMoney(l.cgstAmount)}</td><td class="right">${dashMoney(l.sgstAmount)}</td><td class="right">${dashMoney(l.igstAmount)}</td><td class="right">${money(l.amount)}</td></tr>`
  )
  .join("");
 
