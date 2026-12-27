@@ -16,6 +16,7 @@ const help: ScreenHelp = {
     { field: "Line items", meaning: "Products purchased", required: true, rules: "Required for Regular/Quick. Each line: item, batch, qty, expiry, MRP, rate, discount %, GST %.", example: "Paracetamol × 100 @ Rs 3" },
     { field: "Amount (Manual)", meaning: "Flat bill amount", required: true, rules: "Manual bills only", example: "25000" },
     { field: "Amount paid", meaning: "Payment made with this bill", required: false, rules: "0 means unpaid. Creates a payment record.", example: "10000" },
+    { field: "Payment method", meaning: "How the amount paid was settled", required: false, rules: "Cash (default), Cheque, Net banking, Debit card or Credit card. Shown on the payment in Payments.", example: "Cheque" },
   ],
   howItWorks: [
     "Filter by All, Unpaid or Paid using the status tabs.",

@@ -13,6 +13,7 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { AppForm, bind, defaultFormData, fieldError, useServerForm } from "@/components/ui/app-form";
 import { useLabels } from"@/components/labels-context";
 import { dateInput, formatMoney } from "@/lib/utils";
+import { paymentMethodLabel, tenderMethods } from "@/lib/validation";
 import { lookupItemDefaults, searchItems } from "../items/actions";
 import { saveBill, type FormState } from "./actions";
 
@@ -64,6 +65,7 @@ const schema = yup.object({
   markup: yup.string().test("num", "Markup cannot be negative", (v) => !v || Number(v) >= 0),
   discountPct: yup.string().test("num", "Discount must be 0-100", (v) => !v || (Number(v) >= 0 && Number(v) <= 100)),
   amountPaid: yup.string().test("num", "Amount paid cannot be negative", (v) => !v || Number(v) >= 0),
+  payMethod: yup.string(),
   memo: yup.string().max(500, "Memo is too long"),
   lines: yup.string(),
 });
@@ -90,6 +92,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
       markup: bill?.markup ? String(Math.round(bill.markup * 100) / 100) : "0",
       discountPct: bill?.discountPct ? String(Math.round(bill.discountPct * 100) / 100) : "0",
       amountPaid: "0",
+      payMethod: "1",
       memo: bill?.memo ?? "",
       lines: "[]",
     },
@@ -365,6 +368,11 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
       )}
 
       <Field label="Amount paid now" htmlFor="amountPaid" error={fieldError(form, "amountPaid")} hint="0 or more" data-guide="bills-totals-save"><Input {...bind(form, "amountPaid")} type="number" step="0.01" min="0" /></Field>
+      <Field label="Payment method" htmlFor="payMethod" error={fieldError(form, "payMethod")}>
+        <Select {...bind(form, "payMethod")}>
+          {tenderMethods.map((value) => <option key={value} value={value}>{paymentMethodLabel[value]}</option>)}
+        </Select>
+      </Field>
       <Field label="Memo" htmlFor="memo" error={fieldError(form, "memo")}><Textarea {...bind(form, "memo")} placeholder="Optional notes for this bill" /></Field>
 
       <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm">

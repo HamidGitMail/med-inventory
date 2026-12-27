@@ -178,7 +178,8 @@ stored on `Bill.client`.
   in the same shop is rejected.
 - Batch is required for standard bills (`billType = 1`); the save returns `batch_required` with the item name if missing. Batch values are always uppercased.
 - Editing a bill that has any payments is blocked — the user must revert payments first.
-- "Amount paid now" writes a `BillPayment` + `BillPaymentDetail` in the same transaction;
+- "Amount paid now" writes a `BillPayment` + `BillPaymentDetail` in the same transaction, using
+  the chosen payment method (cash by default; cheque, net banking or card), as do invoice receipts;
   editing a bill adds another receipt instead of rewriting history.
 - Editing replaces the lines (line order survives through `BillDetail.sortOrder`). Deleting a
   bill removes its payment details, any payment left paying nothing, then recalculates the

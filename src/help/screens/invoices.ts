@@ -17,6 +17,7 @@ const help: ScreenHelp = {
     { field: "Markup % (Manual)", meaning: "Percentage added to amount", required: false, rules: "Manual invoices only", example: "5" },
     { field: "Discount % (Manual)", meaning: "Percentage subtracted from amount", required: false, rules: "Manual invoices only", example: "2" },
     { field: "Amount paid", meaning: "Payment received with this invoice", required: false, rules: "Recorded as a payment allocation. 0 means unpaid.", example: "500" },
+    { field: "Payment method", meaning: "How the amount paid was settled", required: false, rules: "Cash (default), Cheque, Net banking, Debit card or Credit card. Shown on the payment in Payments.", example: "Cheque" },
     { field: "Receipt number", meaning: "Reference for the payment", required: false, rules: "Stored with the payment record", example: "REC-001" },
   ],
   howItWorks: [

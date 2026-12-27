@@ -153,6 +153,17 @@ export const accountSchema = z.object({
 
 export type AccountInput = z.infer<typeof accountSchema>;
 
+/** Methods for money moving now (no retainer / credit apply or refund). */
+export const tenderMethods = [1, 4, 5, 6, 7] as const;
+
+const tenderMethodSchema = z.coerce
+ .number()
+ .int()
+ .refine((value) => tenderMethods.includes(value as 1), {
+ message:"Choose a payment method.",
+ })
+ .default(1);
+
 /** Legacy invoiceType codes. */
 export const invoiceTypes = [1, 2, 3, 4] as const;
 export type InvoiceType = (typeof invoiceTypes)[number];
@@ -180,6 +191,7 @@ export const invoiceSchema = z.object({
  .number()
  .min(0,"Amount received cannot be negative.")
  .default(0),
+ payMethod: tenderMethodSchema,
  amount: z.coerce
  .number()
  .min(0,"Amount cannot be negative.")
@@ -298,6 +310,7 @@ export const billSchema = z.object({
  .number()
  .min(0,"Amount paid cannot be negative.")
  .default(0),
+ payMethod: tenderMethodSchema,
  amount: z.coerce
  .number()
  .min(0,"Amount cannot be negative.")
