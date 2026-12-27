@@ -127,3 +127,36 @@ export function lineSavings(mrp: unknown, rate: unknown, billableQty: number): n
   const gap = num(mrp) - num(rate);
   return num(mrp) > 0 && rate !== "" && gap > 0 ? round2(gap * billableQty) : 0;
 }
+
+/**
+ * Unit rate of a saved customer credit note line. Only MRP, discount %, GST % and the line
+ * amount are stored, so the rate is worked back from the amount; using the MRP instead
+ * would raise the credit when a discounted note is edited.
+ */
+export function creditNoteRate(line: {
+  qty: unknown;
+  mrp: unknown;
+  discount: unknown;
+  vat: unknown;
+  amount: unknown;
+}): number {
+  const qty = num(line.qty);
+  const mrp = num(line.mrp);
+  const vat = num(line.vat);
+  const discount = num(line.discount);
+  const amount = num(line.amount);
+  const factor = qty * (1 + vat / 100) * (1 - discount / 100);
+  // A fully discounted line is worth nothing at any rate.
+  if (!(factor > 0)) return mrp;
+
+  // Same rounding steps as hb_customer_credit_note_save.
+  const amountAt = (rate: number) => {
+    const gross = round2(qty * rate);
+    const tax = round2((gross * vat) / 100);
+    return round2(gross + tax - round2(((gross + tax) * discount) / 100));
+  };
+  const exact = amount / factor;
+  const near = round2(exact);
+  const rounded = [mrp, near, round2(near + 0.01), round2(near - 0.01)].find((rate) => rate > 0 && amountAt(rate) === amount);
+  return rounded ?? Math.round(exact * 10000) / 10000;
+}
