@@ -44,7 +44,7 @@ export default async function PaymentsPage({
 
  const sourceFilter = source ?? "all";
  const paymentRows = sourceFilter === "all" ? rows
-   : sourceFilter === "regular" ? rows.filter((r) => r.pay_method !== 2 && r.pay_method !== 3 && !r.reversal_of && !r.credit_source)
+   : sourceFilter === "regular" ? rows.filter((r) => r.pay_method !== 2 && r.pay_method !== 3 && !r.reversal_of && (!r.credit_source || r.credit_source === "PAYMENT"))
    : sourceFilter === "overpayment" ? rows.filter((r) => r.credit_source === "OVERPAYMENT")
    : sourceFilter === "credit_note" ? rows.filter((r) => r.credit_source === "CREDIT_NOTE" || r.credit_source === "CREDIT_NOTE_REFUND")
    : sourceFilter === "retainer" ? rows.filter((r) => r.pay_method === 2 || r.pay_method === 3)

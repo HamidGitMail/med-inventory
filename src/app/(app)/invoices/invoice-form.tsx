@@ -13,6 +13,7 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { AppForm, bind, defaultFormData, fieldError, useServerForm } from "@/components/ui/app-form";
 import { useLabels } from"@/components/labels-context";
 import { dateInput, formatMoney } from"@/lib/utils";
+import { paymentMethodLabel, tenderMethods } from "@/lib/validation";
 
 import { lookupItemDefaults } from"../items/actions";
 
@@ -126,6 +127,7 @@ const schema = yup.object({
   markup: yup.string().test("num", "Markup cannot be negative", (v) => !v || Number(v) >= 0),
   discountPct: yup.string().test("num", "Discount must be 0-100", (v) => !v || (Number(v) >= 0 && Number(v) <= 100)),
   amountPaid: yup.string().test("num", "Amount paid cannot be negative", (v) => !v || Number(v) >= 0),
+  payMethod: yup.string(),
   receiptNo: yup.string().max(50, "Receipt number is too long"),
   memo: yup.string().max(500, "Memo is too long"),
   lines: yup.string(),
@@ -190,6 +192,7 @@ export function InvoiceForm({
      markup: invoice?.markup ? String(Math.round(invoice.markup * 100) / 100) : "0",
      discountPct: invoice?.discountPct ? String(Math.round(invoice.discountPct * 100) / 100) : "0",
      amountPaid: "0",
+     payMethod: "1",
      receiptNo: "",
      memo: invoice?.memo ?? "",
      lines: "[]",
@@ -586,6 +589,11 @@ export function InvoiceForm({
  <div className="grid gap-4 sm:grid-cols-2">
  <div className="space-y-4">
  <Field label="Amount received now" htmlFor="amountPaid" error={fieldError(form, "amountPaid")} hint="0 or more"><Input {...bind(form, "amountPaid")} type="number" step="0.01" min="0" /></Field>
+ <Field label="Payment method" htmlFor="payMethod" error={fieldError(form, "payMethod")}>
+   <Select {...bind(form, "payMethod")}>
+     {tenderMethods.map((value) => <option key={value} value={value}>{paymentMethodLabel[value]}</option>)}
+   </Select>
+ </Field>
  <Field label="Receipt no." htmlFor="receiptNo"><Input {...bind(form, "receiptNo")} placeholder="If money received" /></Field>
  <Field label="Memo" htmlFor="memo" error={fieldError(form, "memo")}><Textarea {...bind(form, "memo")} placeholder="Optional notes for this invoice" /></Field>
  </div>

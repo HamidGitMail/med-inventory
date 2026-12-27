@@ -45,6 +45,7 @@ export async function saveBill(
  memo: field(formData,"memo"),
  client: field(formData,"client"),
  amountPaid: field(formData,"amountPaid") ||"0",
+ payMethod: field(formData,"payMethod") ||"1",
  receiptNo: field(formData,"receiptNo"),
  clientPhone: field(formData,"clientPhone"),
  clientAddress: field(formData,"clientAddress"),
@@ -127,6 +128,7 @@ export async function saveBill(
  client: input.client,
  lines: isManual ? [] : lines.data,
  amountPaid: input.amountPaid,
+ payMethod: input.payMethod,
  receiptNo: input.receiptNo,
  amount: isManual ? input.amount : 0,
  markup: isManual ? input.markup : 0,
@@ -180,6 +182,13 @@ export async function saveBill(
  if (result.code ==="batch_required") {
  return { status:"error", message:`Batch is required for ${result.item ?? "each item"}.` };
  }
+ if (result.code ==="bad_pay_method") {
+ return {
+ status:"error",
+ message:"Choose a valid payment method.",
+ errors: { payMethod: ["Choose a payment method."] },
+ };
+ }
  if (result.code ==="not_found") {
  return { status:"error", message:"That bill no longer exists." };
  }
@@ -199,6 +208,7 @@ export async function saveBill(
  revalidatePath("/dashboard");
  revalidatePath("/accounts");
  revalidatePath("/stock");
+ revalidatePath("/payments");
  redirect(
  `/bills?flash=${encodeURIComponent(
  input.id ?"Bill updated" : `Bill ${result.bill_number} saved`

@@ -57,6 +57,7 @@ export async function saveInvoice(
  memo: field(formData,"memo"),
  client: field(formData,"client"),
  amountPaid: field(formData,"amountPaid") ||"0",
+ payMethod: field(formData,"payMethod") ||"1",
  receiptNo: field(formData,"receiptNo"),
  clientPhone: field(formData,"clientPhone"),
  clientAddress: field(formData,"clientAddress"),
@@ -161,6 +162,7 @@ export async function saveInvoice(
  client: input.client,
  lines: isManual ? [] : lines.data,
  amountPaid: input.amountPaid,
+ payMethod: input.payMethod,
  receiptNo: input.receiptNo,
  amount: isManual ? input.amount : 0,
  markup: isManual ? input.markup : 0,
@@ -191,6 +193,13 @@ export async function saveInvoice(
  errors: { invoiceType: ["Choose a valid invoice type."] },
  };
  }
+ if (result.code ==="bad_pay_method") {
+ return {
+ status:"error",
+ message:"Choose a valid payment method.",
+ errors: { payMethod: ["Choose a payment method."] },
+ };
+ }
  if (result.code ==="not_found") {
  return { status:"error", message:"That invoice no longer exists." };
  }
@@ -210,6 +219,7 @@ export async function saveInvoice(
  revalidatePath("/dashboard");
  revalidatePath("/accounts");
  revalidatePath("/stock");
+ revalidatePath("/payments");
  redirect(
  `/invoices?flash=${encodeURIComponent(
  input.id ?"Invoice updated" : `Invoice #${result.invoice_number} saved`

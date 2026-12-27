@@ -19,6 +19,7 @@ export type WriteCode =
  |"not_found"
  |"name_required"
  |"bad_type"
+ |"bad_pay_method"
  |"bad_domain"
  |"code_exhausted"
  |"in_use"
@@ -640,6 +641,7 @@ export async function saveInvoice(input: {
  client: string;
  lines: InvoiceLineInput[];
  amountPaid: number;
+ payMethod: number;
  receiptNo: string;
  amount?: number;
  markup?: number;
@@ -651,7 +653,8 @@ export async function saveInvoice(input: {
  ${input.invoiceType}::int, ${input.invoiceDate}::timestamp,
  ${input.memo}::text, ${input.client}::text, ${JSON.stringify(input.lines)}::jsonb,
  ${input.amountPaid}::numeric, ${text(input.receiptNo)}::text, false::boolean,
- ${input.amount ?? 0}::numeric, ${input.markup ?? 0}::numeric, ${input.discountPct ?? 0}::numeric
+ ${input.amount ?? 0}::numeric, ${input.markup ?? 0}::numeric, ${input.discountPct ?? 0}::numeric,
+ p_pay_method => ${input.payMethod}::int
  ) as result
  `);
 }
@@ -792,6 +795,7 @@ export async function saveBill(input: {
  client: string;
  lines: BillLineInput[];
  amountPaid: number;
+ payMethod: number;
  receiptNo: string;
  amount?: number;
  markup?: number;
@@ -803,7 +807,8 @@ export async function saveBill(input: {
  ${input.billNumber}::text, ${input.billType}::int, ${input.billDate}::timestamp,
  ${input.memo}::text, ${input.client}::text, ${JSON.stringify(input.lines)}::jsonb,
  ${input.amountPaid}::numeric, ${text(input.receiptNo)}::text, false::boolean,
- ${input.amount ?? 0}::numeric, ${input.markup ?? 0}::numeric, ${input.discountPct ?? 0}::numeric
+ ${input.amount ?? 0}::numeric, ${input.markup ?? 0}::numeric, ${input.discountPct ?? 0}::numeric,
+ p_pay_method => ${input.payMethod}::int
  ) as result
  `);
 }
