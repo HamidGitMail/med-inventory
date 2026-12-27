@@ -13,6 +13,7 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { useLabels } from"@/components/labels-context";
 import { dateInput, formatMoney } from "@/lib/utils";
+import { paymentMethodLabel, tenderMethods } from "@/lib/validation";
 import { fetchDistributorBillLines, saveDistributorCreditNoteAction, type FormState } from "./actions";
 import type { AccountDocLine } from "@/lib/procedures";
 
@@ -37,6 +38,7 @@ const schema = yup.object({
   noteNumber: yup.string().trim().required("Note number is required").max(40, "Note number is too long"),
   noteDate: yup.string().required("Date is required"),
   memo: yup.string().max(500, "Memo is too long"),
+  payMethod: yup.string(),
   lines: yup.string(),
 });
 
@@ -58,6 +60,7 @@ export function DistributorCreditNoteForm({ note, lines, accounts, items, restri
       noteNumber: note?.noteNumber ?? "",
       noteDate: note?.noteDate ?? dateInput(new Date()),
       memo: note?.memo ?? "",
+      payMethod: "1",
       lines: "[]",
     },
     validationSchema: schema,
@@ -256,8 +259,13 @@ export function DistributorCreditNoteForm({ note, lines, accounts, items, restri
         <div className="mt-2 flex justify-between border-t border-[var(--border)] pt-2 font-semibold text-[var(--text)]"><span>Credit note amount</span><span>{formatMoney(totals.amount)}</span></div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-3">
         <Field label="Amount received now" htmlFor="amountPaid"><Input name="amountPaid" type="number" step="0.01" min="0" max={totals.amount} defaultValue="" placeholder="0" /></Field>
+        <Field label="Payment method" htmlFor="payMethod" error={fieldError(form, "payMethod")}>
+          <Select {...bind(form, "payMethod")}>
+            {tenderMethods.map((value) => <option key={value} value={value}>{paymentMethodLabel[value]}</option>)}
+          </Select>
+        </Field>
         <Field label="Receipt no." htmlFor="receiptNo"><Input name="receiptNo" placeholder="If money received" /></Field>
       </div>
       <p className="text-xs text-[var(--text-muted)]">Any amount not received now will be automatically credited to the distributor&apos;s credit balance.</p>

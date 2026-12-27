@@ -61,9 +61,10 @@ export async function saveCustomerCreditNoteAction(_prev: FormState = idle, form
 
  const amountPaid = Number(field(formData, "amountPaid") || "0") || 0;
  const receiptNo = field(formData, "receiptNo");
- const result = await saveCustomerCreditNote({ shopId: session.shopId, id, accountId, noteDate, memo, client, lines, amountPaid, receiptNo, userId: session.userId });
+ const payMethod = Number(field(formData, "payMethod") || "1") || 1;
+ const result = await saveCustomerCreditNote({ shopId: session.shopId, id, accountId, noteDate, memo, client, lines, amountPaid, receiptNo, userId: session.userId, payMethod });
  if (!result.ok) {
- const msg = result.code ==="account_required" ?"Choose a customer." : result.code ==="no_items" ?"Add at least one line." : result.code ==="insufficient_stock" ? `Not enough stock for ${result.item ?? "an item"}${result.batch ? ` (batch ${result.batch})` : ""}.` :"Credit note could not be saved.";
+ const msg = result.code ==="account_required" ?"Choose a customer." : result.code ==="no_items" ?"Add at least one line." : result.code ==="bad_pay_method" ?"Choose a payment method." : result.code ==="insufficient_stock" ? `Not enough stock for ${result.item ?? "an item"}${result.batch ? ` (batch ${result.batch})` : ""}.` :"Credit note could not be saved.";
  return fail(msg);
  }
 

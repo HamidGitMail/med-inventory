@@ -13,6 +13,7 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { useLabels } from"@/components/labels-context";
 import { dateInput, formatMoney } from "@/lib/utils";
+import { paymentMethodLabel, tenderMethods } from "@/lib/validation";
 import { fetchCustomerInvoiceLines, saveCustomerCreditNoteAction, type FormState } from "./actions";
 import type { AccountDocLine } from "@/lib/procedures";
 
@@ -39,6 +40,7 @@ const schema = yup.object({
   clientAddress: yup.string().max(300),
   noteDate: yup.string().required("Date is required"),
   memo: yup.string().max(500, "Memo is too long"),
+  payMethod: yup.string(),
   lines: yup.string(),
 });
 
@@ -64,6 +66,7 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
       clientAddress: note?.clientAddress ?? "",
       noteDate: note?.noteDate ?? dateInput(new Date()),
       memo: note?.memo ?? "",
+      payMethod: "1",
       lines: "[]",
     },
     validationSchema: schema,
@@ -271,8 +274,13 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
         <div className="mt-2 flex justify-between border-t border-[var(--border)] pt-2 font-semibold text-[var(--text)]"><span>Credit note amount</span><span>{formatMoney(totals.amount)}</span></div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-3">
         <Field label="Amount refunded now" htmlFor="amountPaid"><Input name="amountPaid" type="number" step="0.01" min="0" max={totals.amount} defaultValue="" placeholder="0" /></Field>
+        <Field label="Payment method" htmlFor="payMethod" error={fieldError(form, "payMethod")}>
+          <Select {...bind(form, "payMethod")}>
+            {tenderMethods.map((value) => <option key={value} value={value}>{paymentMethodLabel[value]}</option>)}
+          </Select>
+        </Field>
         <Field label="Receipt no." htmlFor="receiptNo"><Input name="receiptNo" placeholder="If money refunded" /></Field>
       </div>
       <p className="text-xs text-[var(--text-muted)]">Any amount not refunded now will be automatically credited to the customer&apos;s retainer balance.</p>
