@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ArrowRight, BarChart3, Boxes, ShieldCheck, Sparkles, Wallet } from "lucide-react";
 
+import { MobileDrawer } from "@/components/ui/mobile-drawer";
 import { getSession } from "@/lib/auth";
 import { REMEMBER_COOKIE } from "@/lib/session-token";
 
@@ -30,7 +31,7 @@ export default async function LoginPage({
   return (
     <>
       {/* Top nav */}
-      <nav className="fixed top-0 left-0 right-0 z-50 border-b border-[var(--border)] bg-[var(--background)] backdrop-blur-md">
+      <nav className="fixed top-0 left-0 right-0 z-50 border-b border-[var(--border)] bg-[var(--background)]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
           <Link href="/" className="flex items-center gap-2.5">
             <span className="grid h-8 w-8 place-items-center rounded-[var(--radius-sm)] bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-glow">
@@ -38,11 +39,29 @@ export default async function LoginPage({
             </span>
             <span className="text-base font-semibold tracking-tight text-[var(--text)]">MedStock</span>
           </Link>
-          <div className="flex items-center gap-4">
+          <div className="hidden items-center gap-5 md:flex">
             <Link href="/" className="text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)] transition-colors">Home</Link>
-            <Link href="/subscribe" className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-teal)] px-4 py-1.5 text-sm font-semibold text-white shadow-glow transition hover:opacity-90">
-              Subscribe <ArrowRight size={14} />
+            <a href="/#features" className="text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)] transition-colors">Features</a>
+            <a href="/#pricing" className="text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)] transition-colors">Subscribe</a>
+            <span className="text-sm font-semibold text-[var(--text)]">Login</span>
+            <Link href="/subscribe?plan=trial" className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-teal)] px-4 py-1.5 text-sm font-semibold text-white shadow-glow transition hover:opacity-90">
+              Start free <ArrowRight size={14} />
             </Link>
+          </div>
+          <div className="md:hidden">
+            <MobileDrawer>
+              <div className="flex flex-col gap-1">
+                <Link href="/" className="rounded-[var(--radius-sm)] px-3 py-2.5 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-alt)]">Home</Link>
+                <a href="/#features" className="rounded-[var(--radius-sm)] px-3 py-2.5 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-alt)]">Features</a>
+                <a href="/#pricing" className="rounded-[var(--radius-sm)] px-3 py-2.5 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-alt)]">Subscribe</a>
+                <span className="rounded-[var(--radius-sm)] px-3 py-2.5 text-sm font-semibold text-[var(--color-teal)]">Login</span>
+                <div className="mt-3 border-t border-[var(--border)] pt-3">
+                  <Link href="/subscribe?plan=trial" className="block rounded-full bg-[var(--color-teal)] px-5 py-2.5 text-center text-sm font-semibold text-white shadow-glow">
+                    Start free trial
+                  </Link>
+                </div>
+              </div>
+            </MobileDrawer>
           </div>
         </div>
       </nav>

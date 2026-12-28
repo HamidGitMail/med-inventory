@@ -16,7 +16,8 @@ export async function proxy(request: NextRequest) {
  return NextResponse.redirect(new URL(session.isSuperAdmin ?"/admin" :"/dashboard", request.url));
  }
 
- if (!session && pathname !=="/login") {
+ const isPublic = pathname === "/" || pathname === "/login" || pathname.startsWith("/subscribe") || pathname.startsWith("/api/");
+ if (!session && !isPublic) {
  return NextResponse.redirect(new URL("/login", request.url));
  }
 

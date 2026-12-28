@@ -14,7 +14,7 @@ import { SplitWorkspace } from"@/components/ui/split-workspace";
 import { labelDefaults, type LabelMap } from"@/components/labels-context";
 import { requireSession } from"@/lib/auth";
 import { getItem, getLabelMap, listGroups, listItemDefaults, listItems } from"@/lib/procedures";
-import { formatDate } from"@/lib/utils";
+import { formatDateTime } from"@/lib/utils";
 import { GroupFilter } from"@/components/ui/group-filter";
 
 export const instant = false;
@@ -213,7 +213,7 @@ export default async function ItemsPage({
  {item.location ??"—"}
  </td>
  <td className="px-3 py-3 text-[var(--text-muted)] hidden md:table-cell">
- {formatDate(item.updated_at)}
+ {formatDateTime(item.updated_at)}
  </td>
  <td className="px-5 py-3">
  <div className="flex items-center justify-end gap-1">
