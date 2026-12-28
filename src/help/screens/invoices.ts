@@ -25,6 +25,7 @@ const help: ScreenHelp = {
     "Search by invoice number, account name or memo.",
     "Optionally filter by date range.",
     "Click 'New invoice' to open the create form.",
+    "Optional: click 'Speak details' in the Fill from voice panel and dictate the customer, date, invoice number and line items (e.g. 'For Sharma Medical, paracetamol 10 at 50 and crocin 5 at 30 discount 10') — review all filled fields before saving.",
     "Choose invoice type: Regular (linked customer + items), Quick (walk-in + items) or Manual (customer + flat amount).",
     "For Regular/Quick: add line items — select item, batch, quantity, rate, discount and GST. The form calculates per-line amount and totals.",
     "For Manual: enter the total amount, optional markup % and discount %.",

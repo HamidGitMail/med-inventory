@@ -22,6 +22,7 @@ const help: ScreenHelp = {
     "Filter by All, Unpaid or Paid using the status tabs.",
     "Search by bill number, distributor or memo. Optionally filter by date range.",
     "Click 'New bill' to start.",
+    "Optional: use 'Import from images' with 1–2 photos of the bill or medicine strips (Take photo or Choose images) to auto-fill the header and medicine lines, then review every field.",
     "Choose bill type, then fill in the distributor (or walk-in details for Quick).",
     "For Regular/Quick: add line items with item, batch, quantity, expiry date, MRP, rate, discount and GST.",
     "For Manual: enter the flat amount with optional markup and discount percentages.",

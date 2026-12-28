@@ -2,12 +2,14 @@
 
 import React from"react";
 import Link from"next/link";
-import { useActionState, useCallback, useMemo, useRef, useState } from"react";
+import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from"react";
 import { Plus, Save, Trash2, X } from "lucide-react";
 import { useIsMobile, MobileLineCard, MobileRow, MobileField, MobileValue, MobileAddLine } from "@/components/ui/mobile-line-editor";
 import * as yup from "yup";
 
+import { BarcodeScannerButton } from"@/components/ui/barcode-scanner";
 import { Button, buttonClasses } from"@/components/ui/button";
+import { VoiceFormFill } from"@/components/ui/voice-form-fill";
 import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { QuickAddModal, type QuickAddField } from "@/components/ui/quick-add-modal";
@@ -15,9 +17,10 @@ import { AppForm, bind, defaultFormData, fieldError, useServerForm } from "@/com
 import { useLabels } from"@/components/labels-context";
 import { dateInput, formatMoney } from"@/lib/utils";
 import { itemPrice, lineSavings, priceFromStored, repriceLine } from "@/lib/line-pricing";
+import { parseFormVoice, type VoiceFormFill as VoiceFormFillData } from "@/lib/voice-commands";
 import { paymentMethodLabel, tenderMethods } from "@/lib/validation";
 
-import { lookupItemDefaults, searchItems } from"../items/actions";
+import { lookupByBarcode, lookupItemDefaults, searchItems } from"../items/actions";
 import { quickAddAccount, quickAddItem, searchAccounts } from "../quick-add-actions";
 
 import { saveInvoice, type FormState } from"./actions";
@@ -191,6 +194,22 @@ export function InvoiceForm({
  const searchTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
  const lastQuery = useRef("");
 
+ // Voice assistant handoff: read sessionStorage data once on mount
+ const voiceApplied = useRef(false);
+ useEffect(() => {
+  if (voiceApplied.current || invoice?.id) return;
+  try {
+   const raw = sessionStorage.getItem("voice_form_data");
+   if (!raw) return;
+   sessionStorage.removeItem("voice_form_data");
+   voiceApplied.current = true;
+   const data = JSON.parse(raw) as VoiceFormFillData;
+   const timer = setTimeout(() => applyVoiceData(data), 0);
+   return () => clearTimeout(timer);
+  } catch {}
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ }, []);
+
  const doSearch = useCallback((query: string) => {
   if (searchTimer.current) clearTimeout(searchTimer.current);
   lastQuery.current = query;
@@ -233,6 +252,103 @@ export function InvoiceForm({
      return fd;
    },
  });
+
+ // Applies spoken invoice details and line items to the open form.
+ function applyVoiceData(data: VoiceFormFillData): string {
+  const patch: Record<string, string> = {};
+  let accountLabel = "";
+  if (data.account) {
+   const lower = data.account.toLowerCase();
+   const match = localAccounts.find((a) => a.name.toLowerCase() === lower)
+    ?? localAccounts.find((a) => a.name.toLowerCase().includes(lower) || lower.includes(a.name.toLowerCase()));
+   if (match) { patch.accountId = match.id; accountLabel = match.name; }
+   else if ((data.invoiceType ?? String(form.values.invoiceType ?? "1")) === "2") {
+    patch.client = data.account;
+    accountLabel = data.account;
+   }
+  }
+  if (data.client) patch.client = data.client;
+  if (data.invoiceType) patch.invoiceType = data.invoiceType;
+  if (data.date) patch.invoiceDate = data.date;
+  if (data.invoiceNumber) patch.invoiceNumber = data.invoiceNumber;
+  if (data.memo) patch.memo = data.memo;
+  if (Object.keys(patch).length > 0) form.setValues({ ...form.values, ...patch }, true);
+
+  const items = data.items ?? [];
+  if (items.length === 0) {
+   const filled = [accountLabel ? `customer ${accountLabel}` : "", data.client ? `patient ${data.client}` : "", data.date ? `date ${data.date}` : "", data.invoiceNumber ? `number ${data.invoiceNumber}` : "", data.memo ? "memo" : ""].filter(Boolean);
+   return filled.length > 0 ? `Filled ${filled.join(", ")}.` : "Nothing recognized — try saying a customer name, patient, and item lines.";
+  }
+
+  const notFound: string[] = [];
+  const matched: { item: typeof items[0]; match: typeof allItems[0]; }[] = [];
+  for (const item of items) {
+   const normalized = item.name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+   const hit = allItems.find((i) => i.name.toLowerCase() === item.name.toLowerCase())
+    ?? allItems.find((i) => i.barcode && i.barcode === item.name)
+    ?? allItems.find((i) => i.name.toLowerCase().includes(normalized) || (normalized.length > 2 && normalized.includes(i.name.toLowerCase())));
+   if (hit) matched.push({ item, match: hit });
+   else notFound.push(item.name);
+  }
+
+  if (matched.length === 0 && notFound.length > 0) {
+   const filled = [accountLabel ? `customer ${accountLabel}` : "", data.client ? `patient ${data.client}` : ""].filter(Boolean);
+   return (filled.length > 0 ? `Filled ${filled.join(", ")}. ` : "") + `Item${notFound.length > 1 ? "s" : ""} not found: ${notFound.join(", ")}. Check spelling or add the item first.`;
+  }
+
+  const newRows: LineDraft[] = matched.map(({ item, match }) => {
+   const batch = defaultBatch(batches[match.name] ?? []);
+   const factor = match.pack ? packFactor(match.pack) : null;
+   const qty = item.qty ?? 1;
+   return {
+    ...emptyLine,
+    itemName: match.name,
+    pack: match.pack ?? "",
+    batch,
+    qty: String(qty),
+    totalUnits: factor ? String(Math.trunc(qty * factor)) : "",
+    rate: item.rate != null ? String(item.rate) : "",
+    discount: item.discount != null ? String(item.discount) : "",
+   };
+  });
+  if (newRows.length > 0) {
+   setRows(newRows);
+   setLinesTouched(false);
+  }
+
+  setTimeout(() => {
+   newRows.forEach((row, index) => {
+    lookupItemDefaults(row.itemName, row.batch).then((defaults) => {
+     if (!defaults) return;
+     setRows((current) => current.map((existing, i) => {
+      if (i !== index || existing.itemName !== row.itemName) return existing;
+      const stockBatch = (batches[row.itemName] ?? []).find((s) => s.batch === row.batch);
+      const mrpNum = stockBatch?.mrp ?? defaults.defaultMrp ?? defaults.defaultRate ?? 0;
+      const base: LineDraft = {
+       ...existing,
+       mrp: String(mrpNum),
+       vat: String(Math.max(defaults.invoiceMarkup ?? 0, 0)),
+       expDate: stockBatch?.expDate ?? existing.expDate,
+      };
+      if (existing.rate !== "") return repriceLine(base, { rate: existing.rate });
+      if (existing.discount !== "" && num(existing.discount) > 0) return repriceLine(base, { discount: existing.discount });
+      const price = itemPrice(mrpNum, 0, defaults.invoiceDiscount ?? 0);
+      return repriceLine(base, { rate: String(price.rate), discount: String(price.discount) });
+     }));
+    }).catch(() => undefined);
+   });
+  }, 0);
+
+  const filled = [
+   accountLabel ? `customer ${accountLabel}` : "",
+   data.client ? `patient ${data.client}` : "",
+   data.date ? `date ${data.date}` : "",
+   data.invoiceNumber ? `number ${data.invoiceNumber}` : "",
+   newRows.length > 0 ? `${newRows.length} item${newRows.length > 1 ? "s" : ""}` : "",
+  ].filter(Boolean);
+  const warning = notFound.length > 0 ? ` Not found: ${notFound.join(", ")}.` : "";
+  return `Filled ${filled.join(", ")}.${warning}`;
+ }
 
  const amountPaid = String(form.values.amountPaid ?? "0");
  const type = String(form.values.invoiceType ?? "1");
@@ -317,6 +433,14 @@ export function InvoiceForm({
 
  function addRow() {
  setRows((current) => [...current, { ...emptyLine }]);
+ }
+
+ async function scanBarcode(code: string) {
+ const lc = code.toLowerCase();
+ const local = allItems.find((i) => i.barcode === code) ?? allItems.find((i) => i.name.toLowerCase() === lc);
+ const name = local ? local.name : (await lookupByBarcode(code))?.name ?? code;
+ const idx = rows.findIndex((r) => !r.itemName);
+ if (idx >= 0) { pickItem(idx, name); } else { setRows((cur) => [...cur, { ...emptyLine }]); setTimeout(() => pickItem(rows.length, name), 50); }
  }
 
  function removeRow(index: number) {
@@ -427,6 +551,13 @@ export function InvoiceForm({
  {invoice ? <input type="hidden" name="id" value={invoice.id} /> : null}
  <input type="hidden" name="lines" value={payload} />
  <RequiredFieldsNote />
+ {!invoice ? (
+ <VoiceFormFill<VoiceFormFillData>
+ parse={parseFormVoice}
+ onApply={applyVoiceData}
+ guide="invoices-voice-fill"
+ />
+ ) : null}
 
  <div className="grid gap-4 sm:grid-cols-2">
  {isQuick ? (
@@ -488,6 +619,7 @@ export function InvoiceForm({
  {!isMobile && <p className="text-xs text-[var(--text-muted)]">Pack, units and MRP fill from selected item (read-only).</p>}
  </div>
  <div className="flex items-center gap-2">
+ <BarcodeScannerButton onScan={scanBarcode} />
  <button type="button" onClick={() => { setAddItemSearch(""); setAddItemOpen(true); }} className={buttonClasses("outline")}><Plus size={14} />New {labels.ITEM}</button>
  {!isMobile && <button type="button" onClick={addRow} className={buttonClasses("outline")}><Plus size={16} />Add line</button>}
  </div>

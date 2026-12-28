@@ -186,6 +186,24 @@ export async function searchItems(query: string, myOnly = false) {
   return rows.map((r) => ({ name: r.name, pack: r.pack, source: r.source, salt: r.salt, price: r.price }));
 }
 
+export async function lookupByBarcode(code: string) {
+  const session = await requireShopSession();
+  const { listItems } = await import("@/lib/procedures");
+  const rows = await listItems(session.shopId, code);
+  // Try exact barcode match first, then case-insensitive name match
+  const byBarcode = rows.find((r) => r.barcode === code);
+  if (byBarcode) return { name: byBarcode.name, pack: byBarcode.pack };
+  const lc = code.toLowerCase();
+  const byName = rows.find((r) => r.name.toLowerCase() === lc);
+  if (byName) return { name: byName.name, pack: byName.pack };
+  // Fallback: full scan when search index misses
+  const all = await listItems(session.shopId, "");
+  const fallbackBarcode = all.find((r) => r.barcode === code);
+  if (fallbackBarcode) return { name: fallbackBarcode.name, pack: fallbackBarcode.pack };
+  const fallbackName = all.find((r) => r.name.toLowerCase() === lc);
+  return fallbackName ? { name: fallbackName.name, pack: fallbackName.pack } : null;
+}
+
 /** Called by the bill and invoice forms when an item is picked. */
 export async function lookupItemDefaults(itemName: string, batch: string) {
  const session = await requireShopSession();

@@ -8,8 +8,10 @@ import * as yup from "yup";
 
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Textarea } from "@/components/ui/form-controls";
+import { ImageExtractPicker } from "@/components/ui/image-extract-picker";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { useLabels } from"@/components/labels-context";
+import type { ItemImageResult } from "@/lib/item-image-extract";
 
 import { saveItem, type FormState } from "./actions";
 
@@ -115,11 +117,40 @@ export function ItemForm({
     },
   });
 
+  function applyExtractedItem(result: ItemImageResult) {
+    const patch: Partial<Values> = {};
+    if (result.name) patch.name = result.name;
+    if (result.pack) patch.pack = result.pack;
+    if (result.manufacturer) patch.manufacturer = result.manufacturer;
+    if (result.barcode) patch.barcode = result.barcode;
+    if (result.description) patch.description = result.description;
+    if (Object.keys(patch).length > 0) {
+      form.setValues({ ...form.values, ...patch }, true);
+    }
+  }
+
   return (
     <AppForm form={form} className="space-y-4">
       <RequiredFieldsNote />
       {item ? <input type="hidden" name="id" value={item.id} /> : null}
       {item?.medicineId ? <input type="hidden" name="medicineId" value={item.medicineId} /> : null}
+
+      {!item ? (
+        <ImageExtractPicker<ItemImageResult>
+          endpoint="/api/items/extract"
+          title="Create from photos"
+          description="Upload 1–2 photos of a medicine strip or box. Name, pack, manufacturer, barcode and description are filled automatically — review before adding."
+          actionLabel="Extract item details"
+          busyLabel="Reading photos…"
+          guide="items-image-import"
+          onApply={applyExtractedItem}
+          summary={(result) =>
+            result.name
+              ? `Filled "${result.name}". Review the details and click Add ${labels.ITEM.toLowerCase()}.`
+              : "No product name was detected. Fill in the details below."
+          }
+        />
+      ) : null}
 
       <Field label={`${labels.ITEM} name`} htmlFor="name" error={fieldError(form, "name")} required>
         <div className="relative">

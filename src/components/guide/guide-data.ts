@@ -392,6 +392,12 @@ export const screenGuides: Record<string, ScreenGuide> = {
   tip: "This panel appears only while an item is selected for defaults.",
   },
   {
+  id: "items-image-import",
+  title: "Create from photos",
+  detail: "Take or upload 1–2 photos of a medicine strip or box to fill the item name, pack, manufacturer, barcode and description automatically. Review the extracted values and warnings before clicking Add item; photos are not stored.",
+  target: "items-image-import",
+  },
+  {
   id: "item-form",
   title: "Create or edit an item",
   detail: "Enter the Item name, then set Pack, Group, Manufacturer, Location, Barcode, Reorder level and Description. Save with Add item or Save changes; duplicate names and barcodes are rejected.",
@@ -512,6 +518,12 @@ export const screenGuides: Record<string, ScreenGuide> = {
   target: "invoices-table",
   },
   {
+  id: "invoices-voice-fill",
+  title: "Fill from voice",
+  detail: "Click 'Speak details' in the Create invoice form and dictate the customer, date, invoice number and line items in English or Hindi. Review and edit every filled field before saving.",
+  target: "invoices-voice-fill",
+  },
+  {
   id: "invoice-form",
   title: "Invoice details and lines",
   detail: "Choose Regular, Quick or Manual invoice type, then the customer, date and memo. Regular and Quick invoices use line items with item, batch, quantity, rate, discount and GST; Manual invoices use amount, markup and discount instead.",
@@ -589,6 +601,12 @@ export const screenGuides: Record<string, ScreenGuide> = {
   title: "Bills list and actions",
   detail: "The table shows number, date, distributor, type, amount, balance and status. Row actions view line items, print, pay, edit or delete a bill after confirmation.",
   target: "bills-list",
+  },
+  {
+  id: "bills-image-import",
+  title: "Import from bill images",
+  detail: "Take or upload 1–2 photos of the distributor bill or medicine strips to auto-fill bill number, date, distributor and medicine lines. Review the extracted values and warnings before saving.",
+  target: "bills-image-import",
   },
   {
   id: "bills-form-details",

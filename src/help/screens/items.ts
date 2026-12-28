@@ -19,6 +19,7 @@ const help: ScreenHelp = {
   howItWorks: [
     "Search by item name, group or manufacturer using the search box.",
     "Click 'New item' to open a blank form on the right, or click an item name to edit it.",
+    "Optional: in a new item form, use 'Create from photos' with 1–2 pictures of a medicine strip or box (Take photo or Choose images) to auto-fill name, pack, manufacturer, barcode and description, then review before saving.",
     "Fill in the item name (required) and other optional fields, then save.",
     "Duplicate names and barcodes are rejected — the check is case-insensitive.",
     "Use the % icon on any item row to open the Default prices & taxes panel.",

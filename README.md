@@ -195,6 +195,24 @@ stored on `Bill.client`.
   a customer and a distributor.
 - Store stock is updated by bills through `hb_item_stock_upsert/reduce`, and invoices decrement it; the `/stock` screen also supports manual reconciliation. A sale is blocked when stock is insufficient or an expired batch is chosen, unless the matching global setting allows it.
 
+### Image import (1–2 photos)
+
+The **New bill** form accepts up to 2 photos of a distributor bill or medicine strips/packs and pre-fills the bill number, date, distributor and medicine line items (item name, pack, batch, expiry, qty, MRP, rate, GST%) via `/api/bills/extract`. Each line is matched to a catalog item by exact barcode first, then by name; barcode digits are never entered as the item name, and unmatched barcodes are flagged for manual selection.
+
+The **New item** form accepts up to 2 photos of a medicine strip/box and pre-fills the item name, pack, manufacturer, barcode and description via `/api/items/extract`, so you can create the item straight from the extracted details.
+
+Photos can be taken with the live camera (**Take photo**) or uploaded (**Choose images** / drag-and-drop), up to 2 per form. They are downscaled in the browser and discarded after extraction — **no images are stored**. Always review extracted values before saving.
+
+Set one of these free-tier keys in `.env` (see `.env.example`):
+
+| Provider | Key | Default model | Free tier |
+| --- | --- | --- | --- |
+| Google AI Studio (default) | `GEMINI_API_KEY` | `gemini-3.5-flash-lite` | Free input/output tokens on the Free tier; paid tier is $0.30 / 1M input, $2.50 / 1M output |
+| Groq | `GROQ_API_KEY` | `qwen/qwen3.8-27b` | 10 RPM / 100 RPD / 8K TPM, up to 3 images per request |
+| Any OpenAI-compatible vision API | `VISION_API_KEY` + `VISION_BASE_URL` | `VISION_MODEL` | Depends on the provider |
+
+Use `BILL_IMAGE_PROVIDER=gemini`, `groq`, or `openai-compatible` to force a provider; otherwise Gemini is preferred, then Groq, then the custom endpoint. If no key is configured, the UI explains how to add one.
+
 ### Rendering
 
 Cache Components are enabled. Every route reads the session cookie and the database per

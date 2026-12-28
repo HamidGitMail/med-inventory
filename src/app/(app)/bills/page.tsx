@@ -368,7 +368,7 @@ export default async function BillsPage({
  bill={editing}
  lines={lines}
  accounts={(() => { const top = accounts.slice(0, 50); const editAccId = editing?.accountId; if (editAccId && !top.some(a => a.id === editAccId)) { const found = accounts.find(a => a.id === editAccId); if (found) top.unshift(found); } return top; })()}
- items={items.slice(0, 50).map((item) => ({ name: item.name, pack: item.pack, source: item.source, salt: item.salt }))}
+ items={items.slice(0, 50).map((item) => ({ name: item.name, pack: item.pack, barcode: item.barcode, source: item.source, salt: item.salt }))}
  restrictions={restrictions}
  quickPhone={quickBill?.phone ??""}
  quickAddress={quickBill?.address ??""}

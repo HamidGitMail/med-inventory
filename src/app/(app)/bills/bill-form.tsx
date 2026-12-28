@@ -7,7 +7,9 @@ import { Plus, Save, Trash2, X } from "lucide-react";
 import { useIsMobile, MobileLineCard, MobileRow, MobileField, MobileValue, MobileAddLine } from "@/components/ui/mobile-line-editor";
 import * as yup from "yup";
 
+import { BarcodeScannerButton } from "@/components/ui/barcode-scanner";
 import { Button, buttonClasses } from "@/components/ui/button";
+import { BillImageImport } from "@/components/ui/bill-image-import";
 import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { QuickAddModal } from "@/components/ui/quick-add-modal";
@@ -16,7 +18,8 @@ import { useLabels } from"@/components/labels-context";
 import { dateInput, formatMoney } from "@/lib/utils";
 import { paymentMethodLabel, tenderMethods } from "@/lib/validation";
 import { itemPrice, lineSavings, priceFromStored, repriceLine } from "@/lib/line-pricing";
-import { lookupItemDefaults, searchItems } from "../items/actions";
+import type { BillImageResult } from "@/lib/bill-image-types";
+import { lookupByBarcode, lookupItemDefaults, searchItems } from "../items/actions";
 import { quickAddAccount, quickAddItem, searchAccounts } from "../quick-add-actions";
 import { saveBill, type FormState } from "./actions";
 
@@ -76,7 +79,7 @@ const schema = yup.object({
   lines: yup.string(),
 });
 
-export function BillForm({ bill, lines, accounts, items, restrictions, quickPhone, quickAddress, quickEmail, nextNumber, shopStateCode, accountStateCodes }: { bill: BillDefaults; lines: LineDraft[]; accounts: { id: string; name: string; code: string; stateCode?: string | null }[]; items: { name: string; pack: string | null; source?: string; salt?: string | null }[]; restrictions: Record<string, string[]>; quickPhone: string; quickAddress: string; quickEmail: string; nextNumber: string; shopStateCode?: string; accountStateCodes?: Record<string, string> }) {
+export function BillForm({ bill, lines, accounts, items, restrictions, quickPhone, quickAddress, quickEmail, nextNumber, shopStateCode, accountStateCodes }: { bill: BillDefaults; lines: LineDraft[]; accounts: { id: string; name: string; code: string; stateCode?: string | null }[]; items: { name: string; pack: string | null; barcode?: string | null; source?: string; salt?: string | null }[]; restrictions: Record<string, string[]>; quickPhone: string; quickAddress: string; quickEmail: string; nextNumber: string; shopStateCode?: string; accountStateCodes?: Record<string, string> }) {
   const labels = useLabels();
   const isMobile = useIsMobile();
   const [state, formAction] = useActionState<FormState, FormData>(saveBill, { status: "idle" });
@@ -129,6 +132,53 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
   const [searchResults, setSearchResults] = useState<typeof items>([]);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastQuery = useRef("");
+
+  // Voice assistant auto-fill
+  const voiceApplied = useRef(false);
+  useEffect(() => {
+    if (voiceApplied.current || bill?.id) return;
+    try {
+      const raw = sessionStorage.getItem("voice_form_data");
+      if (!raw) return;
+      sessionStorage.removeItem("voice_form_data");
+      voiceApplied.current = true;
+      const data = JSON.parse(raw) as { account?: string; items?: { name: string; qty?: number; rate?: number; discount?: number }[] };
+      if (data.account) {
+        const lower = data.account.toLowerCase();
+        const match = accounts.find((a) => a.name.toLowerCase().includes(lower));
+        if (match) form.handleChange({ target: { name: "accountId", value: match.id } });
+      }
+      if (data.items && data.items.length > 0) {
+        const newRows: LineDraft[] = data.items.map((item) => ({
+          ...emptyLine,
+          itemName: item.name,
+          qty: item.qty ? String(item.qty) : "1",
+          rate: item.rate ? String(item.rate) : "",
+          discount: item.discount ? String(item.discount) : "",
+        }));
+        setRows(newRows);
+        setTimeout(() => {
+          data.items!.forEach((item, index) => {
+            const matched = items.find((i) => i.name.toLowerCase().includes(item.name.toLowerCase()));
+            if (matched) {
+              lookupItemDefaults(matched.name, "").then((defaults) => {
+                if (!defaults) return;
+                setRows((current) =>
+                  current.map((row, i) => {
+                    if (i !== index) return row;
+                    const useRate = item.rate ? String(item.rate) : String(defaults.defaultRate || 0);
+                    const useDisc = item.discount != null ? String(item.discount) : String(defaults.billDiscount ?? 0);
+                    return { ...row, itemName: matched.name, pack: matched.pack ?? "", rate: useRate, discount: useDisc, vat: String(defaults.billVat ?? 0) };
+                  })
+                );
+              });
+            }
+          });
+        }, 100);
+      }
+    } catch {}
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const doSearch = useCallback((query: string) => {
     if (searchTimer.current) clearTimeout(searchTimer.current);
@@ -198,10 +248,19 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
   }
   function addRow() { setLinesTouched(true); setRows((current) => [...current, { ...emptyLine }]); }
   function removeRow(index: number) { setLinesTouched(true); setRows((current) => current.length === 1 ? [{ ...emptyLine }] : current.filter((_, rowIndex) => rowIndex !== index)); }
-  function pickItem(index: number, name: string) {
+  async function scanBarcode(code: string) {
+    const lc = code.toLowerCase();
+    const local = allItems.find((i) => i.barcode === code) ?? allItems.find((i) => i.name.toLowerCase() === lc);
+    const name = local ? local.name : (await lookupByBarcode(code))?.name ?? code;
+    const idx = rows.findIndex((r) => !r.itemName);
+    if (idx >= 0) { pickItem(idx, name); } else { setRows((cur) => [...cur, { ...emptyLine }]); setTimeout(() => pickItem(rows.length, name), 50); }
+  }
+  function pickItem(index: number, rawName: string) {
     setLinesTouched(true);
+    const byBarcode = rawName ? allItems.find((i) => i.barcode && i.barcode === rawName) : undefined;
+    const name = byBarcode ? byBarcode.name : rawName;
     doSearch(name);
-    const item = allItems.find((candidate) => candidate.name === name);
+    const item = byBarcode ?? allItems.find((candidate) => candidate.name === name);
     const pack = item?.pack ?? "";
     const factor = packFactor(pack);
     const qty = rows[index]?.qty ?? "1";
@@ -209,6 +268,58 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
     const changed = item && name !== rows[index]?.itemName;
     updateRow(index, { itemName: name, pack, totalUnits: factor ? String(Math.trunc(num(qty) * factor)) : "", ...(changed ? { mrp: "", rate: "", discount: "0" } : {}) });
     if (item) applyDefaults(index, name, rows[index]?.batch ?? "");
+  }
+
+  function applyImport(result: BillImageResult) {
+    const patch: Record<string, string> = {};
+    if (result.billNumber) patch.billNumber = result.billNumber;
+    if (result.billDate) patch.billDate = result.billDate;
+    if (result.accountId) patch.accountId = result.accountId;
+    else if (!bill && result.distributor) {
+      // No distributor match: let the user pick or quick-add one.
+      patch.accountId = "";
+    }
+    if (!bill && result.lines.length > 0) patch.billType = "1";
+    if (!result.accountId && result.client && String(form.values.billType ?? "1") === "2") {
+      patch.client = result.client;
+    }
+    if (Object.keys(patch).length > 0) {
+      form.setValues({ ...form.values, ...patch }, true);
+    }
+    if (result.lines.length > 0) {
+      const byBarcode = new Map<string, (typeof items)[number]>();
+      items.forEach((item) => {
+        const digits = (item.barcode ?? "").replace(/\D/g, "");
+        if (digits) byBarcode.set(digits, item);
+      });
+      const next: LineDraft[] = result.lines.map((line) => {
+        const digits = /^\d{8,14}$/.test(line.itemName.trim()) ? line.itemName.trim() : "";
+        const barcodeItem = digits ? byBarcode.get(digits) : undefined;
+        const draft: LineDraft = {
+          itemName: barcodeItem ? barcodeItem.name : line.itemName,
+          pack: line.pack || barcodeItem?.pack || "",
+          qty: line.qty || "1",
+          totalUnits: "",
+          batch: line.batch,
+          mrp: line.mrp,
+          expDate: line.expDate,
+          rate: line.rate,
+          discount: "0",
+          vat: line.vat || "0",
+          free: line.free || "0",
+          hsnCode: line.hsnCode,
+        };
+        const priced = priceFromStored(draft, PRICING);
+        const factor = packFactor(priced.pack);
+        return factor ? { ...priced, totalUnits: String(Math.trunc(num(priced.qty) * factor)) } : priced;
+      });
+      setRows(next);
+      setLinesTouched(false);
+      const known = new Set(items.map((item) => item.name));
+      next.forEach((line, index) => {
+        if (known.has(line.itemName)) applyDefaults(index, line.itemName, line.batch);
+      });
+    }
   }
 
   const itemCounts = new Map<string, number>();
@@ -232,6 +343,11 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
       {bill ? <input type="hidden" name="id" value={bill.id} /> : null}
       <input type="hidden" name="lines" value={payload} />
       <RequiredFieldsNote />
+      <BillImageImport
+        onApply={applyImport}
+        disabled={Boolean(bill)}
+      />
+      {bill ? <p className="-mt-3 text-xs text-[var(--text-muted)]">Image import is available when creating a new bill.</p> : null}
 
       <div className="grid gap-4 sm:grid-cols-2" data-guide="bills-form-details">
         {isQuick ? (
@@ -288,6 +404,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
             <input type="checkbox" checked={myMedicinesOnly} onChange={(e) => setMyMedicinesOnly(e.target.checked)} className="accent-[var(--primary)]" />
             My medicines
             </label>
+            <BarcodeScannerButton onScan={scanBarcode} />
             <button type="button" onClick={() => { setAddItemSearch(""); setAddItemOpen(true); }} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-teal)] hover:text-[var(--color-teal)]"><Plus size={14} />New {labels.ITEM}</button>
             {!isMobile && <button type="button" onClick={addRow} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-teal)] hover:text-[var(--color-teal)]"><Plus size={14} />Add line</button>}
             </div>

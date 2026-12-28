@@ -6,6 +6,7 @@ import {
   BookOpen,
   ChevronRight,
   HelpCircle,
+  Mic,
   Search,
 } from "lucide-react";
 
@@ -38,6 +39,26 @@ const screenList = [
   { href: "/admin", label: "Shops", desc: "Super admin shop management" },
   { href: "/account", label: "My Account", desc: "Profile and password change" },
   { href: "/search", label: "Search", desc: "Find anything across the shop" },
+  { href: "/help#voice-commands", label: "Voice Commands", desc: "Speak in English or Hindi to search, create invoices and navigate" },
+];
+
+const voiceCommands = [
+  { action: "Search stock", en: ["Search stock paracetamol", "Find medicine crocin"], hi: ["paracetamol खोजो", "दवाई खोजो crocin", "सर्च करो paracetamol"] },
+  { action: "New invoice", en: ["Create invoice", "New invoice", "Make invoice"], hi: ["नया invoice बनाओ", "इनवॉइस बनाओ", "invoice create करो"] },
+  { action: "Invoice with details", en: ["Create invoice for Sharma Medical patient Rahul, paracetamol 10 at 50 and crocin 5 at 30", "New invoice for Sharma, paracetamol 10 at 50 discount 5"], hi: ["invoice बनाओ Sharma ke liye, मरीज़ राहुल, paracetamol 10 at 50 छूट 5"] },
+  { action: "Voice fields", en: ["Customer: \"for Sharma Medical\"", "Patient: \"patient Rahul\"", "Item + qty: \"paracetamol 10\"", "Item + qty + rate: \"paracetamol 10 at 50\"", "Item + qty + rate + discount: \"paracetamol 10 at 50 discount 5\"", "Multiple: \"...and crocin 5 at 30\""], hi: ["ग्राहक: \"Sharma ke liye\"", "मरीज़: \"patient राहुल\""] },
+  { action: "Invoice header by voice", en: ["\"date 28/12/2026 invoice number 102, paracetamol 10 at 50\"", "\"quick invoice for Sharma, crocin 5 at 30 memo urgent\""], hi: ["\"शर्मा मेडिकल के लिए paracetamol 10 at 50\""] },
+  { action: "New bill", en: ["Create bill", "New bill", "Add bill"], hi: ["नया बिल बनाओ", "bill बनाओ", "bill create करो"] },
+  { action: "Bill with details", en: ["Create bill for ABC Pharma, paracetamol 100 at 25 and crocin 50 at 15", "New bill for ABC, paracetamol 100 at 25 discount 3"], hi: ["bill बनाओ ABC Pharma ke liye, paracetamol 100 at 25"] },
+  { action: "New credit note", en: ["Create credit note", "New credit note"], hi: ["क्रेडिट नोट बनाओ", "credit note बनाओ"] },
+  { action: "Dist. credit note", en: ["Create distributor credit note"], hi: ["डिस्ट्रीब्यूटर क्रेडिट नोट बनाओ"] },
+  { action: "New payment", en: ["Create payment", "Record payment", "New receipt"], hi: ["पेमेंट करो", "भुगतान करो", "रसीद बनाओ"] },
+  { action: "Open dashboard", en: ["Open dashboard", "Show dashboard", "Go to dashboard"], hi: ["dashboard दिखाओ", "डैशबोर्ड खोलो"] },
+  { action: "Open stock", en: ["Open stock", "Show inventory"], hi: ["स्टॉक दिखाओ", "stock खोलो"] },
+  { action: "Open reports", en: ["Open reports", "Show reports"], hi: ["रिपोर्ट दिखाओ", "report खोलो"] },
+  { action: "Open accounts", en: ["Open accounts", "Show customers"], hi: ["अकाउंट दिखाओ", "ग्राहक दिखाओ"] },
+  { action: "Open items", en: ["Open items", "Show medicines"], hi: ["आइटम दिखाओ", "दवाइयां दिखाओ"] },
+  { action: "Open settings", en: ["Open settings", "Show settings"], hi: ["सेटिंग खोलो", "settings open करो"] },
 ];
 
 export default function HelpCenterPage() {
@@ -139,6 +160,36 @@ export default function HelpCenterPage() {
               <ChevronRight size={14} className="shrink-0 text-[var(--text-faint)]" />
             </Link>
           ))}
+        </div>
+      </section>
+
+      <section id="voice-commands">
+        <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-[var(--text)]">
+          <Mic size={20} className="text-[var(--color-teal)]" />
+          Voice Commands
+        </h2>
+        <p className="mb-4 text-sm text-[var(--text-muted)]">
+          Click the floating microphone button (bottom-right) for navigation and quick commands, or use <strong>Speak details</strong> in the Fill from voice panel inside the Create invoice form to dictate invoice details and line items directly. English and Hindi are auto-detected.
+        </p>
+        <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)]">
+          <table className="w-full text-left text-[13px]">
+            <thead>
+              <tr className="border-b border-[var(--border)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-faint)]">
+                <th className="px-5 py-2.5">Action</th>
+                <th className="px-5 py-2.5">English</th>
+                <th className="px-5 py-2.5">Hindi / Hinglish</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border)]">
+              {voiceCommands.map((cmd) => (
+                <tr key={cmd.action} className="hover:bg-[var(--row-hover)]">
+                  <td className="px-5 py-2.5 font-medium text-[var(--text)]">{cmd.action}</td>
+                  <td className="px-5 py-2.5 text-[var(--text)]">{cmd.en.map((e, i) => <span key={i} className="mr-2 inline-block rounded bg-[var(--border)] px-1.5 py-0.5 text-[12px]">{e}</span>)}</td>
+                  <td className="px-5 py-2.5 text-[var(--text)]">{cmd.hi.map((h, i) => <span key={i} className="mr-2 inline-block rounded bg-[var(--border)] px-1.5 py-0.5 text-[12px]">{h}</span>)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
 

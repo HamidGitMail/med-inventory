@@ -3,6 +3,7 @@ import { cookies } from"next/headers";
 import { redirect } from"next/navigation";
 import type { Alert } from"@/components/ui/notification-bell";
 import { AppShell } from"@/components/app-nav";
+import { VoiceAssistant } from"@/components/voice-assistant";
 import { CurrencyProvider } from"@/components/currency-context";
 import { LabelsProvider } from"@/components/labels-context";
 import { requireSession, getModuleAccess } from"@/lib/auth";
@@ -86,6 +87,7 @@ export default async function AppLayout({
  ) : null}
  {children}
  </AppShell>
+ <VoiceAssistant />
  </div>
  </LabelsProvider>
  </CurrencyProvider>
