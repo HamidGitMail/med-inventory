@@ -34,7 +34,7 @@ export default async function ItemsPage({
  const myOnly = mine === "1";
 
  const [allItems, catalogItems, groups, editingItem, defaultsItem, defaultRows, rawLabels] = await Promise.all([
- listItems(session.shopId, q, myOnly),
+ listItems(session.shopId, q),
  listItems(session.shopId, ""),
  listGroups(session.shopId),
  edit ? getItem(session.shopId, edit) : Promise.resolve(null),
@@ -42,7 +42,9 @@ export default async function ItemsPage({
  defaults ? listItemDefaults(session.shopId) : Promise.resolve([]),
  getLabelMap(session.shopId),
  ]);
- const allDisplayItems = allItems.filter((i) => i.source === "item" || i.source === "medicine");
+ const allDisplayItems = myOnly
+ ? allItems.filter((i) => i.source === "item")
+ : allItems.filter((i) => i.source === "item" || i.source === "medicine");
  const items = activeGroup
  ? allDisplayItems.filter((i) => i.group_id === activeGroup)
  : allDisplayItems;
@@ -173,7 +175,8 @@ export default async function ItemsPage({
  >
  {items.map((item) => {
  const isMed = item.source === "medicine";
- const editHref = isMed ? `/items?med=${item.medicine_id}` : `/items?edit=${item.id}`;
+ const mineParam = myOnly ? "&mine=1" : "";
+ const editHref = isMed ? `/items?med=${item.medicine_id}${mineParam}` : `/items?edit=${item.id}${mineParam}`;
  return (
  <tr key={isMed ? `med:${item.medicine_id}` : item.id} className="hover:bg-[var(--surface)]">
  <td className="px-5 py-3">
@@ -196,8 +199,12 @@ export default async function ItemsPage({
  {item.pack ??"—"}
  </td>
  <td className="px-3 py-3 hidden md:table-cell">
- {item.group_name ? (
- <Badge tone="sky">{item.group_name}</Badge>
+ {item.group_names ? (
+ <div className="flex flex-wrap gap-1">
+ {item.group_names.split(", ").map((gn) => (
+ <Badge key={gn} tone="sky">{gn}</Badge>
+ ))}
+ </div>
  ) : (
  <span className="text-[var(--text-muted)]">Ungrouped</span>
  )}
@@ -206,7 +213,7 @@ export default async function ItemsPage({
  {item.location ??"—"}
  </td>
  <td className="px-3 py-3 text-[var(--text-muted)] hidden md:table-cell">
- {isMed ? "—" : formatDate(item.updated_at)}
+ {formatDate(item.updated_at)}
  </td>
  <td className="px-5 py-3">
  <div className="flex items-center justify-end gap-1">
@@ -217,7 +224,7 @@ export default async function ItemsPage({
  load={loadItemHistory}
  />
  <Link
- href={`/items?defaults=${item.id}`}
+ href={`/items?defaults=${item.id}${mineParam}`}
  className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-alt)] hover:text-[var(--text)]"
  aria-label={`Default prices for ${item.name}`}
  >

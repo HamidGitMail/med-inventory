@@ -11,6 +11,7 @@ RETURNS TABLE (
   description text,
   group_id    text,
   group_name  text,
+  group_names text,
   updated_at  timestamp,
   barcode     text,
   reorder_level numeric,
@@ -25,7 +26,15 @@ BEGIN
   RETURN QUERY
   SELECT * FROM (
     SELECT i.id, i.name, i.pack, i.location, i.manufacturer, i.description,
-           i."groupId", g.name AS group_name, i."updatedAt",
+           i."groupId", g.name AS group_name,
+           coalesce(
+             (SELECT string_agg(gg.name, ', ' ORDER BY gg.name)
+              FROM "GroupDetail" gd
+              JOIN "Group" gg ON gg.id = gd."groupId"
+              WHERE gd."entityId" = i.id AND gd."shopId" = i."shopId" AND gd.domain = 'ITEM'),
+             g.name
+           ) AS group_names,
+           i."updatedAt",
            i.barcode, i."reorderLevel",
            'item'::text AS source, i."medicineId" AS medicine_id, m.salt, m.price
     FROM "Item" i
@@ -42,7 +51,9 @@ BEGIN
       ))
     UNION ALL
     SELECT null::text, med.name, med.pack, null::text, med.manufacturer, null::text,
-           med."defaultGroupId", dg.name AS group_name, med."createdAt",
+           med."defaultGroupId", dg.name AS group_name,
+           dg.name AS group_names,
+           med."createdAt",
            null::text, null::numeric,
            'medicine'::text, med.id, med.salt, med.price
     FROM "Medicine" med

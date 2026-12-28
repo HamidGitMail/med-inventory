@@ -103,6 +103,15 @@ export function ItemForm({
     validationSchema: schema,
     action: formAction,
     state,
+    toFormData: (values) => {
+      const fd = new FormData();
+      for (const [key, value] of Object.entries(values)) {
+        if (value !== undefined && value !== null) fd.append(key, String(value));
+      }
+      for (const gid of selectedGroupIds) fd.append("groupIds", gid);
+      if (item?.medicineId) fd.append("medicineId", String(item.medicineId));
+      return fd;
+    },
   });
 
   return (

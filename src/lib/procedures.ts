@@ -144,6 +144,7 @@ export type ItemRow = {
  description: string | null;
  group_id: string | null;
  group_name: string | null;
+ group_names: string | null;
  updated_at: Date;
  barcode: string | null;
  reorder_level: unknown;
