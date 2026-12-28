@@ -1,4 +1,4 @@
-// Prisma schema for HissaabBook â€” multi-tenant (one Postgres, many shops).
+// Prisma schema for MedStock â€” multi-tenant (one Postgres, many shops).
 // Ported from the legacy Microsoft Access database (ShopTrack.mdb):
 // 38 tables. Legacy natural keys are kept alongside surrogate ids so that
 // business rules and reports can be ported with minimal guesswork.
@@ -76,6 +76,7 @@ model Shop {
   quickDistributorNotes  QuickDistributorNote[]
   auditLogs              AuditLog[]
   importJobs             ImportJob[]
+  subscriptions          Subscription[]
 }
 
 /// Who changed what, per shop. Written by the stored procedures' write helper and the login throttle.
@@ -100,6 +101,8 @@ model User {
   loginName    String   @unique
   passwordHash String
   displayName  String?
+  email        String?
+  phone        String?
   isSuperAdmin Boolean  @default(false)
   isActive     Boolean  @default(true)
   failedLogins Int      @default(0)
@@ -107,7 +110,118 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  shops        UserShop[]
+  shops         UserShop[]
+  subscriptions Subscription[]
+}
+
+enum SubscriptionPlan {
+  TRIAL
+  MONTHLY
+  YEARLY
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+model Subscription {
+  id               String             @id @default(cuid())
+  userId           String
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shopId           String?
+  shop             Shop?              @relation(fields: [shopId], references: [id], onDelete: SetNull)
+  plan             SubscriptionPlan
+  status           SubscriptionStatus @default(ACTIVE)
+  amount           Int                @default(0)
+  razorpayOrderId       String?
+  razorpayPaymentId     String?
+  razorpaySubscriptionId String?
+  startsAt         DateTime           @default(now())
+  expiresAt        DateTime
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@index([userId])
+  @@index([shopId])
+}
+
+// ---------------------------------------------------------------------------
+// Razorpay audit tables (ported from HCS webapp)
+// ---------------------------------------------------------------------------
+
+model RazorpayOrder {
+  id            String   @id @default(cuid())
+  orderId       String   @unique
+  entity        String   @default("order")
+  amount        Int
+  amountPaid    Int      @default(0)
+  amountDue     Int      @default(0)
+  currency      String   @default("INR")
+  receipt       String?
+  status        String
+  attempts      Int      @default(0)
+  customerEmail String?
+  customerName  String?
+  customerPhone String?
+  createdAt     DateTime @default(now())
+}
+
+model RazorpayPayment {
+  id               String   @id @default(cuid())
+  razorpayPaymentId String  @unique
+  entity           String   @default("payment")
+  amount           Int
+  currency         String   @default("INR")
+  status           String
+  orderId          String
+  invoiceId        String?
+  international    Boolean  @default(false)
+  method           String
+  amountRefunded   Int      @default(0)
+  refundStatus     String?
+  captured         Boolean  @default(false)
+  description      String?
+  cardId           String?
+  email            String?
+  contact          String?
+  notes            String?
+  fee              Int?
+  tax              Int?
+  errorCode        String?
+  errorDescription String?
+  errorSource      String?
+  errorStep        String?
+  errorReason      String?
+  reward           Int?
+  baseAmount       Int      @default(0)
+  bank             String?
+  wallet           String?
+  vpa              String?
+  createdAt        DateTime @default(now())
+}
+
+model RazorpayRefund {
+  id        String   @id @default(cuid())
+  refundId  String   @unique
+  entity    String   @default("refund")
+  amount    Int
+  currency  String   @default("INR")
+  status    String
+  paymentId String
+  notes     String?
+  createdAt DateTime @default(now())
+}
+
+model RazorpayWebhook {
+  id        String   @id @default(cuid())
+  entity    String
+  accountId String?
+  event     String
+  payload   String?
+  contains  String?
+  createdAt DateTime @default(now())
 }
 
 model UserShop {

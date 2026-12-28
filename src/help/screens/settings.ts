@@ -77,7 +77,7 @@ User management:
     { error: "The logo must be a PNG or JPEG image", meaning: "Wrong file format", fix: "Upload a .png or .jpg file" },
     { error: "That ID is already in use", meaning: "New Change ID value already exists", fix: "Choose a different new value" },
     { error: "Type RESTORE to confirm", meaning: "Restore confirmation not entered correctly", fix: "Type the exact text RESTORE in the confirm field" },
-    { error: "That file is not a HissaabBook backup for this shop", meaning: "Backup file is for a different shop or corrupted", fix: "Use the correct backup file for this shop" },
+    { error: "That file is not a MedStock backup for this shop", meaning: "Backup file is for a different shop or corrupted", fix: "Use the correct backup file for this shop" },
     { error: "That user is already in this shop", meaning: "Duplicate login name", fix: "Use a different login name" },
   ],
   relatedScreens: [

@@ -4,7 +4,7 @@
 -- Global groups (shopId IS NULL) survive.
 --
 -- Usage:
---   psql -h 127.0.0.1 -U postgres -d hissaabbook -f scripts/clean-db.sql
+--   psql -h 127.0.0.1 -U postgres -d MedStock -f scripts/clean-db.sql
 
 BEGIN;
 DELETE FROM "CreditConsumption";

@@ -57,8 +57,8 @@ export async function buildTemplate(
     col.width = [20, 10, 50, 30][i] ?? 20;
   });
 
-  const title = entity === "items" ? `HissaabBook ${entity} import template` : `HissaabBook ${entity} import template`;
-  wb.creator = "HissaabBook";
+  const title = entity === "items" ? `MedStock ${entity} import template` : `MedStock ${entity} import template`;
+  wb.creator = "MedStock";
   wb.created = new Date();
   wb.title = title;
 

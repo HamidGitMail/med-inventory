@@ -84,7 +84,7 @@ export async function GET(request: Request) {
 
   const body = `
     ${shopHeader({
-      name: shop?.name ?? "HissaabBook",
+      name: shop?.name ?? "MedStock",
       address: settings?.address,
       city: settings?.city,
       phone: settings?.phone,

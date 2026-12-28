@@ -182,7 +182,7 @@ export function GuideProvider({ children }: { children: React.ReactNode }) {
   <Compass size={17} />
   </span>
   <div className="min-w-0">
-  <p className="text-[13px] font-semibold leading-tight text-[var(--text)]">Walk me through HissaabBook</p>
+  <p className="text-[13px] font-semibold leading-tight text-[var(--text)]">Walk me through MedStock</p>
   <p className="mt-0.5 truncate text-[11.5px] text-[var(--text-muted)]">
   {mode ==="global" ?"The full workflow, in order" : screenGuide.label}
   </p>

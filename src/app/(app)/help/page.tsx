@@ -76,7 +76,7 @@ export default function HelpCenterPage() {
             Help Center
           </h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
-            Everything about HissaabBook — screens, workflows and terms.
+            Everything about MedStock — screens, workflows and terms.
           </p>
         </div>
         <div className="relative w-full sm:w-72">

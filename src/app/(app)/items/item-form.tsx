@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { Lock, Save, X } from "lucide-react";
+import { BarcodeScannerButton } from "@/components/ui/barcode-scanner";
 import * as yup from "yup";
 
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -172,7 +173,10 @@ export function ItemForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Barcode" htmlFor="barcode" error={fieldError(form, "barcode")}>
-          <Input {...bind(form, "barcode")} placeholder="Scan or type" maxLength={80} />
+          <div className="flex gap-1">
+            <Input {...bind(form, "barcode")} placeholder="Scan or type" maxLength={80} className="flex-1" />
+            <BarcodeScannerButton onScan={(code) => form.setFieldValue("barcode", code)} />
+          </div>
         </Field>
         <Field label="Reorder level" htmlFor="reorderLevel" error={fieldError(form, "reorderLevel")} hint="Alert below this stock (0 or more)">
           <Input {...bind(form, "reorderLevel")} type="number" min="0" step="0.001" placeholder="e.g. 10" />

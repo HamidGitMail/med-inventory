@@ -41,7 +41,7 @@ export async function GET(request: Request) {
  parent: account.parent,
  })
  : invoice.account_id;
- const shopName = shop?.name ??"HissaabBook";
+ const shopName = shop?.name ??"MedStock";
 
  const head = thermal
  ? `<tr><th>${escapeHtml(cl.ITEM)}</th><th class="right">Qty</th><th class="right">Rate</th><th class="right">Amount</th></tr>`

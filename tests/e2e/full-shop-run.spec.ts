@@ -1135,7 +1135,7 @@ test.describe("Full Shop Run", () => {
     // Write Excel results (same pattern as src/lib/excel.ts buildExcel)
     const xlsxPath = path.join(RESULTS_DIR, `full-shop-run-${TS}.xlsx`);
     const wb = new ExcelJS.Workbook();
-    wb.creator = "HissaabBook E2E";
+    wb.creator = "MedStock E2E";
     wb.created = new Date();
     const ws = wb.addWorksheet("Results");
     const header = ["Step", "ID", "Feature", "Screen", "Operation", "Expected", "Actual", "Status", "Error"];

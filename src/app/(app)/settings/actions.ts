@@ -164,7 +164,7 @@ export async function restoreBackup(_prev: SimpleFormState, formData: FormData):
  status:"error",
  message:
  result.code ==="bad_backup"
- ?"That file is not a HissaabBook backup for this shop."
+ ?"That file is not a MedStock backup for this shop."
  :"The backup could not be restored.",
  };
  }

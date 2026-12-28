@@ -118,8 +118,8 @@ export function AboutPanel({ roleName }: { roleName: string }) {
  return (
  <Card className="max-w-2xl">
  <CardHeader>
- <CardTitle>About HissaabBook</CardTitle>
- <p className={muted}>Web edition of the HissaabBook desktop app, on Next.js and PostgreSQL.</p>
+ <CardTitle>About MedStock</CardTitle>
+ <p className={muted}>Web edition of the MedStock desktop app, on Next.js and PostgreSQL.</p>
  </CardHeader>
  <CardBody className="space-y-3 text-sm text-[var(--text)]">
  <p>Version 0.1.0. Your role on this shop: <strong className="text-[var(--text)]">{roleName}</strong>.</p>

@@ -37,7 +37,7 @@ const genericGuide: ScreenGuide = {
 export const screenGuides: Record<string, ScreenGuide> = {
   "/login": {
   label: "Sign in",
-  summary: "Use your shop login to enter HissaabBook.",
+  summary: "Use your shop login to enter MedStock.",
   steps: [
   {
   id: "login-form",

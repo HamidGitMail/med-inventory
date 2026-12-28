@@ -22,7 +22,7 @@ async function main() {
       state: "Maharashtra",
       pin: "411001",
       phone: "020-1234-5678",
-      email: "demo@hissaabbook.local",
+      email: "demo@MedStock.local",
       greeting: "Welcome back",
       isDistributor: false,
     },

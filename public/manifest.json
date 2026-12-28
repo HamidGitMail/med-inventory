@@ -1,6 +1,6 @@
 {
-  "name": "HissaabBook",
-  "short_name": "HissaabBook",
+  "name": "MedStock",
+  "short_name": "MedStock",
   "description": "Shop accounting for items, invoices, bills and payments.",
   "start_url": "/dashboard",
   "display": "standalone",

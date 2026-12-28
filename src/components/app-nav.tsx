@@ -292,7 +292,7 @@ function AppNav({
  {!collapsed && (
  <span className="min-w-0 flex-1 leading-tight">
  <span className="block font-heading text-[15px] font-semibold tracking-tight text-[var(--text)]">
- HissaabBook
+ MedStock
  </span>
  <span className="block truncate text-xs text-[var(--text-muted)]">
  {shopName}
@@ -400,7 +400,7 @@ function AppNav({
  </span>
  <div className="leading-tight">
  <p className="font-heading text-sm font-semibold tracking-tight text-[var(--text)]">
- HissaabBook
+ MedStock
  </p>
  <p className="max-w-[10rem] truncate text-xs text-[var(--text-muted)]">
  {shopName}

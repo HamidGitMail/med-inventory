@@ -1,6 +1,6 @@
-# HissaabBook Web
+# MedStock Web
 
-The HissaabBook desktop app (WinForms + Microsoft Access) rebuilt as a multi-tenant
+The MedStock desktop app (WinForms + Microsoft Access) rebuilt as a multi-tenant
 web app: **Next.js 16 App Router · React 19 · TypeScript · Tailwind v4 · Prisma · PostgreSQL**.
 
 The original .NET solution in the repository root is left untouched; this is a rewrite, not a
@@ -39,7 +39,7 @@ npm install
 Create the database (any local PostgreSQL 14+ works):
 
 ```sql
-CREATE DATABASE hissaabbook;
+CREATE DATABASE MedStock;
 ```
 
 Copy `.env.example` to `.env` and set `DATABASE_URL` plus a real `AUTH_SECRET`

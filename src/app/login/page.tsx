@@ -40,7 +40,7 @@ export default async function LoginPage({
  <span className="grid h-10 w-10 place-items-center rounded-[var(--radius)] bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-glow">
  <Boxes size={20} />
  </span>
- <span className="text-lg font-semibold tracking-tight">HissaabBook</span>
+ <span className="text-lg font-semibold tracking-tight">MedStock</span>
  </div>
 
  <div className="relative max-w-lg">
@@ -75,7 +75,7 @@ export default async function LoginPage({
  </div>
 
  <p className="relative text-xs text-[var(--text-muted)]">
- Ported from HissaabBook Desktop · Access → PostgreSQL
+ Ported from MedStock Desktop · Access → PostgreSQL
  </p>
  </div>
 
@@ -86,7 +86,7 @@ export default async function LoginPage({
  <Boxes size={22} />
  </span>
  <span className="text-lg font-semibold tracking-tight text-[var(--text)]">
- HissaabBook
+ MedStock
  </span>
  </div>
 

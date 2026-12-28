@@ -20,7 +20,7 @@ export async function GET(request: Request) {
    getSettings(session.shopId),
  ]);
 
- const companyName = escapeHtml(settings?.name ??"HissaabBook Shop");
+ const companyName = escapeHtml(settings?.name ??"MedStock Shop");
 
  let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<ENVELOPE>\n<HEADER><TALLYREQUEST>Import Data</TALLYREQUEST></HEADER>\n<BODY><IMPORTDATA><REQUESTDESC><REPORTNAME>Vouchers</REPORTNAME><STATICVARIABLES><SVCURRENTCOMPANY>${companyName}</SVCURRENTCOMPANY></STATICVARIABLES></REQUESTDESC><REQUESTDATA>\n`;
 

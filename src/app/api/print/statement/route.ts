@@ -38,7 +38,7 @@ export async function GET(request: Request) {
  lastName: account.last_name,
  parent: account.parent,
  });
- const shopName = shop?.name ??"HissaabBook";
+ const shopName = shop?.name ??"MedStock";
  const balanceDue = Number(balances?.balance ?? 0);
  const held = customer ? Number(balances?.retainer_available ?? 0) : Number(balances?.credit_available ?? 0);
 

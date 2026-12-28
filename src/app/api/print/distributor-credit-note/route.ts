@@ -15,7 +15,7 @@ export async function GET(request: Request) {
  const name = account ? accountDisplayName({ salutation: account.salutation, firstName: account.first_name, middleName: account.middle_name, lastName: account.last_name, parent: account.parent }) : note.account_id;
  const body = `
  ${shopHeader({
- name: shop?.name ??"HissaabBook",
+ name: shop?.name ??"MedStock",
  address: settings?.address,
  city: settings?.city,
  phone: settings?.phone,

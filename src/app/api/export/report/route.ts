@@ -53,12 +53,12 @@ export async function GET(request: Request) {
  return new NextResponse(new Blob([buffer as BlobPart]), {
  headers: {
 "content-type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-"content-disposition": `attachment; filename="hissaabbook-report-${range}.xlsx"`,
+"content-disposition": `attachment; filename="MedStock-report-${range}.xlsx"`,
 "cache-control":"no-store",
  },
  });
  }
 
  const csv = rows.map((row) => row.map(csvEscape).join(",")).join("\n");
- return new NextResponse(csv, { headers: {"content-type":"text/csv; charset=utf-8","content-disposition": `attachment; filename="hissaabbook-report-${range}.csv"` } });
+ return new NextResponse(csv, { headers: {"content-type":"text/csv; charset=utf-8","content-disposition": `attachment; filename="MedStock-report-${range}.csv"` } });
 }

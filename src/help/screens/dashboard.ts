@@ -14,7 +14,7 @@ const help: ScreenHelp = {
     { field: "Recently updated items", meaning: "Last 5 items changed in the catalogue", required: false, rules: "Shows name, group, pack and updated date", example: "Amoxicillin · Antibiotics · 25 Dec 2026" },
   ],
   howItWorks: [
-    "Open HissaabBook and you land here after login (or after selecting a shop).",
+    "Open MedStock and you land here after login (or after selecting a shop).",
     "The KPI cards count all items, groups, accounts, invoices, bills and payments in the current shop.",
     "Stock alerts show expired batches first, then near-expiry, then low-stock. Only the top 6 are listed; click 'Review stock' to see all.",
     "Expiry value at risk summarises the financial exposure from expired and expiring stock, broken down by MRP and cost.",

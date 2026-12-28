@@ -24,12 +24,12 @@ const dmSerif = DM_Serif_Display({
 
 export const metadata: Metadata = {
  title: {
- default:"HissaabBook",
- template:"%s · HissaabBook",
+ default:"MedStock",
+ template:"%s · MedStock",
  },
  description:"Shop accounting for items, invoices, bills and payments.",
  manifest:"/manifest.json",
- appleWebApp: { capable: true, statusBarStyle:"default", title:"HissaabBook" },
+ appleWebApp: { capable: true, statusBarStyle:"default", title:"MedStock" },
 };
 
 export const viewport: Viewport = {

@@ -5,7 +5,7 @@ create or replace function hb_shop_backup(p_shop_id text)
 returns jsonb
 language sql stable as $$
   select jsonb_build_object(
-    'format', 'hissaabbook-backup',
+    'format', 'MedStock-backup',
     'version', 2,
     'shopId', p_shop_id,
     'createdAt', now(),
@@ -50,7 +50,7 @@ returns jsonb
 language plpgsql
 as $$
 begin
-  if p_data->>'format' is distinct from 'hissaabbook-backup' or p_data->>'shopId' is distinct from p_shop_id then
+  if p_data->>'format' is distinct from 'MedStock-backup' or p_data->>'shopId' is distinct from p_shop_id then
     return jsonb_build_object('ok', false, 'code', 'bad_backup');
   end if;
 

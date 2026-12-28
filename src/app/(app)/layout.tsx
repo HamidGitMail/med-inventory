@@ -1,11 +1,13 @@
 import Link from"next/link";
 import { cookies } from"next/headers";
+import { redirect } from"next/navigation";
 import type { Alert } from"@/components/ui/notification-bell";
 import { AppShell } from"@/components/app-nav";
 import { CurrencyProvider } from"@/components/currency-context";
 import { LabelsProvider } from"@/components/labels-context";
 import { requireSession, getModuleAccess } from"@/lib/auth";
 import { getLabelMap, getShop, getUserStatus, listGlobalSettings, listStockAlerts, listUserShops } from"@/lib/procedures";
+import { prisma } from"@/lib/prisma";
 import { formatDate, setCurrency, setTimezone } from"@/lib/utils";
 
 // Auth and shop data are read per request, so this segment may block.
@@ -18,6 +20,15 @@ export default async function AppLayout({
 }) {
  const session = await requireSession();
  setTimezone((await cookies()).get("tz")?.value);
+
+ if (!session.isSuperAdmin && session.shopId) {
+ const activeSub = await prisma.subscription.findFirst({
+ where: { shopId: session.shopId, status: "ACTIVE", expiresAt: { gte: new Date() } },
+ });
+ if (!activeSub) {
+ redirect("/subscribe?plan=monthly&expired=1");
+ }
+ }
 
  const [shop, globalRows, status, accessMap, userShops, labelMap] = await Promise.all([
  getShop(session.shopId),

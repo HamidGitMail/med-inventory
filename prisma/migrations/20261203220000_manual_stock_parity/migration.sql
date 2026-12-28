@@ -1,5 +1,5 @@
 -- Legacy receive-item parity: Manual bills/invoices must NOT touch store stock.
--- (HissaabBook BillDetail/InvoiceDetail set IsManual=true and skip ItemsAvailable;
+-- (MedStock BillDetail/InvoiceDetail set IsManual=true and skip ItemsAvailable;
 --  delete handlers also skip restoration for manual documents.)
 -- Also consult the *old* document type on edit so switching type reverses the
 -- right stock (e.g. manual -> normal should not subtract stock that was never added).
