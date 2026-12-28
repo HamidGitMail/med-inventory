@@ -4,6 +4,7 @@ import { ACCESS, MODULE } from"@/lib/modules";
 import { getCustomerCreditNote, getCustomerCreditNoteDetails, getLabelMap, getShop, getAccount, getSettings, hasShopLogo } from"@/lib/procedures";
 import { accountDisplayName } from"@/lib/accounts";
 import { dateStr, escapeHtml, money, partyRows, printPage, shopHeader } from"@/lib/print";
+import { whatsappLink } from"@/lib/share";
 
 export async function GET(request: Request) {
  const session = await requireAccess(MODULE.CREDIT_NOTES, ACCESS.READ);
@@ -53,6 +54,11 @@ export async function GET(request: Request) {
  <div><span>Balance</span><span>${money(note.balance)}</span></div>
  </div>`;
 
- const toolbarExtra = `<a href="/api/print/credit-note?id=${escapeHtml(encodeURIComponent(id!))}&paper=${thermal ? "a4" : "thermal"}">${thermal ? "A4 layout" : "80 mm receipt"}</a>`;
+ const shopName = shop?.name ?? "MedStock";
+ const message = `Credit note CN-${note.credit_note_number} from ${shopName} dated ${dateStr(note.note_date)}: total ${money(note.note_amount)}, balance ${money(note.balance)}.`;
+ const toolbarExtra = [
+  `<a href="/api/print/credit-note?id=${escapeHtml(encodeURIComponent(id!))}&paper=${thermal ? "a4" : "thermal"}">${thermal ? "A4 layout" : "80 mm receipt"}</a>`,
+  `<a href="${escapeHtml(whatsappLink(account?.mobile || account?.phone, message))}" target="_blank" rel="noreferrer">WhatsApp</a>`,
+ ].join("");
  return new NextResponse(printPage(`Credit note ${note.credit_note_number}`, body, { paper: thermal ? "thermal" : "a4", toolbarExtra }), { headers: {"content-type":"text/html; charset=utf-8" } });
 }

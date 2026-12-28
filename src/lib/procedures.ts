@@ -1936,6 +1936,33 @@ export async function gstr1Hsn(shopId: string, from: string, to: string) {
 }
 
 // ---------------------------------------------------------------------------
+// GSTR-3B summary
+// ---------------------------------------------------------------------------
+
+export type Gstr3bSummary = {
+  outward_taxable: number; outward_igst: number; outward_cgst: number; outward_sgst: number;
+  inward_taxable: number; inward_igst: number; inward_cgst: number; inward_sgst: number;
+  net_igst: number; net_cgst: number; net_sgst: number; net_tax: number;
+};
+
+export async function gstr3bSummary(shopId: string, from: string, to: string): Promise<Gstr3bSummary> {
+  const [invoices] = await prisma.$queryRaw<{ taxable: number; igst: number; cgst: number; sgst: number }[]>(
+    Prisma.sql`SELECT COALESCE(SUM("totalAmount"), 0)::float8 as taxable, COALESCE(SUM("totalIgst"), 0)::float8 as igst, COALESCE(SUM("totalCgst"), 0)::float8 as cgst, COALESCE(SUM("totalSgst"), 0)::float8 as sgst FROM "Invoice" WHERE "shopId" = ${shopId} AND "invoiceDate" >= ${from}::date AND "invoiceDate" <= ${to}::date`
+  );
+  const [bills] = await prisma.$queryRaw<{ taxable: number; igst: number; cgst: number; sgst: number }[]>(
+    Prisma.sql`SELECT COALESCE(SUM("totalAmount"), 0)::float8 as taxable, COALESCE(SUM("totalIgst"), 0)::float8 as igst, COALESCE(SUM("totalCgst"), 0)::float8 as cgst, COALESCE(SUM("totalSgst"), 0)::float8 as sgst FROM "Bill" WHERE "shopId" = ${shopId} AND "billDate" >= ${from}::date AND "billDate" <= ${to}::date`
+  );
+  const o = invoices ?? { taxable: 0, igst: 0, cgst: 0, sgst: 0 };
+  const i = bills ?? { taxable: 0, igst: 0, cgst: 0, sgst: 0 };
+  return {
+    outward_taxable: o.taxable, outward_igst: o.igst, outward_cgst: o.cgst, outward_sgst: o.sgst,
+    inward_taxable: i.taxable, inward_igst: i.igst, inward_cgst: i.cgst, inward_sgst: i.sgst,
+    net_igst: Math.max(o.igst - i.igst, 0), net_cgst: Math.max(o.cgst - i.cgst, 0), net_sgst: Math.max(o.sgst - i.sgst, 0),
+    net_tax: Math.max(o.igst - i.igst, 0) + Math.max(o.cgst - i.cgst, 0) + Math.max(o.sgst - i.sgst, 0),
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Top items by margin
 // ---------------------------------------------------------------------------
 

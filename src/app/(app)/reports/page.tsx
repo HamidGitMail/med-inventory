@@ -11,6 +11,7 @@ import {
  gstr1B2b,
  gstr1B2c,
  gstr1Hsn,
+ gstr3bSummary,
  hsnSummary,
  itemSalesReport,
  profitLoss,
@@ -43,6 +44,7 @@ const views = [
  { key:"valuation", label:"Stock valuation" },
  { key:"hsn", label:"GST / HSN" },
  { key:"gstr1", label:"GSTR-1" },
+ { key:"gstr3b", label:"GSTR-3B" },
  { key:"ageing", label:"Ageing" },
  { key:"day-book", label:"Day book" },
  { key:"profit-loss", label:"Profit & loss" },
@@ -172,6 +174,7 @@ export default async function ReportsPage({
  const gstr1b2b = activeView ==="gstr1" && bounds.from && bounds.to ? await gstr1B2b(session.shopId, bounds.from, bounds.to) : null;
  const gstr1b2c = activeView ==="gstr1" && bounds.from && bounds.to ? await gstr1B2c(session.shopId, bounds.from, bounds.to) : null;
  const gstr1hsn = activeView ==="gstr1" && bounds.from && bounds.to ? await gstr1Hsn(session.shopId, bounds.from, bounds.to) : null;
+ const gstr3b = activeView ==="gstr3b" && bounds.from && bounds.to ? await gstr3bSummary(session.shopId, bounds.from, bounds.to) : null;
  const deadStock = activeView ==="dead-stock" ? await deadStockReport(session.shopId) : null;
  const topMargin = activeView ==="top-margin" ? await topItemsByMargin(session.shopId, bounds.from, bounds.to) : null;
 
@@ -482,6 +485,27 @@ export default async function ReportsPage({
  </tr>
  ))
  )}
+ </ReportTable>
+ </CardBody>
+ </Card>
+ ) : null}
+
+ {activeView ==="gstr3b" && !bounds.from ? (
+ <Card><CardBody className="px-4 py-8 text-center text-sm text-[var(--text-muted)]">Select a date range to generate GSTR-3B summary.</CardBody></Card>
+ ) : null}
+
+ {gstr3b ? (
+ <Card>
+ <CardHeader className="flex flex-wrap items-center justify-between gap-3">
+ <CardTitle>GSTR-3B summary</CardTitle>
+ <a href={`/api/export/gstr3b?from=${bounds.from}&to=${bounds.to}`} className="inline-flex items-center gap-1 rounded bg-[var(--color-teal)] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--color-teal-light)]" download>Download JSON</a>
+ </CardHeader>
+ <CardBody className="p-0">
+ <ReportTable head={["Section","Description","Taxable value","IGST","CGST","SGST"]}>
+ <tr><td className={cell}>3.1</td><td className={cell}>Outward taxable supplies</td><td className={cellRight}>{money(gstr3b.outward_taxable)}</td><td className={cellRight}>{money(gstr3b.outward_igst)}</td><td className={cellRight}>{money(gstr3b.outward_cgst)}</td><td className={cellRight}>{money(gstr3b.outward_sgst)}</td></tr>
+ <tr><td className={cell}>4A</td><td className={cell}>ITC Available (from purchases)</td><td className={cellRight}>{money(gstr3b.inward_taxable)}</td><td className={cellRight}>{money(gstr3b.inward_igst)}</td><td className={cellRight}>{money(gstr3b.inward_cgst)}</td><td className={cellRight}>{money(gstr3b.inward_sgst)}</td></tr>
+ <tr className="font-semibold bg-[var(--row-hover)]"><td className={cell}>5</td><td className={cell}>Tax payable (output − ITC)</td><td className={cellRight}></td><td className={cellRight}>{money(gstr3b.net_igst)}</td><td className={cellRight}>{money(gstr3b.net_cgst)}</td><td className={cellRight}>{money(gstr3b.net_sgst)}</td></tr>
+ <tr className="font-bold bg-[var(--row-hover)]"><td className={cell} colSpan={2}>Total tax payable</td><td className={cellRight} colSpan={4}>{money(gstr3b.net_tax)}</td></tr>
  </ReportTable>
  </CardBody>
  </Card>

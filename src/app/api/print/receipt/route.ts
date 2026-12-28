@@ -4,6 +4,7 @@ import { accountDisplayName } from"@/lib/accounts";
 import { requireAccess } from"@/lib/auth";
 import { ACCESS, MODULE } from"@/lib/modules";
 import { dateStr, escapeHtml, money, partyRows, printPage, shopHeader } from"@/lib/print";
+import { whatsappLink } from"@/lib/share";
 import {
  getAccount,
  getPayment,
@@ -77,7 +78,12 @@ export async function GET(request: Request) {
  <div><span>Kept as ${kind ==="customer" ?"retainer" :"credit"}</span><span>${money(payment.unused)}</span></div>
  </div>`;
 
- const toolbarExtra = `<a href="/api/print/receipt?id=${escapeHtml(encodeURIComponent(id!))}&kind=${kind}&paper=${thermal ? "a4" : "thermal"}">${thermal ? "A4 layout" : "80 mm receipt"}</a>`;
+ const shopName = shop?.name ?? "MedStock";
+ const message = `${title} ${payment.receipt_no ?? ""} from ${shopName} dated ${dateStr(payment.payment_date)}: amount ${money(payment.amount)}.`;
+ const toolbarExtra = [
+  `<a href="/api/print/receipt?id=${escapeHtml(encodeURIComponent(id!))}&kind=${kind}&paper=${thermal ? "a4" : "thermal"}">${thermal ? "A4 layout" : "80 mm receipt"}</a>`,
+  `<a href="${escapeHtml(whatsappLink(account?.mobile || account?.phone, message))}" target="_blank" rel="noreferrer">WhatsApp</a>`,
+ ].join("");
  return new NextResponse(printPage(title, body, { paper: thermal ? "thermal" : "a4", toolbarExtra }), {
  headers: {"content-type":"text/html; charset=utf-8" },
  });

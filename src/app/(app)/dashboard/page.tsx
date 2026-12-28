@@ -206,6 +206,51 @@ export default async function DashboardPage() {
  </Card>
  ) : null}
 
+ {lowStock.length > 0 ? (
+ <Card className="overflow-hidden" data-guide="dashboard-reorder">
+ <CardHeader className="flex flex-wrap items-center justify-between gap-3">
+ <div>
+ <CardTitle>Reorder suggestions</CardTitle>
+ <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+ {lowStock.length} item{lowStock.length === 1 ? "" : "s"} below reorder level
+ </p>
+ </div>
+ <Link
+ href="/stock"
+ className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[var(--color-teal)] transition-colors hover:text-[var(--color-teal-light)]"
+ >
+ View stock <ArrowRight size={13} />
+ </Link>
+ </CardHeader>
+ <CardBody className="p-0">
+ <table className="w-full text-left text-sm">
+ <thead><tr className="border-b border-[var(--border)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-faint)]">
+ <th className="px-5 py-2.5">{cl.ITEM}</th>
+ <th className="px-3 py-2.5 text-right">In stock</th>
+ <th className="px-3 py-2.5 text-right">Reorder at</th>
+ <th className="px-5 py-2.5 text-right">Suggested order</th>
+ </tr></thead>
+ <tbody className="divide-y divide-[var(--border)]">
+ {lowStock.slice(0, 10).map((item, i) => {
+ const current = Number(item.qty);
+ const level = Number(item.threshold);
+ const suggest = Math.max(level - current, 0);
+ return (
+ <tr key={`${item.item_id}-${item.batch ?? i}`} className="hover:bg-[var(--row-hover)]">
+ <td className="px-5 py-2.5 font-medium text-[var(--text)]">{item.item_name}{item.batch ? <span className="ml-1 text-xs text-[var(--text-muted)]">· {item.batch}</span> : null}</td>
+ <td className="px-3 py-2.5 text-right tabular-nums text-[var(--text)]">{current}{item.units ? <span className="ml-0.5 text-xs text-[var(--text-muted)]">({item.units})</span> : null}</td>
+ <td className="px-3 py-2.5 text-right tabular-nums text-[var(--text-muted)]">{level}</td>
+ <td className="px-5 py-2.5 text-right"><Badge tone="amber">{suggest}</Badge></td>
+ </tr>
+ );
+ })}
+ </tbody>
+ </table>
+ {lowStock.length > 10 ? <p className="border-t border-[var(--border)] px-5 py-2.5 text-xs text-[var(--text-muted)]">+ {lowStock.length - 10} more items</p> : null}
+ </CardBody>
+ </Card>
+ ) : null}
+
  {expiryRisk && (Number(expiryRisk.expired_value) > 0 || Number(expiryRisk.expiring_value) > 0) ? (
  <Card data-guide="dashboard-expiry-risk">
  <CardHeader>
