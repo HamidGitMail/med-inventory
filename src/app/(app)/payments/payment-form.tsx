@@ -7,10 +7,11 @@ import * as yup from "yup";
 import { Button } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { QuickAddModal } from "@/components/ui/quick-add-modal";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { dateInput, formatMoney } from "@/lib/utils";
 import { paymentMethodLabel } from "@/lib/validation";
-
+import { quickAddAccount, searchAccounts } from "../quick-add-actions";
 
 import { paymentAccountBalance, paymentOpenDocuments, savePayment, type FormState } from "./actions";
 
@@ -60,6 +61,10 @@ export function PaymentForm({
     action: formAction,
     state,
   });
+
+  const [localAccounts, setLocalAccounts] = useState(accounts);
+  const [addAccountOpen, setAddAccountOpen] = useState(false);
+  const [addAccountSearch, setAddAccountSearch] = useState("");
 
   const [availableCredit, setAvailableCredit] = useState(() => {
     const sel = accounts.find((a) => a.id === (initialAccountId || accounts[0]?.id));
@@ -121,6 +126,7 @@ export function PaymentForm({
   const overAllocated = allocated > paymentAmount + 0.01;
 
   return (
+    <>
     <AppForm form={form} className="space-y-4">
       <RequiredFieldsNote />
       <input type="hidden" name="kind" value={kind} />
@@ -130,11 +136,14 @@ export function PaymentForm({
         <SearchableSelect
           {...bind(form, "accountId")}
           placeholder="Search account..."
-          options={accounts.map((a) => ({ value: a.id, label: a.name, detail: a.code }))}
+          options={localAccounts.map((a) => ({ value: a.id, label: a.name, detail: a.code }))}
           onChange={(e) => {
             form.handleChange(e);
             if (!e.target.value) { setDocs([]); setApplied({}); }
           }}
+          onAdd={(q) => { setAddAccountSearch(q); setAddAccountOpen(true); }}
+          addLabel={kind === "customer" ? "Add customer" : "Add distributor"}
+          onSearch={async (q) => { const r = await searchAccounts(kind, q); return r.map((a) => ({ value: a.id, label: a.name, detail: a.code })); }}
         />
       </Field>
 
@@ -243,5 +252,23 @@ export function PaymentForm({
         <Save size={16} /> {form.isSubmitting ? "Saving..." : "Save payment"}
       </Button>
     </AppForm>
+
+    <QuickAddModal
+      open={addAccountOpen}
+      onClose={() => setAddAccountOpen(false)}
+      title={`Quick add ${kind}`}
+      fields={[
+        { name: "name", label: "Name", required: true, placeholder: `${kind === "customer" ? "Customer" : "Distributor"} name`, defaultValue: addAccountSearch },
+        { name: "phone", label: "Phone", placeholder: "Mobile number" },
+      ]}
+      onSave={async (vals) => {
+        const res = await quickAddAccount({ type: kind === "customer" ? "CUSTOMER" : "DISTRIBUTOR", name: vals.name, phone: vals.phone });
+        if (!res.ok) return res.message;
+        setLocalAccounts((prev) => [...prev, { id: res.id, name: res.name, code: res.code ?? "", creditBalance: 0 }]);
+        form.handleChange({ target: { name: "accountId", value: res.id } });
+        return null;
+      }}
+    />
+    </>
   );
 }

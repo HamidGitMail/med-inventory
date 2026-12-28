@@ -69,7 +69,7 @@ export default async function CustomerCreditNotesPage({ searchParams }: { search
  </ScrollableTable>
  <Card data-guide="credit-notes-form">
  <CardHeader className="flex-row items-center justify-between gap-3"><div><CardTitle>{editing ? `Edit CN-${editing.credit_note_number}` :"New credit note"}</CardTitle><p className="mt-0.5 text-xs text-[var(--text-muted)]">Credit note reduces the customer&apos;s balance.</p></div>{editing ? <Link href="/credit-notes" className="text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)]">Cancel</Link> : null}</CardHeader>
- <CardBody><CustomerCreditNoteForm note={editingDefaults} lines={lines} accounts={accounts} items={items.map(i=>({name:i.name, pack:i.pack, source:i.source}))} restrictions={restrictions} history={history} nextNumber={nextNumber} /></CardBody>
+ <CardBody><CustomerCreditNoteForm note={editingDefaults} lines={lines} accounts={(() => { const top = accounts.slice(0, 50); const eId = editingDefaults?.accountId; if (eId && !top.some(a => a.id === eId)) { const f = accounts.find(a => a.id === eId); if (f) top.unshift(f); } return top; })()} items={items.slice(0, 50).map(i=>({name:i.name, pack:i.pack, source:i.source}))} restrictions={restrictions} history={history} nextNumber={nextNumber} /></CardBody>
  </Card>
  </SplitWorkspace>
  </div>

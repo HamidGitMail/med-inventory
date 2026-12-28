@@ -367,8 +367,8 @@ export default async function BillsPage({
  key={editing?.id ?? `new-${nextNumber ?? 0}`}
  bill={editing}
  lines={lines}
- accounts={accounts}
- items={items.map((item) => ({ name: item.name, pack: item.pack, source: item.source, salt: item.salt }))}
+ accounts={(() => { const top = accounts.slice(0, 50); const editAccId = editing?.accountId; if (editAccId && !top.some(a => a.id === editAccId)) { const found = accounts.find(a => a.id === editAccId); if (found) top.unshift(found); } return top; })()}
+ items={items.slice(0, 50).map((item) => ({ name: item.name, pack: item.pack, source: item.source, salt: item.salt }))}
  restrictions={restrictions}
  quickPhone={quickBill?.phone ??""}
  quickAddress={quickBill?.address ??""}

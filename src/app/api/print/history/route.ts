@@ -19,6 +19,7 @@ export async function GET(request: Request) {
   const session = await requireAccess(MODULE.REPORTS, ACCESS.READ);
   const params = new URL(request.url).searchParams;
   const type = params.get("type");
+  const thermal = params.get("paper") === "thermal";
 
   let title: string;
   let heading: string;
@@ -33,13 +34,19 @@ export async function GET(request: Request) {
       .map((row) => {
         const qty = Number(row.qty);
         const qtyText = `${qty > 0 ? "+" : ""}${qty}${row.units ? ` (${row.units})` : ""}`;
-        return `<tr><td>${dateStr(row.move_date)}</td><td>${escapeHtml(row.move_type)}</td><td>${escapeHtml(row.reference)}</td><td>${escapeHtml(row.party)}</td><td class="right">${escapeHtml(qtyText)}</td><td>${escapeHtml(row.batch ?? "—")}</td><td class="right">${money(row.amount)}</td></tr>`;
+        return thermal
+          ? `<tr><td>${dateStr(row.move_date)}</td><td>${escapeHtml(row.move_type)}</td><td class="right">${escapeHtml(qtyText)}</td><td class="right">${money(row.amount)}</td></tr>`
+          : `<tr><td>${dateStr(row.move_date)}</td><td>${escapeHtml(row.move_type)}</td><td>${escapeHtml(row.reference)}</td><td>${escapeHtml(row.party)}</td><td class="right">${escapeHtml(qtyText)}</td><td>${escapeHtml(row.batch ?? "—")}</td><td class="right">${money(row.amount)}</td></tr>`;
       })
       .join("");
     title = `Item history - ${name}`;
     heading = "Item history";
     subject = `<div><span>Item:</span> <strong>${escapeHtml(name)}</strong></div>`;
-    table = `<table><thead><tr><th>Date</th><th>Type</th><th>Ref</th><th>Party</th><th class="right">Qty</th><th>Batch</th><th class="right">Amount</th></tr></thead><tbody>
+    table = thermal
+      ? `<table><thead><tr><th>Date</th><th>Type</th><th class="right">Qty</th><th class="right">Amount</th></tr></thead><tbody>
+      ${lines || '<tr><td colspan="4" class="muted">No history found.</td></tr>'}
+      </tbody></table>`
+      : `<table><thead><tr><th>Date</th><th>Type</th><th>Ref</th><th>Party</th><th class="right">Qty</th><th>Batch</th><th class="right">Amount</th></tr></thead><tbody>
       ${lines || '<tr><td colspan="7" class="muted">No history found.</td></tr>'}
       </tbody></table>`;
   } else if (type === "customer" || type === "distributor") {
@@ -62,14 +69,20 @@ export async function GET(request: Request) {
       .map((row) => {
         const debit = Number(row.debit);
         const credit = Number(row.credit);
-        return `<tr><td>${dateStr(row.entry_date)}</td><td>${escapeHtml(row.entry_type)}</td><td>${escapeHtml(row.reference)}</td><td class="right">${debit > 0 ? money(debit) : "—"}</td><td class="right">${credit > 0 ? money(credit) : "—"}</td><td class="right">${money(row.balance)}</td><td>${escapeHtml(row.memo ?? "")}</td></tr>`;
+        return thermal
+          ? `<tr><td>${dateStr(row.entry_date)}</td><td>${escapeHtml(row.entry_type)}</td><td class="right">${debit > 0 ? money(debit) : "—"}</td><td class="right">${credit > 0 ? money(credit) : "—"}</td><td class="right">${money(row.balance)}</td></tr>`
+          : `<tr><td>${dateStr(row.entry_date)}</td><td>${escapeHtml(row.entry_type)}</td><td>${escapeHtml(row.reference)}</td><td class="right">${debit > 0 ? money(debit) : "—"}</td><td class="right">${credit > 0 ? money(credit) : "—"}</td><td class="right">${money(row.balance)}</td><td>${escapeHtml(row.memo ?? "")}</td></tr>`;
       })
       .join("");
     const label = customer ? "Customer" : "Distributor";
     title = `${label} ledger - ${name}`;
     heading = `${label} ledger`;
     subject = `<div><span>${label}:</span> <strong>${escapeHtml(name)}</strong> (${escapeHtml(account.code)})</div>`;
-    table = `<table><thead><tr><th>Date</th><th>Type</th><th>Ref</th><th class="right">Debit</th><th class="right">Credit</th><th class="right">Balance</th><th>Memo</th></tr></thead><tbody>
+    table = thermal
+      ? `<table><thead><tr><th>Date</th><th>Type</th><th class="right">Debit</th><th class="right">Credit</th><th class="right">Balance</th></tr></thead><tbody>
+      ${lines || '<tr><td colspan="5" class="muted">No transactions found.</td></tr>'}
+      </tbody></table>`
+      : `<table><thead><tr><th>Date</th><th>Type</th><th>Ref</th><th class="right">Debit</th><th class="right">Credit</th><th class="right">Balance</th><th>Memo</th></tr></thead><tbody>
       ${lines || '<tr><td colspan="7" class="muted">No transactions found.</td></tr>'}
       </tbody></table>`;
   } else {
@@ -95,7 +108,10 @@ export async function GET(request: Request) {
     <div class="meta">${subject}<div><span>Printed:</span> ${dateStr(new Date())}</div></div>
     ${table}`;
 
-  return new NextResponse(printPage(title, body), {
+  const toggleParams = new URLSearchParams(params);
+  toggleParams.set("paper", thermal ? "a4" : "thermal");
+  const toolbarExtra = `<a href="/api/print/history?${escapeHtml(toggleParams.toString())}">${thermal ? "A4 layout" : "80 mm receipt"}</a>`;
+  return new NextResponse(printPage(title, body, { paper: thermal ? "thermal" : "a4", toolbarExtra }), {
     headers: { "content-type": "text/html; charset=utf-8" },
   });
 }

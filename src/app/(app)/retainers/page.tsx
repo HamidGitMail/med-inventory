@@ -170,7 +170,7 @@ export default async function RetainersPage({
  <Link href="/retainers" className="text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)]">Close</Link>
  </CardHeader>
  <CardBody>
- {accountOptions.length === 0 ? <p className="text-sm text-[var(--text-muted)]">Add a customer account first.</p> : <RetainerForm accounts={accountOptions} initialDocs={initialDocs} />}
+ {accountOptions.length === 0 ? <p className="text-sm text-[var(--text-muted)]">Add a customer account first.</p> : <RetainerForm accounts={accountOptions.slice(0, 50)} initialDocs={initialDocs} />}
  </CardBody>
  </Card>
  </SplitWorkspace>

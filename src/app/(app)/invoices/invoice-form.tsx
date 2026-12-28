@@ -2,7 +2,7 @@
 
 import React from"react";
 import Link from"next/link";
-import { useActionState, useMemo, useState } from"react";
+import { useActionState, useCallback, useMemo, useRef, useState } from"react";
 import { Plus, Save, Trash2, X } from "lucide-react";
 import { useIsMobile, MobileLineCard, MobileRow, MobileField, MobileValue, MobileAddLine } from "@/components/ui/mobile-line-editor";
 import * as yup from "yup";
@@ -10,13 +10,15 @@ import * as yup from "yup";
 import { Button, buttonClasses } from"@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { QuickAddModal, type QuickAddField } from "@/components/ui/quick-add-modal";
 import { AppForm, bind, defaultFormData, fieldError, useServerForm } from "@/components/ui/app-form";
 import { useLabels } from"@/components/labels-context";
 import { dateInput, formatMoney } from"@/lib/utils";
 import { itemPrice, lineSavings, priceFromStored, repriceLine } from "@/lib/line-pricing";
 import { paymentMethodLabel, tenderMethods } from "@/lib/validation";
 
-import { lookupItemDefaults } from"../items/actions";
+import { lookupItemDefaults, searchItems } from"../items/actions";
+import { quickAddAccount, quickAddItem, searchAccounts } from "../quick-add-actions";
 
 import { saveInvoice, type FormState } from"./actions";
 
@@ -179,6 +181,29 @@ export function InvoiceForm({
  const isMobile = useIsMobile();
  const [linesTouched, setLinesTouched] = useState(false);
  const [submitAttempted, setSubmitAttempted] = useState(false);
+ const [localAccounts, setLocalAccounts] = useState(accounts);
+ const [localItems, setLocalItems] = useState(items);
+ const [addAccountOpen, setAddAccountOpen] = useState(false);
+ const [addAccountSearch, setAddAccountSearch] = useState("");
+ const [addItemOpen, setAddItemOpen] = useState(false);
+ const [addItemSearch, setAddItemSearch] = useState("");
+ const [searchResults, setSearchResults] = useState<typeof items>([]);
+ const searchTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+ const lastQuery = useRef("");
+
+ const doSearch = useCallback((query: string) => {
+  if (searchTimer.current) clearTimeout(searchTimer.current);
+  lastQuery.current = query;
+  if (query.length < 3) { setSearchResults([]); return; }
+  searchTimer.current = setTimeout(() => {
+   searchItems(query).then((results) => { if (lastQuery.current === query) setSearchResults(results); });
+  }, 2000);
+ }, []);
+
+ const allItems = useMemo(() => {
+  const seen = new Set(localItems.map((i) => i.name));
+  return [...localItems, ...searchResults.filter((r) => !seen.has(r.name))];
+ }, [localItems, searchResults]);
 
  const form = useServerForm<Record<string, string>>({
    initialValues: {
@@ -220,7 +245,7 @@ export function InvoiceForm({
  const showLineEditor = !isManual;
  const showLineErrors = linesTouched || submitAttempted || state.status === "error";
  const allowedItems = accountId ? restrictions[accountId] : undefined;
- const visibleItems = allowedItems && allowedItems.length > 0 ? items.filter((item) => allowedItems.includes(item.name)) : items;
+ const visibleItems = allowedItems && allowedItems.length > 0 ? allItems.filter((item) => allowedItems.includes(item.name)) : allItems;
 
  const totals = useMemo(() => {
  if (isManual) {
@@ -303,9 +328,10 @@ export function InvoiceForm({
  }
 
  function pickItem(index: number, rawName: string) {
- const byBarcode = rawName ? items.find((i) => i.barcode && i.barcode === rawName) : undefined;
+ const byBarcode = rawName ? allItems.find((i) => i.barcode && i.barcode === rawName) : undefined;
  const name = byBarcode ? byBarcode.name : rawName;
- const item = byBarcode ?? items.find((candidate) => candidate.name === name);
+ doSearch(name);
+ const item = byBarcode ?? allItems.find((candidate) => candidate.name === name);
  const batch = defaultBatch(batches[name] ?? []);
  const pack = item?.pack ?? "";
  const factor = packFactor(pack);
@@ -354,7 +380,7 @@ export function InvoiceForm({
      }
    }
    if (stock && line.itemName) {
-     const item = items.find((i) => i.name === line.itemName);
+     const item = allItems.find((i) => i.name === line.itemName);
      const remaining = stock.qty - num(line.qty);
      if (item?.reorderLevel && remaining < item.reorderLevel) {
        warnings.push({ level: "warn", msg: `Stock after sale: ${remaining} (reorder at ${item.reorderLevel})` });
@@ -410,7 +436,7 @@ export function InvoiceForm({
  </div>
  ) : (
  <Field label="Billed to" htmlFor="accountId" error={fieldError(form, "accountId")} required>
- <SearchableSelect {...bind(form, "accountId")} placeholder="Search customer..." options={accounts.map((a) => ({ value: a.id, label: a.name, detail: a.code }))} />
+ <SearchableSelect {...bind(form, "accountId")} placeholder="Search customer..." options={localAccounts.map((a) => ({ value: a.id, label: a.name, detail: a.code }))} onAdd={(q) => { setAddAccountSearch(q); setAddAccountOpen(true); }} addLabel="Add customer" onSearch={async (q) => { const r = await searchAccounts("customer", q); return r.map((a) => ({ value: a.id, label: a.name, detail: a.code })); }} />
  </Field>
  )}
 
@@ -462,6 +488,7 @@ export function InvoiceForm({
  {!isMobile && <p className="text-xs text-[var(--text-muted)]">Pack, units and MRP fill from selected item (read-only).</p>}
  </div>
  <div className="flex items-center gap-2">
+ <button type="button" onClick={() => { setAddItemSearch(""); setAddItemOpen(true); }} className={buttonClasses("outline")}><Plus size={14} />New {labels.ITEM}</button>
  {!isMobile && <button type="button" onClick={addRow} className={buttonClasses("outline")}><Plus size={16} />Add line</button>}
  </div>
  </div>
@@ -637,8 +664,39 @@ export function InvoiceForm({
 
  <p className="text-xs text-[var(--text-muted)]">Pack, units and MRP fill from the selected item (read-only). Batch defaults to earliest sellable expiry.</p>
  </AppForm>
+
+ <QuickAddModal
+   open={addAccountOpen}
+   onClose={() => setAddAccountOpen(false)}
+   title="Quick add customer"
+   fields={[
+     { name: "name", label: "Name", required: true, placeholder: "Customer name", defaultValue: addAccountSearch },
+     { name: "phone", label: "Phone", placeholder: "Mobile number" },
+   ]}
+   onSave={async (vals) => {
+     const res = await quickAddAccount({ type: "CUSTOMER", name: vals.name, phone: vals.phone });
+     if (!res.ok) return res.message;
+     setLocalAccounts((prev) => [...prev, { id: res.id, name: res.name, code: res.code ?? "" }]);
+     form.handleChange({ target: { name: "accountId", value: res.id } });
+     return null;
+   }}
+ />
+
+ <QuickAddModal
+   open={addItemOpen}
+   onClose={() => setAddItemOpen(false)}
+   title="Quick add item"
+   fields={[
+     { name: "name", label: "Item name", required: true, placeholder: "Medicine / product name", defaultValue: addItemSearch },
+     { name: "pack", label: "Pack", placeholder: "e.g. 10*10 (optional)" },
+   ]}
+   onSave={async (vals) => {
+     const res = await quickAddItem({ name: vals.name, pack: vals.pack });
+     if (!res.ok) return res.message;
+     setLocalItems((prev) => [...prev, { name: res.name, pack: vals.pack || null }]);
+     return null;
+   }}
+ />
  </div>
  );
 }
-
-

@@ -17,8 +17,10 @@ import { paymentMethodLabel } from"@/lib/validation";
 
 export async function GET(request: Request) {
  const session = await requireAccess(MODULE.ACCOUNTS, ACCESS.READ);
- const id = new URL(request.url).searchParams.get("id");
+ const url = new URL(request.url);
+ const id = url.searchParams.get("id");
  if (!id) return new NextResponse("Missing id", { status: 400 });
+ const thermal = url.searchParams.get("paper") === "thermal";
 
  const [shop, settings, account, balances, rows, logo] = await Promise.all([
  getShop(session.shopId),
@@ -73,7 +75,9 @@ export async function GET(request: Request) {
  ? `Unused ${money(row.unused)}`
  :"";
  const method = row.entry_kind ==="payment" && row.pay_method ? paymentMethodLabel[Number(row.pay_method)] ??"" :"";
- return `<tr><td>${dateStr(row.entry_date)}</td><td>${escapeHtml(entry)}</td><td>${escapeHtml(row.reference ??"")}</td><td>${escapeHtml(method)}</td><td class="right">${money(row.amount)}</td><td>${escapeHtml(status)}</td></tr>`;
+ return thermal
+  ? `<tr><td>${dateStr(row.entry_date)}</td><td>${escapeHtml(entry)}</td><td class="right">${money(row.amount)}</td><td>${escapeHtml(status)}</td></tr>`
+  : `<tr><td>${dateStr(row.entry_date)}</td><td>${escapeHtml(entry)}</td><td>${escapeHtml(row.reference ??"")}</td><td>${escapeHtml(method)}</td><td class="right">${money(row.amount)}</td><td>${escapeHtml(status)}</td></tr>`;
  })
  .join("");
 
@@ -95,18 +99,19 @@ export async function GET(request: Request) {
  <div><span>Balance due:</span> <strong>${money(balanceDue)}</strong></div>
  <div><span>${customer ?"Retainer" :"Credit"} available:</span> ${money(held)}</div>
  </div>
- <table><thead><tr><th>Date</th><th>Entry</th><th>Reference</th><th>Method</th><th class="right">Amount</th><th>Status</th></tr></thead><tbody>
- ${lines || '<tr><td colspan="6" class="muted">No entries yet.</td></tr>'}
+ <table><thead><tr><th>Date</th><th>Entry</th>${thermal ? "" : "<th>Reference</th><th>Method</th>"}<th class="right">Amount</th><th>Status</th></tr></thead><tbody>
+ ${lines || `<tr><td colspan="${thermal ? 4 : 6}" class="muted">No entries yet.</td></tr>`}
  </tbody></table>`;
 
  const message = `Account ${account.code} from ${shopName}: balance due ${money(balanceDue)}${held > 0 ? `, ${customer ?"retainer" :"credit"} available ${money(held)}` :""}.`;
  const toolbarExtra = [
+ `<a href="/api/print/statement?id=${escapeHtml(encodeURIComponent(id))}&paper=${thermal ? "a4" : "thermal"}">${thermal ? "A4 layout" : "80 mm receipt"}</a>`,
  `<a href="/api/export/data?view=statement&id=${escapeHtml(encodeURIComponent(id))}">CSV</a>`,
  `<a href="${escapeHtml(whatsappLink(account.mobile || account.phone, message))}" target="_blank" rel="noreferrer">WhatsApp</a>`,
  `<a href="${escapeHtml(mailtoLink(account.email, `Statement from ${shopName}`, message))}">Email</a>`,
  ].join("");
 
- return new NextResponse(printPage(`Statement - ${name}`, body, { toolbarExtra }), {
+ return new NextResponse(printPage(`Statement - ${name}`, body, { paper: thermal ? "thermal" : "a4", toolbarExtra }), {
  headers: {"content-type":"text/html; charset=utf-8" },
  });
 }

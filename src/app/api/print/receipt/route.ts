@@ -21,6 +21,7 @@ export async function GET(request: Request) {
  const id = url.searchParams.get("id");
  if (!id) return new NextResponse("Missing id", { status: 400 });
  const kind = url.searchParams.get("kind") ==="distributor" ?"distributor" :"customer";
+ const thermal = url.searchParams.get("paper") === "thermal";
 
  const [shop, settings, payment, details, logo] = await Promise.all([
  getShop(session.shopId),
@@ -43,12 +44,9 @@ export async function GET(request: Request) {
  : payment.account_name;
  const title = kind ==="customer" ?"Receipt" :"Payment voucher";
 
- const rows = details
- .map(
- (line) =>
- `<tr><td>${escapeHtml(line.doc_number)}</td><td>${dateStr(line.doc_date)}</td><td class="right">${money(line.amount_paid)}</td><td class="right">${money(line.doc_balance)}</td></tr>`
- )
- .join("");
+ const rows = thermal
+ ? details.map((line) => `<tr><td>${escapeHtml(line.doc_number)}</td><td class="right">${money(line.amount_paid)}</td><td class="right">${money(line.doc_balance)}</td></tr>`).join("")
+ : details.map((line) => `<tr><td>${escapeHtml(line.doc_number)}</td><td>${dateStr(line.doc_date)}</td><td class="right">${money(line.amount_paid)}</td><td class="right">${money(line.doc_balance)}</td></tr>`).join("");
 
  const body = `
  ${shopHeader({
@@ -70,7 +68,7 @@ export async function GET(request: Request) {
  </div>
  ${
  rows
- ? `<table><thead><tr><th>Document</th><th>Date</th><th class="right">Applied</th><th class="right">Balance after</th></tr></thead><tbody>${rows}</tbody></table>`
+ ? `<table><thead><tr><th>Document</th>${thermal ? "" : "<th>Date</th>"}<th class="right">Applied</th><th class="right">Balance after</th></tr></thead><tbody>${rows}</tbody></table>`
  : '<p class="muted">No documents were paid by this entry.</p>'
  }
  <div class="totals">
@@ -79,7 +77,8 @@ export async function GET(request: Request) {
  <div><span>Kept as ${kind ==="customer" ?"retainer" :"credit"}</span><span>${money(payment.unused)}</span></div>
  </div>`;
 
- return new NextResponse(printPage(title, body), {
+ const toolbarExtra = `<a href="/api/print/receipt?id=${escapeHtml(encodeURIComponent(id!))}&kind=${kind}&paper=${thermal ? "a4" : "thermal"}">${thermal ? "A4 layout" : "80 mm receipt"}</a>`;
+ return new NextResponse(printPage(title, body, { paper: thermal ? "thermal" : "a4", toolbarExtra }), {
  headers: {"content-type":"text/html; charset=utf-8" },
  });
 }

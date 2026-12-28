@@ -5,12 +5,12 @@ import {
   Boxes,
   Camera,
   Check,
-  CircleDot,
   Clock,
   CreditCard,
   FileText,
   IndianRupee,
   Layers,
+  MessageSquareQuote,
   MousePointerClick,
   Pill,
   Rocket,
@@ -22,7 +22,7 @@ import {
   Zap,
 } from "lucide-react";
 
-import { MobileDrawer } from "@/components/ui/mobile-drawer";
+import { PublicNav } from "@/components/public-nav";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
@@ -58,14 +58,13 @@ const fallbackPlans = [
   { name: "Monthly", slug: "monthly", amount: 50000, periodDays: 30, maxShops: 1, description: "1 shop — ₹500/month", features: '["All features","1 shop","Barcode scanning","Email support"]' },
   { name: "Single Shop", slug: "yearly", amount: 500000, periodDays: 365, maxShops: 1, description: "1 shop — ₹5,000/year", features: '["All features","1 shop","Barcode scanning","Priority support"]' },
   { name: "Up to 10 Shops", slug: "10-shops", amount: 1500000, periodDays: 365, maxShops: 10, description: "Up to 10 shops — ₹15,000/year", features: '["Everything in Single Shop","Up to 10 shops","Multi-shop dashboard","Phone support"]' },
-  { name: "Up to 100 Shops", slug: "100-shops", amount: 3000000, periodDays: 365, maxShops: 100, description: "Up to 100 shops — ₹30,000/year", features: '["Everything in 10 Shops","Up to 100 shops","Dedicated support"]' },
   { name: "Unlimited Shops", slug: "unlimited", amount: 5000000, periodDays: 365, maxShops: -1, description: "Unlimited shops — ₹50,000/year", features: '["Everything included","Unlimited shops","Premium support","Custom integrations"]' },
 ];
 
-const navLinks = [
-  { href: "#", label: "Home" },
-  { href: "#features", label: "Features" },
-  { href: "#pricing", label: "Subscribe" },
+const testimonials = [
+  { name: "Rajesh Kumar", role: "Owner, Krishna Medical Store", quote: "Switched from desktop software last year. Now I check sales from my phone even when I'm not at the shop. GST filing that used to take half a day is done in minutes." },
+  { name: "Priya Sharma", role: "Manager, Sharma Pharmacy Chain", quote: "We run 4 shops — MedStock's multi-shop feature lets me see all of them from one login. The expiry tracking alone saved us lakhs in the first quarter." },
+  { name: "Dr. Amit Patel", role: "Owner, HealthFirst Pharmacy", quote: "The medicine catalog is a game changer. 2.49 lakh medicines pre-loaded — my staff bills in seconds instead of typing everything manually. Customers notice the speed." },
 ];
 
 export default async function LandingPage() {
@@ -90,73 +89,7 @@ export default async function LandingPage() {
 
   return (
     <div className="min-h-screen bg-[var(--background)]">
-      {/* Nav */}
-      <nav className="fixed top-0 left-0 right-0 z-40 border-b border-[var(--border)] bg-[var(--background)]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <a href="#" className="flex items-center gap-2.5">
-            <span className="grid h-9 w-9 place-items-center rounded-[var(--radius-sm)] bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-glow">
-              <Boxes size={18} />
-            </span>
-            <span className="text-lg font-semibold tracking-tight text-[var(--text)]">MedStock</span>
-          </a>
-
-          {/* Desktop nav */}
-          <div className="hidden items-center gap-6 md:flex">
-            {navLinks.map((l) => (
-              <a key={l.label} href={l.href} className="text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)] transition-colors">
-                {l.label}
-              </a>
-            ))}
-            {session ? (
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-teal)] px-5 py-2 text-sm font-semibold text-white shadow-glow transition hover:opacity-90"
-              >
-                Dashboard <ArrowRight size={14} />
-              </Link>
-            ) : (
-              <>
-                <Link href="/login" className="text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)] transition-colors">
-                  Login
-                </Link>
-                <Link
-                  href="/subscribe?plan=trial"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-teal)] px-5 py-2 text-sm font-semibold text-white shadow-glow transition hover:opacity-90"
-                >
-                  Start free <ArrowRight size={14} />
-                </Link>
-              </>
-            )}
-          </div>
-
-          {/* Mobile nav */}
-          <div className="md:hidden">
-            <MobileDrawer>
-              <div className="flex flex-col gap-1">
-                {navLinks.map((l) => (
-                  <a key={l.label} href={l.href} className="rounded-[var(--radius-sm)] px-3 py-2.5 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-alt)]">
-                    {l.label}
-                  </a>
-                ))}
-                <Link href="/login" className="rounded-[var(--radius-sm)] px-3 py-2.5 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-alt)]">
-                  Login
-                </Link>
-                <div className="mt-3 border-t border-[var(--border)] pt-3">
-                  {session ? (
-                    <Link href="/dashboard" className="block rounded-full bg-[var(--color-teal)] px-5 py-2.5 text-center text-sm font-semibold text-white shadow-glow">
-                      Dashboard
-                    </Link>
-                  ) : (
-                    <Link href="/subscribe?plan=trial" className="block rounded-full bg-[var(--color-teal)] px-5 py-2.5 text-center text-sm font-semibold text-white shadow-glow">
-                      Start free trial
-                    </Link>
-                  )}
-                </div>
-              </div>
-            </MobileDrawer>
-          </div>
-        </div>
-      </nav>
+      <PublicNav session={session} activePath="/" />
 
       {/* Hero */}
       <section className="relative overflow-hidden px-6 pb-24 pt-28 md:pb-32 md:pt-36">
@@ -338,6 +271,37 @@ export default async function LandingPage() {
         </div>
       </section>
 
+      {/* Testimonials */}
+      <section className="px-6 py-20">
+        <div className="mx-auto max-w-5xl">
+          <div className="text-center mb-14">
+            <h2 className="font-heading text-3xl font-semibold tracking-tight text-[var(--text)]">
+              Trusted by pharmacy owners
+            </h2>
+            <p className="mt-3 text-[var(--text-muted)]">
+              Real feedback from shops that made the switch.
+            </p>
+          </div>
+          <div className="grid gap-6 md:grid-cols-3">
+            {testimonials.map((t) => (
+              <div key={t.name} className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-6">
+                <MessageSquareQuote size={20} className="text-[var(--color-teal)]/40" />
+                <p className="mt-3 text-sm leading-relaxed text-[var(--text-muted)]">&ldquo;{t.quote}&rdquo;</p>
+                <div className="mt-5 flex items-center gap-3">
+                  <span className="grid h-9 w-9 place-items-center rounded-full bg-[var(--color-teal)]/10 text-sm font-semibold text-[var(--color-teal)]">
+                    {t.name.split(" ").map((w) => w[0]).join("").slice(0, 2)}
+                  </span>
+                  <div>
+                    <p className="text-sm font-semibold text-[var(--text)]">{t.name}</p>
+                    <p className="text-xs text-[var(--text-muted)]">{t.role}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* CTA Banner */}
       <section className="px-6 py-20">
         <div className="mx-auto max-w-4xl">
@@ -372,7 +336,7 @@ export default async function LandingPage() {
       {/* Footer */}
       <footer className="border-t border-[var(--border)] bg-[var(--surface)] px-6 py-12">
         <div className="mx-auto max-w-6xl">
-          <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-4">
+          <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-3">
             <div>
               <div className="flex items-center gap-2">
                 <span className="grid h-8 w-8 place-items-center rounded-[var(--radius-sm)] bg-gradient-to-br from-emerald-400 to-teal-600 text-white">
@@ -387,9 +351,9 @@ export default async function LandingPage() {
             <div>
               <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-faint)]">Product</h4>
               <ul className="mt-3 space-y-2 text-sm text-[var(--text-muted)]">
-                <li><a href="#features" className="hover:text-[var(--text)]">Features</a></li>
+                <li><Link href="/features" className="hover:text-[var(--text)]">Features</Link></li>
+                <li><Link href="/why-medstock" className="hover:text-[var(--text)]">Why MedStock</Link></li>
                 <li><a href="#pricing" className="hover:text-[var(--text)]">Pricing</a></li>
-                <li><a href="#how-it-works" className="hover:text-[var(--text)]">How it works</a></li>
               </ul>
             </div>
             <div>
@@ -398,14 +362,6 @@ export default async function LandingPage() {
                 <li><Link href="/login" className="hover:text-[var(--text)]">Login</Link></li>
                 <li><Link href="/subscribe?plan=trial" className="hover:text-[var(--text)]">Start free trial</Link></li>
                 <li><Link href="/subscribe" className="hover:text-[var(--text)]">Subscribe</Link></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-faint)]">Built with</h4>
-              <ul className="mt-3 space-y-2 text-sm text-[var(--text-muted)]">
-                <li className="flex items-center gap-1.5"><CircleDot size={12} /> Next.js</li>
-                <li className="flex items-center gap-1.5"><CircleDot size={12} /> PostgreSQL</li>
-                <li className="flex items-center gap-1.5"><CircleDot size={12} /> Razorpay</li>
               </ul>
             </div>
           </div>

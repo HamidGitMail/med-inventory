@@ -7,8 +7,10 @@ import * as yup from "yup";
 import { Button } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select } from "@/components/ui/form-controls";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { QuickAddModal } from "@/components/ui/quick-add-modal";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { dateInput, formatMoney } from "@/lib/utils";
+import { quickAddAccount, searchAccounts } from "../quick-add-actions";
 import { retainerAccountBalance, retainerOpenDocuments, saveRetainerAction, type FormState } from "./actions";
 
 type Doc = { doc_id: string; doc_number: string; doc_date: string; doc_amount: number; balance: number };
@@ -44,6 +46,10 @@ export function RetainerForm({ accounts, initialDocs }: { accounts: { id: string
     action: formAction,
     state,
   });
+
+  const [localAccounts, setLocalAccounts] = useState(accounts);
+  const [addAccountOpen, setAddAccountOpen] = useState(false);
+  const [addAccountSearch, setAddAccountSearch] = useState("");
 
   const [available, setAvailable] = useState<number>(0);
   const [docs, setDocs] = useState<Doc[]>(initialDocs);
@@ -91,6 +97,7 @@ export function RetainerForm({ accounts, initialDocs }: { accounts: { id: string
   const exceedsAvailable = kind !== "RECEIVE" && payAmount > available + 0.005;
 
   return (
+    <>
     <AppForm form={form} className="space-y-4">
       <RequiredFieldsNote />
       <input type="hidden" name="allocations" value={JSON.stringify(kind === "REFUND" ? [] : allocations)} />
@@ -100,7 +107,7 @@ export function RetainerForm({ accounts, initialDocs }: { accounts: { id: string
         </Select>
       </Field>
       <Field label="Customer" htmlFor="accountId" error={fieldError(form, "accountId")} required>
-        <SearchableSelect {...bind(form, "accountId")} placeholder="Search customer..." options={accounts.map((a) => ({ value: a.id, label: a.name, detail: a.code }))} onChange={(e) => { form.handleChange(e); if (!e.target.value) { setDocs([]); setApplied({}); setAvailable(0); } }} />
+        <SearchableSelect {...bind(form, "accountId")} placeholder="Search customer..." options={localAccounts.map((a) => ({ value: a.id, label: a.name, detail: a.code }))} onChange={(e) => { form.handleChange(e); if (!e.target.value) { setDocs([]); setApplied({}); setAvailable(0); } }} onAdd={(q) => { setAddAccountSearch(q); setAddAccountOpen(true); }} addLabel="Add customer" onSearch={async (q) => { const r = await searchAccounts("customer", q); return r.map((a) => ({ value: a.id, label: a.name, detail: a.code })); }} />
       </Field>
       <div className="rounded-[var(--radius-sm)] border border-[var(--color-teal)]/30 bg-[var(--color-teal)]/10 px-4 py-3 text-sm">
         <div className="flex items-center justify-between"><span className="font-medium text-[var(--text)]">Available retainer balance</span><span className="text-lg font-semibold tabular-nums text-[var(--color-teal)]">{formatMoney(available)}</span></div>
@@ -152,5 +159,23 @@ export function RetainerForm({ accounts, initialDocs }: { accounts: { id: string
       {state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
       <Button type="submit" disabled={form.isSubmitting || !form.isValid || overAllocated || exceedsAvailable}><Save size={16} /> {form.isSubmitting ? "Saving..." : "Save retainer transaction"}</Button>
     </AppForm>
+
+    <QuickAddModal
+      open={addAccountOpen}
+      onClose={() => setAddAccountOpen(false)}
+      title="Quick add customer"
+      fields={[
+        { name: "name", label: "Name", required: true, placeholder: "Customer name", defaultValue: addAccountSearch },
+        { name: "phone", label: "Phone", placeholder: "Mobile number" },
+      ]}
+      onSave={async (vals) => {
+        const res = await quickAddAccount({ type: "CUSTOMER", name: vals.name, phone: vals.phone });
+        if (!res.ok) return res.message;
+        setLocalAccounts((prev) => [...prev, { id: res.id, name: res.name, code: res.code ?? "" }]);
+        form.handleChange({ target: { name: "accountId", value: res.id } });
+        return null;
+      }}
+    />
+    </>
   );
 }

@@ -10,12 +10,14 @@ import * as yup from "yup";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { QuickAddModal } from "@/components/ui/quick-add-modal";
 import { AppForm, bind, defaultFormData, fieldError, useServerForm } from "@/components/ui/app-form";
 import { useLabels } from"@/components/labels-context";
 import { dateInput, formatMoney } from "@/lib/utils";
 import { paymentMethodLabel, tenderMethods } from "@/lib/validation";
 import { itemPrice, lineSavings, priceFromStored, repriceLine } from "@/lib/line-pricing";
 import { lookupItemDefaults, searchItems } from "../items/actions";
+import { quickAddAccount, quickAddItem, searchAccounts } from "../quick-add-actions";
 import { saveBill, type FormState } from "./actions";
 
 type DefaultField = "rate" | "mrp" | "discount" | "vat";
@@ -80,6 +82,11 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
   const [state, formAction] = useActionState<FormState, FormData>(saveBill, { status: "idle" });
   const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines.map((line) => priceFromStored(line, PRICING)) : [{ ...emptyLine }]);
   const [linesTouched, setLinesTouched] = useState(false);
+  const [localAccounts, setLocalAccounts] = useState(accounts);
+  const [addAccountOpen, setAddAccountOpen] = useState(false);
+  const [addAccountSearch, setAddAccountSearch] = useState("");
+  const [addItemOpen, setAddItemOpen] = useState(false);
+  const [addItemSearch, setAddItemSearch] = useState("");
 
   const form = useServerForm<Record<string, string>>({
     initialValues: {
@@ -220,6 +227,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
   const payload = JSON.stringify(isManual ? [] : rows.map((line) => ({ itemName: line.itemName, pack: line.pack, qty: num(line.qty), totalUnits: line.totalUnits === "" ? null : num(line.totalUnits), batch: line.batch, mrp: line.mrp === "" ? null : num(line.mrp), expDate: line.expDate === "" ? null : line.expDate, rate: num(line.rate), discount: 0 /* already reflected in rate */, vat: num(line.vat), free: line.free === "" ? 0 : num(line.free), hsnCode: line.hsnCode })));
 
   return (
+    <>
     <AppForm form={form} className="space-y-5">
       {bill ? <input type="hidden" name="id" value={bill.id} /> : null}
       <input type="hidden" name="lines" value={payload} />
@@ -230,7 +238,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
           <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Quick bills are posted to the built-in <strong>QuickBill</strong> account, so no distributor needs to be created. Fill in the supplier details below.</div>
         ) : (
           <Field label="Distributor" htmlFor="accountId" error={fieldError(form, "accountId")} required>
-            <SearchableSelect {...bind(form, "accountId")} placeholder="Search distributor..." options={accounts.map((a) => ({ value: a.id, label: a.name, detail: a.code }))} />
+            <SearchableSelect {...bind(form, "accountId")} placeholder="Search distributor..." options={localAccounts.map((a) => ({ value: a.id, label: a.name, detail: a.code }))} onAdd={(q) => { setAddAccountSearch(q); setAddAccountOpen(true); }} addLabel="Add distributor" onSearch={async (q) => { const r = await searchAccounts("distributor", q); return r.map((a) => ({ value: a.id, label: a.name, detail: a.code })); }} />
           </Field>
         )}
 
@@ -280,6 +288,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
             <input type="checkbox" checked={myMedicinesOnly} onChange={(e) => setMyMedicinesOnly(e.target.checked)} className="accent-[var(--primary)]" />
             My medicines
             </label>
+            <button type="button" onClick={() => { setAddItemSearch(""); setAddItemOpen(true); }} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-teal)] hover:text-[var(--color-teal)]"><Plus size={14} />New {labels.ITEM}</button>
             {!isMobile && <button type="button" onClick={addRow} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-teal)] hover:text-[var(--color-teal)]"><Plus size={14} />Add line</button>}
             </div>
           </div>
@@ -419,5 +428,38 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
 
       <p className="text-xs text-[var(--text-muted)]">Pack and units fill from item master (read-only). Units = qty × pack. Free qty is deducted before the line amount.</p>
     </AppForm>
+
+    <QuickAddModal
+      open={addAccountOpen}
+      onClose={() => setAddAccountOpen(false)}
+      title="Quick add distributor"
+      fields={[
+        { name: "name", label: "Name", required: true, placeholder: "Distributor name", defaultValue: addAccountSearch },
+        { name: "phone", label: "Phone", placeholder: "Mobile number" },
+      ]}
+      onSave={async (vals) => {
+        const res = await quickAddAccount({ type: "DISTRIBUTOR", name: vals.name, phone: vals.phone });
+        if (!res.ok) return res.message;
+        setLocalAccounts((prev) => [...prev, { id: res.id, name: res.name, code: res.code ?? "" }]);
+        form.handleChange({ target: { name: "accountId", value: res.id } });
+        return null;
+      }}
+    />
+
+    <QuickAddModal
+      open={addItemOpen}
+      onClose={() => setAddItemOpen(false)}
+      title="Quick add item"
+      fields={[
+        { name: "name", label: "Item name", required: true, placeholder: "Medicine / product name", defaultValue: addItemSearch },
+        { name: "pack", label: "Pack", placeholder: "e.g. 10*10 (optional)" },
+      ]}
+      onSave={async (vals) => {
+        const res = await quickAddItem({ name: vals.name, pack: vals.pack });
+        if (!res.ok) return res.message;
+        return null;
+      }}
+    />
+    </>
   );
 }

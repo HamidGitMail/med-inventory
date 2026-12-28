@@ -10,10 +10,12 @@ import * as yup from "yup";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { QuickAddModal } from "@/components/ui/quick-add-modal";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { useLabels } from"@/components/labels-context";
 import { dateInput, formatMoney } from "@/lib/utils";
 import { paymentMethodLabel, tenderMethods } from "@/lib/validation";
+import { quickAddAccount, searchAccounts } from "../quick-add-actions";
 import { fetchDistributorBillLines, saveDistributorCreditNoteAction, type FormState } from "./actions";
 import type { AccountDocLine } from "@/lib/procedures";
 
@@ -50,6 +52,9 @@ export function DistributorCreditNoteForm({ note, lines, accounts, items, restri
   const [state, formAction] = useActionState<FormState, FormData>(saveDistributorCreditNoteAction, { status: "idle" });
   const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines : [{ ...empty }]);
   const [linesTouched, setLinesTouched] = useState(false);
+  const [localAccounts, setLocalAccounts] = useState(accounts);
+  const [addAccountOpen, setAddAccountOpen] = useState(false);
+  const [addAccountSearch, setAddAccountSearch] = useState("");
   const [docLines, setDocLines] = useState<AccountDocLine[]>([]);
   const [, startFetch] = useTransition();
 
@@ -134,6 +139,7 @@ export function DistributorCreditNoteForm({ note, lines, accounts, items, restri
   }, [payload]);
 
   return (
+    <>
     <AppForm form={form} className="space-y-5">
       {note ? <input type="hidden" name="id" value={note.id} /> : null}
       <input type="hidden" name="lines" value={payload} />
@@ -149,7 +155,7 @@ export function DistributorCreditNoteForm({ note, lines, accounts, items, restri
       </div>
 
       <Field label="Distributor" htmlFor="accountId" error={fieldError(form, "accountId")} required>
-        <SearchableSelect {...bind(form, "accountId")} placeholder="Search distributor..." options={accounts.map((a) => ({ value: a.id, label: a.name, detail: a.code }))} />
+        <SearchableSelect {...bind(form, "accountId")} placeholder="Search distributor..." options={localAccounts.map((a) => ({ value: a.id, label: a.name, detail: a.code }))} onAdd={(q) => { setAddAccountSearch(q); setAddAccountOpen(true); }} addLabel="Add distributor" onSearch={async (q) => { const r = await searchAccounts("distributor", q); return r.map((a) => ({ value: a.id, label: a.name, detail: a.code })); }} />
       </Field>
 
       <div className="space-y-3" data-guide="dcn-lines-totals">
@@ -276,5 +282,23 @@ export function DistributorCreditNoteForm({ note, lines, accounts, items, restri
         <Link href="/distributor-credit-notes" className={buttonClasses("secondary")}><X size={16} />Cancel</Link>
       </div>
     </AppForm>
+
+    <QuickAddModal
+      open={addAccountOpen}
+      onClose={() => setAddAccountOpen(false)}
+      title="Quick add distributor"
+      fields={[
+        { name: "name", label: "Name", required: true, placeholder: "Distributor name", defaultValue: addAccountSearch },
+        { name: "phone", label: "Phone", placeholder: "Mobile number" },
+      ]}
+      onSave={async (vals) => {
+        const res = await quickAddAccount({ type: "DISTRIBUTOR", name: vals.name, phone: vals.phone });
+        if (!res.ok) return res.message;
+        setLocalAccounts((prev) => [...prev, { id: res.id, name: res.name, code: res.code ?? "" }]);
+        form.handleChange({ target: { name: "accountId", value: res.id } });
+        return null;
+      }}
+    />
+    </>
   );
 }

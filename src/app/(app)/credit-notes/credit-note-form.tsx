@@ -10,10 +10,12 @@ import * as yup from "yup";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { QuickAddModal } from "@/components/ui/quick-add-modal";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { useLabels } from"@/components/labels-context";
 import { dateInput, formatMoney } from "@/lib/utils";
 import { paymentMethodLabel, tenderMethods } from "@/lib/validation";
+import { quickAddAccount, searchAccounts } from "../quick-add-actions";
 import { fetchCustomerReturnableLines, saveCustomerCreditNoteAction, type FormState } from "./actions";
 import type { ReturnableLine } from "@/lib/procedures";
 
@@ -54,6 +56,9 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
   const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines : [{ ...empty }]);
   const [quick, setQuick] = useState(Boolean(note?.quick));
   const [linesTouched, setLinesTouched] = useState(false);
+  const [localAccounts, setLocalAccounts] = useState(accounts);
+  const [addAccountOpen, setAddAccountOpen] = useState(false);
+  const [addAccountSearch, setAddAccountSearch] = useState("");
   // Purchases of one customer; accountId records whose they are, so a stale list is never applied.
   const [purchases, setPurchases] = useState<{ accountId: string; lines: ReturnableLine[] }>({ accountId: "", lines: [] });
   const [, startFetch] = useTransition();
@@ -178,6 +183,7 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
   }, [payload]);
 
   return (
+    <>
     <AppForm form={form} className="space-y-5">
       {note ? <input type="hidden" name="id" value={note.id} /> : null}
       <input type="hidden" name="lines" value={payload} />
@@ -203,7 +209,7 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
       ) : (
         <>
           <Field label="Customer" htmlFor="accountId" error={fieldError(form, "accountId")} required>
-            <SearchableSelect {...bind(form, "accountId")} placeholder="Search customer..." options={accounts.map((a) => ({ value: a.id, label: a.name, detail: a.code }))} />
+            <SearchableSelect {...bind(form, "accountId")} placeholder="Search customer..." options={localAccounts.map((a) => ({ value: a.id, label: a.name, detail: a.code }))} onAdd={(q) => { setAddAccountSearch(q); setAddAccountOpen(true); }} addLabel="Add customer" onSearch={async (q) => { const r = await searchAccounts("customer", q); return r.map((a) => ({ value: a.id, label: a.name, detail: a.code })); }} />
           </Field>
           <Field label="Client / reference name" htmlFor="client" error={fieldError(form, "client")}><Input {...bind(form, "client")} /></Field>
         </>
@@ -333,5 +339,23 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
         <Link href="/credit-notes" className={buttonClasses("secondary")}><X size={16} />Cancel</Link>
       </div>
     </AppForm>
+
+    <QuickAddModal
+      open={addAccountOpen}
+      onClose={() => setAddAccountOpen(false)}
+      title="Quick add customer"
+      fields={[
+        { name: "name", label: "Name", required: true, placeholder: "Customer name", defaultValue: addAccountSearch },
+        { name: "phone", label: "Phone", placeholder: "Mobile number" },
+      ]}
+      onSave={async (vals) => {
+        const res = await quickAddAccount({ type: "CUSTOMER", name: vals.name, phone: vals.phone });
+        if (!res.ok) return res.message;
+        setLocalAccounts((prev) => [...prev, { id: res.id, name: res.name, code: res.code ?? "" }]);
+        form.handleChange({ target: { name: "accountId", value: res.id } });
+        return null;
+      }}
+    />
+    </>
   );
 }

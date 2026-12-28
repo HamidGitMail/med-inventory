@@ -230,7 +230,7 @@ export default async function PaymentsPage({
  {accountOptions.length === 0 ? (
  <p className="text-sm text-[var(--text-muted)]">Add a {activeKind} account before recording payments.</p>
  ) : (
- <PaymentForm key={`${initialAccountId}-${doc ?? ""}`} kind={activeKind} accounts={accountOptions} initialDocs={initialDocOptions} initialAccountId={initialAccountId} initialDocId={doc ??""} />
+ <PaymentForm key={`${initialAccountId}-${doc ?? ""}`} kind={activeKind} accounts={(() => { const top = accountOptions.slice(0, 50); if (initialAccountId && !top.some(a => a.id === initialAccountId)) { const linked = accountOptions.find(a => a.id === initialAccountId); if (linked) top.unshift(linked); } return top; })()} initialDocs={initialDocOptions} initialAccountId={initialAccountId} initialDocId={doc ??""} />
  )}
  </CardBody>
  </Card>
