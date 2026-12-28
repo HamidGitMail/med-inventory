@@ -106,11 +106,12 @@ async function main() {
   ];
 
   for (const group of defaults) {
-    await prisma.group.upsert({
-      where: { shopId_domain_name: { shopId: shop.id, domain: group.domain, name: group.name } },
-      update: {},
-      create: { shopId: shop.id, ...group },
+    const existing = await prisma.group.findFirst({
+      where: { shopId: shop.id, domain: group.domain, name: group.name },
     });
+    if (!existing) {
+      await prisma.group.create({ data: { shopId: shop.id, ...group } });
+    }
   }
 
   const itemGroups = [
@@ -121,11 +122,12 @@ async function main() {
 
   const groupIds = new Map<string, string>();
   for (const group of itemGroups) {
-    const record = await prisma.group.upsert({
-      where: { shopId_domain_name: { shopId: shop.id, domain: "ITEM", name: group.name } },
-      update: {},
-      create: { shopId: shop.id, domain: "ITEM", ...group },
+    let record = await prisma.group.findFirst({
+      where: { shopId: shop.id, domain: "ITEM", name: group.name },
     });
+    if (!record) {
+      record = await prisma.group.create({ data: { shopId: shop.id, domain: "ITEM", ...group } });
+    }
     groupIds.set(group.name, record.id);
   }
 

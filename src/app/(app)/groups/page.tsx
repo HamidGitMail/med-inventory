@@ -15,6 +15,8 @@ import { deleteGroup } from"./actions";
 import { domainLabels, GroupForm } from"./group-form";
 import { GroupFilters } from"./group-filters";
 
+export const instant = false;
+
 export default async function GroupsPage({
  searchParams,
 }: {
@@ -57,8 +59,8 @@ export default async function GroupsPage({
  </Link>
  }
  >
+ <div>
  <GroupFilters q={q} domain={domain} />
-
  <Card className="overflow-hidden" data-guide="groups-list">
 
  {groups.length === 0 ? (
@@ -131,6 +133,7 @@ export default async function GroupsPage({
  </InfiniteScrollArea>
  )}
  </Card>
+ </div>
 
  <Card className="h-fit" data-guide="groups-form">
  <CardHeader>

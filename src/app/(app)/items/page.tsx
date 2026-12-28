@@ -15,6 +15,7 @@ import { labelDefaults, type LabelMap } from"@/components/labels-context";
 import { requireSession } from"@/lib/auth";
 import { getItem, getLabelMap, listGroups, listItemDefaults, listItems } from"@/lib/procedures";
 import { formatDate } from"@/lib/utils";
+import { GroupFilter } from"@/components/ui/group-filter";
 
 export const instant = false;
 
@@ -26,10 +27,10 @@ import { ItemForm } from"./item-form";
 export default async function ItemsPage({
  searchParams,
 }: {
- searchParams: Promise<{ q?: string; edit?: string; defaults?: string; flash?: string; error?: string }>;
+ searchParams: Promise<{ q?: string; edit?: string; defaults?: string; flash?: string; error?: string; group?: string }>;
 }) {
  const session = await requireSession();
- const { q ="", edit, defaults, flash, error } = await searchParams;
+ const { q ="", edit, defaults, flash, error, group: activeGroup = "" } = await searchParams;
 
  const [allItems, catalogItems, groups, editingItem, defaultsItem, defaultRows, rawLabels] = await Promise.all([
  listItems(session.shopId, q),
@@ -40,7 +41,10 @@ export default async function ItemsPage({
  defaults ? listItemDefaults(session.shopId) : Promise.resolve([]),
  getLabelMap(session.shopId),
  ]);
- const items = allItems.filter((i): i is typeof i & { id: string } => i.source === "item");
+ const allShopItems = allItems.filter((i): i is typeof i & { id: string } => i.source === "item");
+ const items = activeGroup
+ ? allShopItems.filter((i) => i.group_id === activeGroup)
+ : allShopItems;
  const cl = { ...labelDefaults, ...rawLabels } as LabelMap;
  const defaultsForItem = defaultRows.filter((row) => row.item_id === defaults);
 
@@ -87,11 +91,13 @@ export default async function ItemsPage({
 
  <SplitWorkspace
  toolbar={
+ <div className="flex flex-wrap items-center gap-2">
  <form method="get" className="relative w-full sm:w-72" data-guide="items-search">
  <Search
  size={15}
  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
  />
+ {activeGroup ? <input type="hidden" name="group" value={activeGroup} /> : null}
  <Input
  name="q"
  defaultValue={q}
@@ -99,6 +105,8 @@ export default async function ItemsPage({
  className="pl-9"
  />
  </form>
+ <GroupFilter groups={itemGroups} activeGroup={activeGroup} basePath="/items" preserveParams={["q"]} />
+ </div>
  }
  actions={
  <div className="flex items-center gap-2" data-guide="items-actions">

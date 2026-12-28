@@ -10,8 +10,9 @@ import { ScrollableTable } from"@/components/ui/scrollable-table";
 import { SplitWorkspace } from"@/components/ui/split-workspace";
 import { labelDefaults, type LabelMap } from"@/components/labels-context";
 import { requireSession } from"@/lib/auth";
-import { getItemHistory, getLabelMap, listItems, listReconciliations, listStock, nearExpiryReturnable } from"@/lib/procedures";
+import { getItemHistory, getLabelMap, listGroups, listItems, listReconciliations, listStock, nearExpiryReturnable } from"@/lib/procedures";
 import { formatDate, formatDateTime, formatMoney } from"@/lib/utils";
+import { GroupFilter } from"@/components/ui/group-filter";
 
 import { HistoryDialog } from"./history-dialog";
 import { ReconcileForm } from"./reconcile-form";
@@ -25,20 +26,27 @@ function daysUntil(value: Date | null) {
 export default async function StockPage({
  searchParams,
 }: {
- searchParams: Promise<{ tab?: string; q?: string; flash?: string; history?: string; batch?: string }>;
+ searchParams: Promise<{ tab?: string; q?: string; flash?: string; history?: string; batch?: string; group?: string }>;
 }) {
  const session = await requireSession();
- const { tab, q ="", flash, history, batch: batchFilter } = await searchParams;
+ const { tab, q ="", flash, history, batch: batchFilter, group: activeGroup = "" } = await searchParams;
  const activeTab = tab === "returnable" ? "returnable" : tab === "reconciliations" ? "reconciliations" : "stock";
 
- const [stock, reconciliations, items, movements, returnable, rawLabels] = await Promise.all([
+ const [allStock, reconciliations, items, movements, returnable, rawLabels, groups] = await Promise.all([
  activeTab === "stock" ? listStock(session.shopId, q) : Promise.resolve([]),
  activeTab === "stock" || activeTab === "reconciliations" ? listReconciliations(session.shopId, q) : Promise.resolve([]),
  activeTab === "stock" ? listItems(session.shopId,"") : Promise.resolve([]),
  activeTab === "stock" && history ? getItemHistory(session.shopId, history, batchFilter || undefined) : Promise.resolve([]),
  activeTab === "returnable" ? nearExpiryReturnable(session.shopId, 180) : Promise.resolve([]),
  getLabelMap(session.shopId),
+ activeTab === "stock" ? listGroups(session.shopId, "", "ITEM") : Promise.resolve([]),
  ]);
+
+ const itemGroupMap = new Map(items.filter(i => i.group_id).map(i => [i.id, i.group_id]));
+ const stock = activeGroup
+ ? allStock.filter((s) => itemGroupMap.get(s.item_id) === activeGroup)
+ : allStock;
+ const itemGroups = groups.map((g) => ({ id: g.id, name: g.name }));
  const cl = { ...labelDefaults, ...rawLabels } as LabelMap;
 
  const batches = history ? [...new Set(movements.map(m => m.batch).filter(Boolean) as string[])].sort() : [];
@@ -73,11 +81,15 @@ export default async function StockPage({
  <SplitWorkspace
  editorLabel="Reconcile"
  toolbar={
+ <div className="flex flex-wrap items-center gap-2">
  <form method="get" className="relative w-full sm:w-56" data-guide="stock-search">
  <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
  <input type="hidden" name="tab" value="stock" />
+ {activeGroup ? <input type="hidden" name="group" value={activeGroup} /> : null}
  <Input name="q" defaultValue={q} placeholder={`${cl.ITEM} or ${cl.CODE.toLowerCase()}...`} className="pl-9" />
  </form>
+ <GroupFilter groups={itemGroups} activeGroup={activeGroup} basePath="/stock" preserveParams={["tab", "q"]} />
+ </div>
  }
  actions={<ExportMenu view="stock" />}
  >
