@@ -32,7 +32,7 @@ export const itemSchema = z.object({
  .trim()
  .max(2000,"Description is too long.")
  .default(""),
- groupId: z.string().trim().default(""),
+ groupIds: z.array(z.string().trim()).default([]),
  barcode: z.string().trim().max(60,"Barcode is too long.").default(""),
  reorderLevel: z
  .string()

@@ -54,7 +54,7 @@ export async function importItemRecords(
       location: row.location ?? "",
       manufacturer: row.manufacturer ?? "",
       description: row.description ?? "",
-      groupId,
+      groupIds: groupId ? [groupId] : [],
       barcode: row.barcode ?? "",
       reorderLevel: num(row.reorder_level),
     });

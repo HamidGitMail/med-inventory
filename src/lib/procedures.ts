@@ -151,6 +151,7 @@ export type ItemRow = {
  medicine_id: number | null;
  salt: string | null;
  price: number | null;
+ group_ids?: string[];
 };
 
 export type GroupRow = {
@@ -365,7 +366,7 @@ export async function saveItem(input: {
  location: string;
  manufacturer: string;
  description: string;
- groupId: string;
+ groupIds: string[];
  barcode: string;
  reorderLevel: number | null;
 }) {
@@ -374,7 +375,7 @@ export async function saveItem(input: {
  ${input.shopId}::text, ${text(input.id)}::text, ${input.name}::text,
  ${input.pack}::text, ${input.location}::text,
  ${input.manufacturer}::text, ${input.description}::text,
- ${input.groupId}::text, ${input.barcode}::text, ${input.reorderLevel}::numeric
+ ${JSON.stringify(input.groupIds)}::jsonb, ${input.barcode}::text, ${input.reorderLevel}::numeric
  ) as result
  `);
 }
@@ -389,9 +390,9 @@ export async function deleteItem(shopId: string, id: string) {
 // Groups
 // ---------------------------------------------------------------------------
 
-export async function listGroups(shopId: string) {
+export async function listGroups(shopId: string, search = "", domain = "") {
  return prisma.$queryRaw<GroupRow[]>(
- Prisma.sql`select * from hb_groups_list(${shopId}::text)`
+ Prisma.sql`select * from hb_groups_list(${shopId}::text, ${search}::text, ${domain}::text)`
  );
 }
 

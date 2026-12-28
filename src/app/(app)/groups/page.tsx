@@ -13,17 +13,18 @@ import { getGroup, listGroups } from"@/lib/procedures";
 
 import { deleteGroup } from"./actions";
 import { domainLabels, GroupForm } from"./group-form";
+import { GroupFilters } from"./group-filters";
 
 export default async function GroupsPage({
  searchParams,
 }: {
- searchParams: Promise<{ edit?: string; flash?: string }>;
+ searchParams: Promise<{ edit?: string; flash?: string; q?: string; domain?: string }>;
 }) {
  const session = await requireSession();
- const { edit, flash } = await searchParams;
+ const { edit, flash, q = "", domain = "" } = await searchParams;
 
  const [groups, editing] = await Promise.all([
- listGroups(session.shopId),
+ listGroups(session.shopId, q, domain),
  edit ? getGroup(session.shopId, edit) : Promise.resolve(null),
  ]);
 
@@ -56,6 +57,8 @@ export default async function GroupsPage({
  </Link>
  }
  >
+ <GroupFilters q={q} domain={domain} />
+
  <Card className="overflow-hidden" data-guide="groups-list">
 
  {groups.length === 0 ? (

@@ -37,7 +37,7 @@ export async function saveItem(
  location: field(formData,"location"),
  manufacturer: field(formData,"manufacturer"),
  description: field(formData,"description"),
- groupId: field(formData,"groupId"),
+ groupIds: formData.getAll("groupIds").map(String).filter(Boolean),
  barcode: field(formData,"barcode"),
  reorderLevel: field(formData,"reorderLevel"),
  });
@@ -59,7 +59,7 @@ export async function saveItem(
  location: input.location,
  manufacturer: input.manufacturer,
  description: input.description,
- groupId: input.groupId,
+ groupIds: input.groupIds,
  barcode: input.barcode,
  reorderLevel: input.reorderLevel ==="" ? null : Number(input.reorderLevel),
  });

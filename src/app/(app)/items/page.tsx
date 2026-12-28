@@ -56,7 +56,7 @@ export default async function ItemsPage({
  location: editingItem.location,
  manufacturer: editingItem.manufacturer,
  description: editingItem.description,
- groupId: editingItem.group_id,
+ groupIds: editingItem.group_ids ?? (editingItem.group_id ? [editingItem.group_id] : []),
  barcode: editingItem.barcode,
  reorderLevel: editingItem.reorder_level === null ? null : Number(editingItem.reorder_level),
  }

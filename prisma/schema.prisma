@@ -184,8 +184,8 @@ enum EntityDomain {
 /// Legacy `Groups`: a named bucket of items/customers/distributors.
 model Group {
   id          String       @id @default(cuid())
-  shopId      String
-  shop        Shop         @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  shopId      String?
+  shop        Shop?        @relation(fields: [shopId], references: [id], onDelete: Cascade)
   name        String
   description String?
   domain      EntityDomain
@@ -193,11 +193,11 @@ model Group {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
-  members  GroupDetail[]
-  items    Item[]
-  accounts Account[]
+  members   GroupDetail[]
+  items     Item[]
+  accounts  Account[]
+  medicines Medicine[]
 
-  @@unique([shopId, domain, name])
   @@index([shopId])
 }
 
@@ -233,10 +233,12 @@ model Medicine {
   hsnCode         String?
   pack            String?
   price           Float?
+  defaultGroupId  String?
   isDiscontinued  Boolean  @default(false)
   createdAt       DateTime @default(now())
 
-  items Item[]
+  items        Item[]
+  defaultGroup Group? @relation(fields: [defaultGroupId], references: [id])
 }
 
 model Item {

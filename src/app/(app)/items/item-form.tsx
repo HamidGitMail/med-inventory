@@ -1,12 +1,12 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { useActionState, useMemo } from "react";
+import { useActionState, useMemo, useState } from "react";
 import { Save, X } from "lucide-react";
 import * as yup from "yup";
 
 import { Button, buttonClasses } from "@/components/ui/button";
-import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
+import { Field, Input, RequiredFieldsNote, Textarea } from "@/components/ui/form-controls";
 import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
 import { useLabels } from"@/components/labels-context";
 
@@ -19,7 +19,7 @@ type ItemDefaults = {
   location: string | null;
   manufacturer: string | null;
   description: string | null;
-  groupId: string | null;
+  groupIds: string[];
   barcode?: string | null;
   reorderLevel?: number | null;
 } | null;
@@ -46,7 +46,6 @@ function makeSchema(existingItems: ExistingItem[], currentId: string, itemLabel 
         );
       }),
     pack: yup.string().max(60, "Pack is too long").matches(/^$|^\d+\*\d+$/, "Pack must be like 10*10 (numbers and * only)"),
-    groupId: yup.string(),
     manufacturer: yup.string().max(120, "Manufacturer is too long"),
     location: yup.string().max(120, "Location is too long"),
     barcode: yup
@@ -84,12 +83,15 @@ export function ItemForm({
     [existingItems, item?.id, labels.ITEM]
   );
 
+  const [selectedGroupIds, setSelectedGroupIds] = useState<Set<string>>(
+    new Set(item?.groupIds ?? [])
+  );
+
   const form = useServerForm<Values>({
     initialValues: {
       id: item?.id ?? "",
       name: item?.name ?? "",
       pack: item?.pack ?? "1*1",
-      groupId: item?.groupId ?? "",
       manufacturer: item?.manufacturer ?? "",
       location: item?.location ?? "",
       barcode: item?.barcode ?? "",
@@ -110,22 +112,38 @@ export function ItemForm({
         <Input {...bind(form, "name")} placeholder="e.g. Paracetamol 500mg" maxLength={120} />
       </Field>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Pack" htmlFor="pack" error={fieldError(form, "pack")} hint="Format: number*number (e.g. 10*10)">
-          <Input {...bind(form, "pack")} placeholder="e.g. 1*10" maxLength={60} />
-        </Field>
+      <Field label="Pack" htmlFor="pack" error={fieldError(form, "pack")} hint="Format: number*number (e.g. 10*10)">
+        <Input {...bind(form, "pack")} placeholder="e.g. 1*10" maxLength={60} />
+      </Field>
 
-        <Field label="Group" htmlFor="groupId" error={fieldError(form, "groupId")}>
-          <Select {...bind(form, "groupId")}>
-            <option value="">Ungrouped</option>
-            {groups.map((group) => (
-              <option key={group.id} value={group.id}>
+      <Field label="Groups" htmlFor="groupIds">
+        <div className="max-h-36 overflow-y-auto rounded-md border border-[var(--border)] p-2">
+          {groups.length === 0 ? (
+            <p className="text-sm text-[var(--text-muted)]">No groups available</p>
+          ) : (
+            groups.map((group) => (
+              <label key={group.id} className="flex items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-[var(--bg-hover)] cursor-pointer">
+                <input
+                  type="checkbox"
+                  name="groupIds"
+                  value={group.id}
+                  checked={selectedGroupIds.has(group.id)}
+                  onChange={(e) => {
+                    setSelectedGroupIds((prev) => {
+                      const next = new Set(prev);
+                      if (e.target.checked) next.add(group.id);
+                      else next.delete(group.id);
+                      return next;
+                    });
+                  }}
+                  className="accent-[var(--primary)]"
+                />
                 {group.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </div>
+              </label>
+            ))
+          )}
+        </div>
+      </Field>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Manufacturer" htmlFor="manufacturer" error={fieldError(form, "manufacturer")}>
