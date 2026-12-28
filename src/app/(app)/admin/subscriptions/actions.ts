@@ -14,7 +14,8 @@ export async function savePlan(_prev: SimpleFormState, formData: FormData): Prom
   const name = field(formData, "name");
   const slug = field(formData, "slug");
   const amount = parseInt(field(formData, "amount") || "0", 10);
-  const periodDays = parseInt(field(formData, "periodDays") || "30", 10);
+  const periodDays = parseInt(field(formData, "periodDays") || "365", 10);
+  const maxShops = parseInt(field(formData, "maxShops") || "1", 10);
   const description = field(formData, "description");
   const features = field(formData, "features");
   const isActive = formData.get("isActive") === "on";
@@ -25,11 +26,11 @@ export async function savePlan(_prev: SimpleFormState, formData: FormData): Prom
     if (id) {
       await prisma.plan.update({
         where: { id },
-        data: { name, slug, amount, periodDays, description, features, isActive },
+        data: { name, slug, amount, periodDays, maxShops, description, features, isActive },
       });
     } else {
       await prisma.plan.create({
-        data: { name, slug, amount, periodDays, description, features, isActive },
+        data: { name, slug, amount, periodDays, maxShops, description, features, isActive },
       });
     }
   } catch (e: any) {
@@ -43,20 +44,17 @@ export async function savePlan(_prev: SimpleFormState, formData: FormData): Prom
 
 export async function createSubscription(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
   await requireSuperAdmin();
-  const shopId = field(formData, "shopId");
+  const userId = field(formData, "userId");
   const planId = field(formData, "planId");
-  const days = parseInt(field(formData, "days") || "30", 10);
+  const days = parseInt(field(formData, "days") || "365", 10);
 
-  if (!shopId || !planId) return { status: "error", message: "Shop and plan are required." };
+  if (!userId || !planId) return { status: "error", message: "User and plan are required." };
 
   const plan = await prisma.plan.findUnique({ where: { id: planId } });
   if (!plan) return { status: "error", message: "Plan not found." };
 
-  const shop = await prisma.shop.findUnique({ where: { id: shopId }, include: { users: { take: 1 } } });
-  if (!shop) return { status: "error", message: "Shop not found." };
-
-  const userId = shop.users[0]?.userId;
-  if (!userId) return { status: "error", message: "Shop has no users." };
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) return { status: "error", message: "User not found." };
 
   const expiresAt = new Date();
   expiresAt.setDate(expiresAt.getDate() + days);
@@ -64,7 +62,6 @@ export async function createSubscription(_prev: SimpleFormState, formData: FormD
   await prisma.subscription.create({
     data: {
       userId,
-      shopId,
       planId: plan.id,
       planName: plan.name,
       amount: plan.amount,
@@ -74,7 +71,7 @@ export async function createSubscription(_prev: SimpleFormState, formData: FormD
   });
 
   revalidatePath("/admin/subscriptions");
-  redirect("/admin/subscriptions?flash=" + encodeURIComponent(`Subscription created for ${shop.name}`));
+  redirect("/admin/subscriptions?flash=" + encodeURIComponent(`Subscription created for ${user.displayName || user.loginName}`));
 }
 
 export async function updateSubscriptionStatus(subscriptionId: string, status: "ACTIVE" | "EXPIRED" | "CANCELLED") {

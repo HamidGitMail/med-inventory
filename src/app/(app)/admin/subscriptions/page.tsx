@@ -35,13 +35,13 @@ export default async function SubscriptionsPage({
   await requireSuperAdmin();
   const { flash, editPlan } = await searchParams;
 
-  const [plans, subscriptions, shops] = await Promise.all([
+  const [plans, subscriptions, users] = await Promise.all([
     prisma.plan.findMany({ orderBy: { amount: "asc" } }),
     prisma.subscription.findMany({
-      include: { shop: true, user: true },
+      include: { user: true, plan: true },
       orderBy: { createdAt: "desc" },
     }),
-    prisma.shop.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    prisma.user.findMany({ orderBy: { loginName: "asc" }, select: { id: true, loginName: true, displayName: true } }),
   ]);
 
   const editingPlan = editPlan ? plans.find((p) => p.id === editPlan) : null;
@@ -69,6 +69,7 @@ export default async function SubscriptionsPage({
                 <th className="px-5 py-3 font-semibold">Plan</th>
                 <th className="px-3 py-3 font-semibold">Price</th>
                 <th className="px-3 py-3 font-semibold">Days</th>
+                <th className="px-3 py-3 font-semibold">Shops</th>
                 <th className="px-3 py-3 font-semibold">Status</th>
                 <th className="px-3 py-3 font-semibold">Subs</th>
                 <th className="px-5 py-3 text-right font-semibold">Action</th>
@@ -85,6 +86,7 @@ export default async function SubscriptionsPage({
                   </td>
                   <td className="px-3 py-3 text-[var(--text)]">₹{(p.amount / 100).toLocaleString("en-IN")}</td>
                   <td className="px-3 py-3 text-[var(--text)]">{p.periodDays}d</td>
+                  <td className="px-3 py-3 text-[var(--text)]">{p.maxShops === -1 ? "∞" : p.maxShops}</td>
                   <td className="px-3 py-3"><Badge tone={p.isActive ? "emerald" : "slate"}>{p.isActive ? "Active" : "Inactive"}</Badge></td>
                   <td className="px-3 py-3 text-[var(--text)]">{subCount}</td>
                   <td className="px-5 py-3 text-right">
@@ -102,7 +104,7 @@ export default async function SubscriptionsPage({
             className="overflow-hidden"
             head={
               <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-left text-xs font-medium text-[var(--text-muted)]">
-                <th className="px-5 py-3 font-semibold">Shop</th>
+                <th className="px-5 py-3 font-semibold">User</th>
                 <th className="px-3 py-3 font-semibold">Plan</th>
                 <th className="px-3 py-3 font-semibold">Amount</th>
                 <th className="px-3 py-3 font-semibold">Payment</th>
@@ -117,8 +119,8 @@ export default async function SubscriptionsPage({
               return (
                 <tr key={sub.id}>
                   <td className="px-5 py-3">
-                    <p className="font-medium text-[var(--text)]">{sub.shop?.name ?? "—"}</p>
-                    <p className="text-xs text-[var(--text-muted)]">{sub.user?.displayName ?? sub.user?.loginName ?? "—"}</p>
+                    <p className="font-medium text-[var(--text)]">{sub.user?.displayName || sub.user?.loginName || "—"}</p>
+                    <p className="text-xs text-[var(--text-muted)]">{sub.plan?.maxShops === -1 ? "∞ shops" : `${sub.plan?.maxShops ?? "?"} shop${(sub.plan?.maxShops ?? 0) > 1 ? "s" : ""}`}</p>
                   </td>
                   <td className="px-3 py-3 text-[var(--text)]">{sub.planName}</td>
                   <td className="px-3 py-3 text-[var(--text)]">₹{(sub.amount / 100).toLocaleString("en-IN")}</td>
@@ -161,7 +163,7 @@ export default async function SubscriptionsPage({
               <CardTitle className="flex items-center gap-2"><Plus size={16} /> New subscription</CardTitle>
             </CardHeader>
             <CardBody>
-              <SubscriptionForm shops={shops} plans={plans.filter((p) => p.isActive)} />
+              <SubscriptionForm users={users} plans={plans.filter((p) => p.isActive)} />
             </CardBody>
           </Card>
         </div>

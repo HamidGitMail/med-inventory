@@ -76,7 +76,6 @@ model Shop {
   quickDistributorNotes  QuickDistributorNote[]
   auditLogs              AuditLog[]
   importJobs             ImportJob[]
-  subscriptions          Subscription[]
 }
 
 /// Who changed what, per shop. Written by the stored procedures' write helper and the login throttle.
@@ -126,6 +125,7 @@ model Plan {
   slug          String   @unique
   amount        Int
   periodDays    Int
+  maxShops      Int      @default(1)
   description   String?
   features      String?
   isActive      Boolean  @default(true)
@@ -137,8 +137,6 @@ model Subscription {
   id               String             @id @default(cuid())
   userId           String
   user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  shopId           String?
-  shop             Shop?              @relation(fields: [shopId], references: [id], onDelete: SetNull)
   planId           String?
   plan             Plan?              @relation(fields: [planId], references: [id])
   planName         String             @default("TRIAL")
@@ -153,7 +151,6 @@ model Subscription {
   updatedAt        DateTime           @updatedAt
 
   @@index([userId])
-  @@index([shopId])
   @@index([planId])
 }
 

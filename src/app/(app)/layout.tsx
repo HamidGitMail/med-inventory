@@ -21,12 +21,12 @@ export default async function AppLayout({
  const session = await requireSession();
  setTimezone((await cookies()).get("tz")?.value);
 
- if (!session.isSuperAdmin && session.shopId) {
+ if (!session.isSuperAdmin && session.userId) {
  const activeSub = await prisma.subscription.findFirst({
- where: { shopId: session.shopId, status: "ACTIVE", expiresAt: { gte: new Date() } },
+ where: { userId: session.userId, status: "ACTIVE", expiresAt: { gte: new Date() } },
  });
  if (!activeSub) {
- redirect("/subscribe?plan=monthly&expired=1");
+ redirect("/subscribe?plan=yearly&expired=1");
  }
  }
 

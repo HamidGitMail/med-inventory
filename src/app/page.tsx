@@ -37,9 +37,11 @@ const features = [
 ];
 
 const fallbackPlans = [
-  { name: "Free Trial", slug: "trial", amount: 100, periodDays: 14, description: "Try everything before you pay", features: '["All features unlocked","1 shop","Up to 500 items","Email support"]' },
-  { name: "Monthly", slug: "monthly", amount: 50000, periodDays: 30, description: "Pay as you go, cancel anytime", features: '["Unlimited items & accounts","Multi-shop support","Medicine catalog access","Barcode scanning","Priority support"]' },
-  { name: "Yearly", slug: "yearly", amount: 500000, periodDays: 365, description: "Save ₹1,000 — best value", features: '["Everything in Monthly","2 months free","Data export & backup","Phone support"]' },
+  { name: "Free Trial", slug: "trial", amount: 100, periodDays: 14, maxShops: 1, description: "Try everything before you pay", features: '["All features unlocked","1 shop","Email support"]' },
+  { name: "Single Shop", slug: "yearly", amount: 500000, periodDays: 365, maxShops: 1, description: "1 shop — ₹5,000/year", features: '["All features","1 shop","Barcode scanning","Priority support"]' },
+  { name: "Up to 10 Shops", slug: "10-shops", amount: 1500000, periodDays: 365, maxShops: 10, description: "Up to 10 shops — ₹15,000/year", features: '["Everything in Single Shop","Up to 10 shops","Multi-shop dashboard","Phone support"]' },
+  { name: "Up to 100 Shops", slug: "100-shops", amount: 3000000, periodDays: 365, maxShops: 100, description: "Up to 100 shops — ₹30,000/year", features: '["Everything in 10 Shops","Up to 100 shops","Dedicated support"]' },
+  { name: "Unlimited Shops", slug: "unlimited", amount: 5000000, periodDays: 365, maxShops: -1, description: "Unlimited shops — ₹50,000/year", features: '["Everything included","Unlimited shops","Premium support","Custom integrations"]' },
 ];
 
 export default async function LandingPage() {
@@ -53,12 +55,12 @@ export default async function LandingPage() {
     return {
       name: p.name,
       price: isTrial ? "₹1" : `₹${(p.amount / 100).toLocaleString("en-IN")}`,
-      period: isTrial ? `${p.periodDays} days` : p.periodDays >= 365 ? "/year" : "/month",
+      period: isTrial ? `${p.periodDays} days` : "/year",
       desc: p.description || "",
       features: feats,
-      cta: isTrial ? "Start free trial" : `Subscribe ${p.slug}`,
+      cta: isTrial ? "Start free trial" : "Subscribe",
       href: `/subscribe?plan=${p.slug}`,
-      popular: p.slug === "monthly",
+      popular: p.slug === "yearly",
     };
   });
 
@@ -179,7 +181,7 @@ export default async function LandingPage() {
               Start free. Upgrade when you&apos;re ready.
             </p>
           </div>
-          <div className="mt-14 grid gap-6 md:grid-cols-3">
+          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             {plans.map((plan) => (
               <div
                 key={plan.name}

@@ -13,6 +13,7 @@ type PlanData = {
   slug: string;
   amount: number;
   periodDays: number;
+  maxShops: number;
   description: string | null;
   features: string | null;
   isActive: boolean;
@@ -35,12 +36,15 @@ export function PlanForm({ plan }: { plan: PlanData }) {
       <Field label="Slug" htmlFor="slug" required>
         <Input name="slug" required defaultValue={plan?.slug ?? ""} maxLength={60} placeholder="e.g. monthly-pro" />
       </Field>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-3 gap-3">
         <Field label="Amount (paise)" htmlFor="amount">
           <Input name="amount" type="number" defaultValue={plan?.amount ?? 0} min={0} />
         </Field>
         <Field label="Period (days)" htmlFor="periodDays">
-          <Input name="periodDays" type="number" defaultValue={plan?.periodDays ?? 30} min={1} />
+          <Input name="periodDays" type="number" defaultValue={plan?.periodDays ?? 365} min={1} />
+        </Field>
+        <Field label="Max shops (-1=∞)" htmlFor="maxShops">
+          <Input name="maxShops" type="number" defaultValue={plan?.maxShops ?? 1} min={-1} />
         </Field>
       </div>
       <Field label="Description" htmlFor="description">

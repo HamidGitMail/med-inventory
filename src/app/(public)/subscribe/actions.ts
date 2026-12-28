@@ -80,6 +80,23 @@ export async function subscribe(
     userId = user.id;
   }
 
+  // Enforce shop limit: count shops where this user is Owner
+  const activeSub = await prisma.subscription.findFirst({
+    where: { userId, status: "ACTIVE", expiresAt: { gte: new Date() } },
+    include: { plan: true },
+  });
+  if (activeSub?.plan) {
+    const maxShops = activeSub.plan.maxShops;
+    if (maxShops !== -1) {
+      const ownedShops = await prisma.userShop.count({
+        where: { userId, role: { name: "Owner" } },
+      });
+      if (ownedShops >= maxShops) {
+        return { status: "error", message: `Your plan allows ${maxShops} shop${maxShops > 1 ? "s" : ""}. Upgrade to add more.` };
+      }
+    }
+  }
+
   // Create shop + owner role
   const shop = await prisma.shop.create({
     data: { name: shopName, city },
@@ -111,7 +128,6 @@ export async function subscribe(
   await prisma.subscription.create({
     data: {
       userId,
-      shopId: shop.id,
       planId: dbPlan.id,
       planName: dbPlan.name,
       amount: dbPlan.amount,
