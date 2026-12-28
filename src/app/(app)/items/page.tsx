@@ -27,13 +27,14 @@ import { ItemForm } from"./item-form";
 export default async function ItemsPage({
  searchParams,
 }: {
- searchParams: Promise<{ q?: string; edit?: string; defaults?: string; flash?: string; error?: string; group?: string }>;
+ searchParams: Promise<{ q?: string; edit?: string; med?: string; defaults?: string; flash?: string; error?: string; group?: string; mine?: string }>;
 }) {
  const session = await requireSession();
- const { q ="", edit, defaults, flash, error, group: activeGroup = "" } = await searchParams;
+ const { q ="", edit, med, defaults, flash, error, group: activeGroup = "", mine } = await searchParams;
+ const myOnly = mine === "1";
 
  const [allItems, catalogItems, groups, editingItem, defaultsItem, defaultRows, rawLabels] = await Promise.all([
- listItems(session.shopId, q),
+ listItems(session.shopId, q, myOnly),
  listItems(session.shopId, ""),
  listGroups(session.shopId),
  edit ? getItem(session.shopId, edit) : Promise.resolve(null),
@@ -41,16 +42,19 @@ export default async function ItemsPage({
  defaults ? listItemDefaults(session.shopId) : Promise.resolve([]),
  getLabelMap(session.shopId),
  ]);
- const allShopItems = allItems.filter((i): i is typeof i & { id: string } => i.source === "item");
+ const allDisplayItems = allItems.filter((i) => i.source === "item" || i.source === "medicine");
  const items = activeGroup
- ? allShopItems.filter((i) => i.group_id === activeGroup)
- : allShopItems;
+ ? allDisplayItems.filter((i) => i.group_id === activeGroup)
+ : allDisplayItems;
  const cl = { ...labelDefaults, ...rawLabels } as LabelMap;
  const defaultsForItem = defaultRows.filter((row) => row.item_id === defaults);
 
  const itemGroups = groups
  .filter((group) => group.domain ==="ITEM")
  .map((group) => ({ id: group.id, name: group.name }));
+
+ const medRow = med ? catalogItems.find((i) => i.source === "medicine" && String(i.medicine_id) === med)
+ ?? allItems.find((i) => i.source === "medicine" && String(i.medicine_id) === med) : null;
 
  const editing = editingItem
  ? {
@@ -63,6 +67,21 @@ export default async function ItemsPage({
  groupIds: editingItem.group_ids ?? (editingItem.group_id ? [editingItem.group_id] : []),
  barcode: editingItem.barcode,
  reorderLevel: editingItem.reorder_level === null ? null : Number(editingItem.reorder_level),
+ nameLocked: false,
+ }
+ : medRow
+ ? {
+ id: "",
+ name: medRow.name,
+ pack: medRow.pack,
+ location: null as string | null,
+ manufacturer: medRow.manufacturer,
+ description: null as string | null,
+ groupIds: medRow.group_id ? [medRow.group_id] : [],
+ barcode: null as string | null,
+ reorderLevel: null as number | null,
+ nameLocked: true,
+ medicineId: medRow.medicine_id,
  }
  : null;
 
@@ -98,6 +117,7 @@ export default async function ItemsPage({
  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
  />
  {activeGroup ? <input type="hidden" name="group" value={activeGroup} /> : null}
+ {myOnly ? <input type="hidden" name="mine" value="1" /> : null}
  <Input
  name="q"
  defaultValue={q}
@@ -105,7 +125,13 @@ export default async function ItemsPage({
  className="pl-9"
  />
  </form>
- <GroupFilter groups={itemGroups} activeGroup={activeGroup} basePath="/items" preserveParams={["q"]} />
+ <GroupFilter groups={itemGroups} activeGroup={activeGroup} basePath="/items" preserveParams={["q", ...(myOnly ? ["mine"] : [])]} />
+ <Link
+ href={myOnly ? `/items${q ? `?q=${encodeURIComponent(q)}` : ""}${activeGroup ? `${q ? "&" : "?"}group=${activeGroup}` : ""}` : `/items?mine=1${q ? `&q=${encodeURIComponent(q)}` : ""}${activeGroup ? `&group=${activeGroup}` : ""}`}
+ className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition-colors ${myOnly ? "bg-[var(--color-teal)] text-white" : "bg-[var(--surface-alt)] text-[var(--text-muted)] hover:text-[var(--text)]"}`}
+ >
+ My items
+ </Link>
  </div>
  }
  actions={
@@ -145,20 +171,26 @@ export default async function ItemsPage({
  className="overflow-hidden"
  data-guide="items-table"
  >
- {items.map((item) => (
- <tr key={item.id} className="hover:bg-[var(--surface)]">
+ {items.map((item) => {
+ const isMed = item.source === "medicine";
+ const editHref = isMed ? `/items?med=${item.medicine_id}` : `/items?edit=${item.id}`;
+ return (
+ <tr key={isMed ? `med:${item.medicine_id}` : item.id} className="hover:bg-[var(--surface)]">
  <td className="px-5 py-3">
  <Link
- href={`/items?edit=${item.id}`}
+ href={editHref}
  className="font-medium text-[var(--text)] hover:text-[var(--color-teal)]"
  >
  {item.name}
  </Link>
+ <div className="flex items-center gap-2">
  {item.manufacturer ? (
- <p className="text-xs text-[var(--text-muted)]">
+ <span className="text-xs text-[var(--text-muted)]">
  {item.manufacturer}
- </p>
+ </span>
  ) : null}
+ {isMed ? <Badge tone="amber">Catalog</Badge> : null}
+ </div>
  </td>
  <td className="px-3 py-3 text-[var(--text)] hidden md:table-cell">
  {item.pack ??"—"}
@@ -174,10 +206,12 @@ export default async function ItemsPage({
  {item.location ??"—"}
  </td>
  <td className="px-3 py-3 text-[var(--text-muted)] hidden md:table-cell">
- {formatDate(item.updated_at)}
+ {isMed ? "—" : formatDate(item.updated_at)}
  </td>
  <td className="px-5 py-3">
  <div className="flex items-center justify-end gap-1">
+ {!isMed ? (
+ <>
  <ItemHistoryDialog
  itemName={item.name}
  load={loadItemHistory}
@@ -189,13 +223,16 @@ export default async function ItemsPage({
  >
  <Percent size={15} />
  </Link>
+ </>
+ ) : null}
  <Link
- href={`/items?edit=${item.id}`}
+ href={editHref}
  className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-alt)] hover:text-[var(--text)]"
  aria-label={`Edit ${item.name}`}
  >
  <Pencil size={15} />
  </Link>
+ {!isMed ? (
  <form action={deleteItem.bind(null, item.id)}>
  <ConfirmSubmit
  ariaLabel={`Delete ${item.name}`}
@@ -205,10 +242,12 @@ export default async function ItemsPage({
  <Trash2 size={15} />
  </ConfirmSubmit>
  </form>
+ ) : null}
  </div>
  </td>
  </tr>
- ))}
+ );
+ })}
  </ScrollableTable>
 
  <div className="space-y-6">
@@ -267,11 +306,11 @@ export default async function ItemsPage({
 
  <Card className="h-fit" data-guide="items-form">
  <CardHeader>
- <CardTitle>{editing ? `Edit ${cl.ITEM.toLowerCase()}` : `New ${cl.ITEM.toLowerCase()}`}</CardTitle>
+ <CardTitle>{editing?.nameLocked ? `Add from catalog` : editing ? `Edit ${cl.ITEM.toLowerCase()}` : `New ${cl.ITEM.toLowerCase()}`}</CardTitle>
  </CardHeader>
  <CardBody>
  <ItemForm
- key={editing?.id ??"new"}
+ key={editing?.id || (med ? `med:${med}` : "new")}
  item={editing}
  groups={itemGroups}
  existingItems={catalogItems.filter((r) => r.source === "item").map((row) => ({ id: row.id!, name: row.name, barcode: row.barcode }))}

@@ -369,13 +369,15 @@ export async function saveItem(input: {
  groupIds: string[];
  barcode: string;
  reorderLevel: number | null;
+ medicineId?: number | null;
 }) {
  return write(Prisma.sql`
  select hb_item_save(
  ${input.shopId}::text, ${text(input.id)}::text, ${input.name}::text,
  ${input.pack}::text, ${input.location}::text,
  ${input.manufacturer}::text, ${input.description}::text,
- ${JSON.stringify(input.groupIds)}::jsonb, ${input.barcode}::text, ${input.reorderLevel}::numeric
+ ${JSON.stringify(input.groupIds)}::jsonb, ${input.barcode}::text, ${input.reorderLevel}::numeric,
+ ${input.medicineId ?? null}::integer
  ) as result
  `);
 }

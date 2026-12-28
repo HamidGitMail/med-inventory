@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
-import { Save, X } from "lucide-react";
+import { Lock, Save, X } from "lucide-react";
 import * as yup from "yup";
 
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -22,6 +22,8 @@ type ItemDefaults = {
   groupIds: string[];
   barcode?: string | null;
   reorderLevel?: number | null;
+  nameLocked?: boolean;
+  medicineId?: number | null;
 } | null;
 
 type ExistingItem = { id: string; name: string; barcode: string | null };
@@ -107,9 +109,13 @@ export function ItemForm({
     <AppForm form={form} className="space-y-4">
       <RequiredFieldsNote />
       {item ? <input type="hidden" name="id" value={item.id} /> : null}
+      {item?.medicineId ? <input type="hidden" name="medicineId" value={item.medicineId} /> : null}
 
       <Field label={`${labels.ITEM} name`} htmlFor="name" error={fieldError(form, "name")} required>
-        <Input {...bind(form, "name")} placeholder="e.g. Paracetamol 500mg" maxLength={120} />
+        <div className="relative">
+          <Input {...bind(form, "name")} placeholder="e.g. Paracetamol 500mg" maxLength={120} readOnly={item?.nameLocked} className={item?.nameLocked ? "bg-[var(--surface-alt)] pr-9" : ""} />
+          {item?.nameLocked ? <Lock size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" /> : null}
+        </div>
       </Field>
 
       <Field label="Pack" htmlFor="pack" error={fieldError(form, "pack")} hint="Format: number*number (e.g. 10*10)">

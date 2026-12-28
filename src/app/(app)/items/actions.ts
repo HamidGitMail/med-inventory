@@ -51,6 +51,8 @@ export async function saveItem(
  }
 
  const input = parsed.data;
+ const rawMedId = field(formData, "medicineId");
+ const medicineId = rawMedId ? Number(rawMedId) : null;
  const result = await saveItemProcedure({
  shopId: session.shopId,
  id: input.id,
@@ -62,6 +64,7 @@ export async function saveItem(
  groupIds: input.groupIds,
  barcode: input.barcode,
  reorderLevel: input.reorderLevel ==="" ? null : Number(input.reorderLevel),
+ medicineId: !input.id ? medicineId : undefined,
  });
 
  if (!result.ok) {

@@ -27,14 +27,16 @@ export function SplitWorkspace({
   const params = useSearchParams();
   const edit = params.get("edit");
   const isNew = params.get("new");
+  const med = params.get("med");
+  const defaults = params.get("defaults");
   const [list, form] = Children.toArray(children);
   const [open, setOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const isMobile = useIsMobile();
 
   useEffect(() => {
-    if (edit || isNew) setOpen(true);
-  }, [edit, isNew]);
+    if (edit || isNew || med || defaults) setOpen(true);
+  }, [edit, isNew, med, defaults]);
 
   const isFullscreen = isMobile || fullscreen;
 
@@ -99,7 +101,7 @@ export function SplitWorkspace({
       >
         <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2.5">
           <span className="text-sm font-semibold text-[var(--text)]">
-            {editorLabel ?? (edit ? "Edit" : "New")}
+            {editorLabel ?? (med ? "Add from catalog" : edit ? "Edit" : defaults ? "Defaults" : "New")}
           </span>
           <div className="flex items-center gap-1">
             {!isMobile && (
