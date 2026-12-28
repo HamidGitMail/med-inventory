@@ -67,7 +67,7 @@ export default async function LandingPage() {
   return (
     <div className="min-h-screen bg-[var(--background)]">
       {/* Nav */}
-      <nav className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--background)]/80 backdrop-blur-md">
+      <nav className="fixed top-0 left-0 right-0 z-40 border-b border-[var(--border)] bg-[var(--background)] backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-[var(--radius-sm)] bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-glow">
@@ -103,7 +103,7 @@ export default async function LandingPage() {
       </nav>
 
       {/* Hero */}
-      <section className="relative overflow-hidden px-6 pb-20 pt-16 md:pt-24">
+      <section className="relative overflow-hidden px-6 pb-20 pt-24 md:pt-32">
         <div className="pointer-events-none absolute inset-0">
           <div className="absolute -left-32 -top-32 h-[500px] w-[500px] rounded-full bg-[var(--color-teal)]/15 blur-[120px]" />
           <div className="absolute -right-24 top-1/3 h-80 w-80 rounded-full bg-teal-400/10 blur-[100px]" />

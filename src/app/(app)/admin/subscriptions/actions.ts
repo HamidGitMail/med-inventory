@@ -47,6 +47,7 @@ export async function createSubscription(_prev: SimpleFormState, formData: FormD
   const userId = field(formData, "userId");
   const planId = field(formData, "planId");
   const days = parseInt(field(formData, "days") || "365", 10);
+  const isFree = formData.get("free") === "on";
 
   if (!userId || !planId) return { status: "error", message: "User and plan are required." };
 
@@ -64,7 +65,7 @@ export async function createSubscription(_prev: SimpleFormState, formData: FormD
       userId,
       planId: plan.id,
       planName: plan.name,
-      amount: plan.amount,
+      amount: isFree ? 0 : plan.amount,
       status: "ACTIVE",
       expiresAt,
     },

@@ -1,4 +1,4 @@
-import { Boxes } from "lucide-react";
+import { ArrowRight, Boxes } from "lucide-react";
 import Link from "next/link";
 
 import { getSession } from "@/lib/auth";
@@ -27,13 +27,32 @@ export default async function SubscribePage({
 
   return (
     <div className="min-h-screen bg-[var(--background)]">
-      <div className="mx-auto max-w-md px-6 py-12">
-        <Link href="/" className="mb-10 flex items-center justify-center gap-2.5">
-          <span className="grid h-9 w-9 place-items-center rounded-[var(--radius-sm)] bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-glow">
-            <Boxes size={18} />
-          </span>
-          <span className="text-lg font-semibold tracking-tight text-[var(--text)]">MedStock</span>
-        </Link>
+      {/* Top nav */}
+      <nav className="fixed top-0 left-0 right-0 z-50 border-b border-[var(--border)] bg-[var(--background)] backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
+          <Link href="/" className="flex items-center gap-2.5">
+            <span className="grid h-8 w-8 place-items-center rounded-[var(--radius-sm)] bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-glow">
+              <Boxes size={16} />
+            </span>
+            <span className="text-base font-semibold tracking-tight text-[var(--text)]">MedStock</span>
+          </Link>
+          <div className="flex items-center gap-4">
+            <a href="/#features" className="text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)] transition-colors">Features</a>
+            <a href="/#pricing" className="text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)] transition-colors">Pricing</a>
+            {session ? (
+              <Link href="/dashboard" className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-teal)] px-4 py-1.5 text-sm font-semibold text-white shadow-glow transition hover:opacity-90">
+                Dashboard <ArrowRight size={14} />
+              </Link>
+            ) : (
+              <Link href="/login" className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-1.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--surface-alt)]">
+                Sign in
+              </Link>
+            )}
+          </div>
+        </div>
+      </nav>
+
+      <div className="mx-auto max-w-md px-6 pt-20 pb-12">
 
         {expired ? (
           <div className="mb-4 rounded-[var(--radius-sm)] border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">

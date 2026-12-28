@@ -44,6 +44,11 @@ export function SubscriptionForm({
         <Input name="days" type="number" defaultValue={365} min={1} max={3650} />
       </Field>
 
+      <label className="flex items-center gap-2 text-sm text-[var(--text)]">
+        <input type="checkbox" name="free" value="on" className="rounded border-[var(--border)]" />
+        Free (₹0 — no payment required)
+      </label>
+
       <Button type="submit" variant="primary" className="w-full" disabled={pending}>
         Create subscription
       </Button>
