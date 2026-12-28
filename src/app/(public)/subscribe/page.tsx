@@ -1,19 +1,11 @@
-import { redirect } from "next/navigation";
 import { Boxes } from "lucide-react";
 import Link from "next/link";
 
 import { getSession } from "@/lib/auth";
+import { prisma } from "@/lib/db";
 import { SubscribeForm } from "./subscribe-form";
 
 export const instant = false;
-
-const planInfo = {
-  trial: { name: "Free Trial", amount: 100, period: "14 days", days: 14 },
-  monthly: { name: "Monthly", amount: 50000, period: "1 month", days: 30 },
-  yearly: { name: "Yearly", amount: 500000, period: "1 year", days: 365 },
-} as const;
-
-type PlanKey = keyof typeof planInfo;
 
 export default async function SubscribePage({
   searchParams,
@@ -21,9 +13,17 @@ export default async function SubscribePage({
   searchParams: Promise<{ plan?: string; expired?: string }>;
 }) {
   const { plan: rawPlan, expired } = await searchParams;
-  const planKey = (rawPlan && rawPlan in planInfo ? rawPlan : "trial") as PlanKey;
-  const plan = planInfo[planKey];
   const session = await getSession();
+
+  const plans = await prisma.plan.findMany({ where: { isActive: true }, orderBy: { amount: "asc" } });
+  const plan = plans.find((p) => p.slug === rawPlan) || plans[0];
+  if (!plan) {
+    return <div className="min-h-screen grid place-items-center text-[var(--text-muted)]">No plans available.</div>;
+  }
+
+  const planKey = plan.slug;
+  const isTrial = plan.amount <= 100;
+  const isYearly = planKey === "yearly";
 
   return (
     <div className="min-h-screen bg-[var(--background)]">
@@ -43,16 +43,16 @@ export default async function SubscribePage({
 
         <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-card sm:p-8">
           <h1 className="text-xl font-semibold tracking-tight text-[var(--text)]">
-            {planKey === "trial"
+            {isTrial
               ? "Free Trial — ₹1 verification"
               : `${plan.name} — ₹${(plan.amount / 100).toLocaleString("en-IN")}`}
           </h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
-            {planKey === "trial"
-              ? "A ₹1 charge verifies your payment method. 14 days free after that."
-              : planKey === "yearly"
-              ? `₹5,000/year with auto-renewal. Secure payment via Razorpay.`
-              : `Billed ${plan.period}. Secure payment via Razorpay.`}
+            {isTrial
+              ? `A ₹1 charge verifies your payment method. ${plan.periodDays} days free after that.`
+              : isYearly
+              ? `₹${(plan.amount / 100).toLocaleString("en-IN")}/year with auto-renewal. Secure payment via Razorpay.`
+              : `Billed every ${plan.periodDays} days. Secure payment via Razorpay.`}
           </p>
 
           <div className="mt-6">

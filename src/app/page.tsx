@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 
 import { getSession } from "@/lib/auth";
+import { prisma } from "@/lib/db";
 
 export const instant = false;
 
@@ -35,41 +36,31 @@ const features = [
   { icon: Smartphone, title: "Any Device", desc: "Full web app — works on desktop, tablet and phone. Install as a PWA for native feel." },
 ];
 
-const plans = [
-  {
-    name: "Free Trial",
-    price: "₹0",
-    period: "14 days",
-    desc: "Try everything before you pay",
-    features: ["All features unlocked", "1 shop", "Up to 500 items", "Email support"],
-    cta: "Start free trial",
-    href: "/subscribe?plan=trial",
-    popular: false,
-  },
-  {
-    name: "Monthly",
-    price: "₹500",
-    period: "/month",
-    desc: "Pay as you go, cancel anytime",
-    features: ["Unlimited items & accounts", "Multi-shop support", "Medicine catalog access", "Barcode scanning", "Priority support"],
-    cta: "Subscribe monthly",
-    href: "/subscribe?plan=monthly",
-    popular: true,
-  },
-  {
-    name: "Yearly",
-    price: "₹5,000",
-    period: "/year",
-    desc: "Save ₹1,000 — best value",
-    features: ["Everything in Monthly", "2 months free", "Data export & backup", "Phone support"],
-    cta: "Subscribe yearly",
-    href: "/subscribe?plan=yearly",
-    popular: false,
-  },
+const fallbackPlans = [
+  { name: "Free Trial", slug: "trial", amount: 100, periodDays: 14, description: "Try everything before you pay", features: '["All features unlocked","1 shop","Up to 500 items","Email support"]' },
+  { name: "Monthly", slug: "monthly", amount: 50000, periodDays: 30, description: "Pay as you go, cancel anytime", features: '["Unlimited items & accounts","Multi-shop support","Medicine catalog access","Barcode scanning","Priority support"]' },
+  { name: "Yearly", slug: "yearly", amount: 500000, periodDays: 365, description: "Save ₹1,000 — best value", features: '["Everything in Monthly","2 months free","Data export & backup","Phone support"]' },
 ];
 
 export default async function LandingPage() {
   const session = await getSession();
+  let dbPlans: typeof fallbackPlans = [];
+  try { dbPlans = await prisma.plan.findMany({ where: { isActive: true }, orderBy: { amount: "asc" } }); } catch {}
+  const plans = (dbPlans.length ? dbPlans : fallbackPlans).map((p) => {
+    const isTrial = p.amount <= 100;
+    let feats: string[] = [];
+    try { feats = JSON.parse(p.features || "[]"); } catch {}
+    return {
+      name: p.name,
+      price: isTrial ? "₹1" : `₹${(p.amount / 100).toLocaleString("en-IN")}`,
+      period: isTrial ? `${p.periodDays} days` : p.periodDays >= 365 ? "/year" : "/month",
+      desc: p.description || "",
+      features: feats,
+      cta: isTrial ? "Start free trial" : `Subscribe ${p.slug}`,
+      href: `/subscribe?plan=${p.slug}`,
+      popular: p.slug === "monthly",
+    };
+  });
 
   return (
     <div className="min-h-screen bg-[var(--background)]">
@@ -82,7 +73,9 @@ export default async function LandingPage() {
             </span>
             <span className="text-lg font-semibold tracking-tight text-[var(--text)]">MedStock</span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-5">
+            <a href="#features" className="text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)] transition-colors">Features</a>
+            <a href="#pricing" className="text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)] transition-colors">Pricing</a>
             {session ? (
               <Link
                 href="/dashboard"
@@ -92,7 +85,7 @@ export default async function LandingPage() {
               </Link>
             ) : (
               <>
-                <Link href="/login" className="text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)] transition-colors">
+                <Link href="/login" className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-5 py-2 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--surface-alt)]">
                   Sign in
                 </Link>
                 <Link
@@ -148,7 +141,7 @@ export default async function LandingPage() {
       </section>
 
       {/* Features */}
-      <section className="border-t border-[var(--border)] bg-[var(--surface)] px-6 py-20">
+      <section id="features" className="scroll-mt-20 border-t border-[var(--border)] bg-[var(--surface)] px-6 py-20">
         <div className="mx-auto max-w-6xl">
           <div className="text-center">
             <h2 className="font-heading text-3xl font-semibold tracking-tight text-[var(--text)]">

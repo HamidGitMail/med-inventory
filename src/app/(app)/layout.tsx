@@ -7,7 +7,7 @@ import { CurrencyProvider } from"@/components/currency-context";
 import { LabelsProvider } from"@/components/labels-context";
 import { requireSession, getModuleAccess } from"@/lib/auth";
 import { getLabelMap, getShop, getUserStatus, listGlobalSettings, listStockAlerts, listUserShops } from"@/lib/procedures";
-import { prisma } from"@/lib/prisma";
+import { prisma } from"@/lib/db";
 import { formatDate, setCurrency, setTimezone } from"@/lib/utils";
 
 // Auth and shop data are read per request, so this segment may block.

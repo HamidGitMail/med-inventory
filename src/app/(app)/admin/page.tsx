@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Building2, Pencil, ShieldCheck, UserPlus } from "lucide-react";
+import { Building2, CreditCard, Pencil, ShieldCheck, UserPlus } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,17 +29,22 @@ export default async function AdminPage({
 
   return (
     <div className=" space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">Shops</h1>
-        <p className="mt-1 text-sm text-[var(--text-muted)]">
-          Global view of every shop. Open a shop when you need to work inside it; shop users only ever see their own shop.
-        </p>
-        {session.shopId ? (
-          <form action={closeShop} className="mt-3">
-            <Button type="submit" variant="outline">View all shops</Button>
-          </form>
-        ) : null}
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">Shops</h1>
+          <p className="mt-1 text-sm text-[var(--text-muted)]">
+            Global view of every shop. Open a shop when you need to work inside it; shop users only ever see their own shop.
+          </p>
+        </div>
+        <Link href="/admin/subscriptions" className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--surface-alt)]">
+          <CreditCard size={14} /> Subscriptions
+        </Link>
       </div>
+      {session.shopId ? (
+        <form action={closeShop}>
+          <Button type="submit" variant="outline">View all shops</Button>
+        </form>
+      ) : null}
 
       <Flash message={flash} />
       {error ? <p role="alert" className="rounded-[var(--radius-sm)] border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{decodeURIComponent(error)}</p> : null}

@@ -114,16 +114,23 @@ model User {
   subscriptions Subscription[]
 }
 
-enum SubscriptionPlan {
-  TRIAL
-  MONTHLY
-  YEARLY
-}
-
 enum SubscriptionStatus {
   ACTIVE
   EXPIRED
   CANCELLED
+}
+
+model Plan {
+  id            String   @id @default(cuid())
+  name          String
+  slug          String   @unique
+  amount        Int
+  periodDays    Int
+  description   String?
+  features      String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  subscriptions Subscription[]
 }
 
 model Subscription {
@@ -132,7 +139,9 @@ model Subscription {
   user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   shopId           String?
   shop             Shop?              @relation(fields: [shopId], references: [id], onDelete: SetNull)
-  plan             SubscriptionPlan
+  planId           String?
+  plan             Plan?              @relation(fields: [planId], references: [id])
+  planName         String             @default("TRIAL")
   status           SubscriptionStatus @default(ACTIVE)
   amount           Int                @default(0)
   razorpayOrderId       String?
@@ -145,6 +154,7 @@ model Subscription {
 
   @@index([userId])
   @@index([shopId])
+  @@index([planId])
 }
 
 // ---------------------------------------------------------------------------

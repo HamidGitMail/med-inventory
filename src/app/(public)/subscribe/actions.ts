@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/db";
 import { createSession, getSession } from "@/lib/auth";
 import { verifyRazorpayPayment, verifyRazorpaySubscription } from "@/lib/razorpay";
 
@@ -12,19 +12,13 @@ export type SubscribeState = {
   message?: string;
 };
 
-const PLAN_CONFIG = {
-  trial: { days: 14, amount: 100, plan: "TRIAL" as const },
-  monthly: { days: 30, amount: 50000, plan: "MONTHLY" as const },
-  yearly: { days: 365, amount: 500000, plan: "YEARLY" as const },
-} as const;
-
 export async function subscribe(
   _prev: SubscribeState,
   formData: FormData,
 ): Promise<SubscribeState> {
   const planKey = (formData.get("plan") as string) || "trial";
-  const config = PLAN_CONFIG[planKey as keyof typeof PLAN_CONFIG];
-  if (!config) return { status: "error", message: "Invalid plan." };
+  const dbPlan = await prisma.plan.findUnique({ where: { slug: planKey } });
+  if (!dbPlan) return { status: "error", message: "Invalid plan." };
 
   const shopName = (formData.get("shopName") as string)?.trim();
   const city = (formData.get("city") as string)?.trim() || null;
@@ -112,14 +106,15 @@ export async function subscribe(
 
   // Create subscription
   const expiresAt = new Date();
-  expiresAt.setDate(expiresAt.getDate() + config.days);
+  expiresAt.setDate(expiresAt.getDate() + dbPlan.periodDays);
 
   await prisma.subscription.create({
     data: {
       userId,
       shopId: shop.id,
-      plan: config.plan,
-      amount: config.amount,
+      planId: dbPlan.id,
+      planName: dbPlan.name,
+      amount: dbPlan.amount,
       razorpayOrderId: orderId || null,
       razorpayPaymentId: paymentId || null,
       razorpaySubscriptionId: subscriptionId || null,
