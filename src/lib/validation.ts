@@ -475,6 +475,7 @@ export const stockReconcileSchema = z.object({
  batch: z.string().trim().max(100).default("").transform((value) => value.toUpperCase()),
  newQty: z.coerce.number().min(0,"Quantity cannot be negative."),
  newUnits: z.coerce.number().int().min(0,"Units cannot be negative.").default(0),
+ reason: z.enum(["sold","lost","newstock","adjust"]).default("adjust"),
 });
 
 
