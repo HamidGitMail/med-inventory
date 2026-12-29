@@ -265,7 +265,7 @@ export type ShopRow = {
  id: string; name: string; greeting: string | null; address: string | null; city: string | null;
  state: string | null; phone: string | null; email: string | null; pin: string | null;
  website: string | null; license_number: string | null; gst_tin_number: string | null; cst_number: string | null;
- state_code: string | null;
+ state_code: string | null; is_distributor: boolean;
 };
 
 export async function getShop(shopId: string) {

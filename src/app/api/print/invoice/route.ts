@@ -42,10 +42,11 @@ export async function GET(request: Request) {
  })
  : invoice.account_id;
  const shopName = shop?.name ??"MedStock";
+ const showHsn = shop?.is_distributor ?? false;
 
  const head = thermal
  ? `<tr><th>${escapeHtml(cl.ITEM)}</th><th class="right">Qty</th><th class="right">Rate</th><th class="right">Amount</th></tr>`
- : `<tr><th>${escapeHtml(cl.ITEM)}</th><th>${escapeHtml(cl.CODE)}</th><th>Expiry</th><th>${escapeHtml(cl.HSNCODE)}</th><th class="right">Qty</th><th class="right">MRP</th><th class="right">Rate</th><th class="right">Disc%</th><th class="right">GST%</th><th class="right">CGST</th><th class="right">SGST</th><th class="right">IGST</th><th class="right">Amount</th></tr>`;
+ : `<tr><th>${escapeHtml(cl.ITEM)}</th><th>${escapeHtml(cl.CODE)}</th><th>Expiry</th>${showHsn ? `<th>${escapeHtml(cl.HSNCODE)}</th>` :""}<th class="right">Qty</th><th class="right">MRP</th><th class="right">Rate</th><th class="right">Disc%</th><th class="right">Amount</th></tr>`;
 
  const lines = thermal
  ? details
@@ -57,7 +58,7 @@ export async function GET(request: Request) {
  : details
  .map(
  (l) =>
- `<tr><td>${escapeHtml(l.item_name ??"")}${l.pack ? ` <span class="muted">(${escapeHtml(l.pack)})</span>` :""}</td><td>${escapeHtml(l.batch ??"—")}</td><td>${dateStr(l.exp_date)}</td><td>${escapeHtml(l.hsn_code ??"")}</td><td class="right">${Number(l.qty ?? 0)}</td><td class="right">${dashMoney(l.mrp)}</td><td class="right">${dashMoney(l.rate)}</td><td class="right">${lineDiscountPct(l.mrp, l.rate, l.discount)}</td><td class="right">${Number(l.vat ?? 0)}</td><td class="right">${dashMoney(l.cgstAmount)}</td><td class="right">${dashMoney(l.sgstAmount)}</td><td class="right">${dashMoney(l.igstAmount)}</td><td class="right">${money(l.amount)}</td></tr>`
+ `<tr><td>${escapeHtml(l.item_name ??"")}${l.pack ? ` <span class="muted">(${escapeHtml(l.pack)})</span>` :""}</td><td>${escapeHtml(l.batch ??"—")}</td><td>${dateStr(l.exp_date)}</td>${showHsn ? `<td>${escapeHtml(l.hsn_code ??"")}</td>` :""}<td class="right">${Number(l.qty ?? 0)}</td><td class="right">${dashMoney(l.mrp)}</td><td class="right">${dashMoney(l.rate)}</td><td class="right">${lineDiscountPct(l.mrp, l.rate, l.discount)}</td><td class="right">${money(l.amount)}</td></tr>`
  )
  .join("");
 
