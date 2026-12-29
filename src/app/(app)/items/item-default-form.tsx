@@ -6,7 +6,7 @@ import * as yup from "yup";
 
 import { Button } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote } from "@/components/ui/form-controls";
-import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
+import { AppForm, bind, fieldError, FormError, useServerForm } from "@/components/ui/app-form";
 import { useLabels } from"@/components/labels-context";
 import type { SimpleFormState } from "@/lib/form-state";
 import { saveItemDefault } from "./actions";
@@ -65,7 +65,7 @@ export function ItemDefaultForm({ itemId }: { itemId: string }) {
         <p className="text-xs text-[var(--text-muted)]">Saving the same batch again updates it. Empty values fall back to the global settings.</p>
         <Button type="submit" disabled={form.isSubmitting || !form.isValid}><Save size={16} />{form.isSubmitting ? "Saving..." : "Save defaults"}</Button>
       </div>
-      {state.status === "error" && state.message ? <p role="alert" className="sm:col-span-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
+      <FormError state={state} className="sm:col-span-2" />
     </AppForm>
   );
 }

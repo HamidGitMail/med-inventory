@@ -1,4 +1,16 @@
-export type VoiceLineItem = { name: string; qty?: number; rate?: number; discount?: number };
+import { normalizeVoiceText, voiceSimilarity } from "@/lib/voice-match";
+
+export type VoiceLineItem = {
+  name: string;
+  qty?: number;
+  rate?: number;
+  discount?: number;
+  batch?: string;
+  expiry?: string;
+  mrp?: number;
+  gst?: number;
+  free?: number;
+};
 
 export type VoiceFormData = {
   account?: string;
@@ -219,6 +231,10 @@ function snip(text: string, start: number, length: number): string {
 //           "for Sharma Medical patient Rahul paracetamol 10 at 50 and crocin 5 at 30"
 //           "Sharma ke liye paracetamol 10 at 50 discount 5"
 function parseInvoiceDetail(raw: string, _assumeAccountBeforeComma = false): VoiceFormData {
+  const labelled = parseLabelledFormVoice(raw);
+  if (labelled) {
+    return { account: labelled.account, client: labelled.client, items: labelled.items };
+  }
   let rest = raw.trim();
   let account: string | undefined;
   let client: string | undefined;
@@ -413,8 +429,276 @@ function normalizeVoiceDate(raw: string): string {
   return "";
 }
 
+// ---- Labelled dictation ----
+// "customer name Sharma Medical patient name Rahim item name paracetamol qty 10 rate 50 discount 5"
+// Labels are matched by pronunciation (fuzzy/skeleton similarity), so misheard or Hinglish
+// spellings like "kastomer name", "paishant", "kity", "rait", "discaunt" still resolve.
+
+type FieldLabel =
+  | "customer" | "client" | "item" | "qty" | "rate" | "discount" | "mrp"
+  | "batch" | "expiry" | "gst" | "free" | "number" | "date" | "type" | "memo";
+
+const LABEL_ALIASES: { field: FieldLabel; text: string }[] = [
+  { field: "customer", text: "customer name" },
+  { field: "customer", text: "customer" },
+  { field: "customer", text: "kastomer name" },
+  { field: "customer", text: "kastomer" },
+  { field: "customer", text: "customer ka naam" },
+  { field: "customer", text: "kastomer ka naam" },
+  { field: "customer", text: "gramhak ka naam" },
+  { field: "customer", text: "billed to" },
+  { field: "customer", text: "account name" },
+  { field: "customer", text: "ग्राहक" },
+  { field: "customer", text: "कस्टमर नाम" },
+  { field: "client", text: "patient name" },
+  { field: "client", text: "patient" },
+  { field: "client", text: "paishant name" },
+  { field: "client", text: "paishant" },
+  { field: "client", text: "pashant" },
+  { field: "client", text: "client name" },
+  { field: "client", text: "client" },
+  { field: "client", text: "mareez ka naam" },
+  { field: "client", text: "paishant ka naam" },
+  { field: "client", text: "मरीज़" },
+  { field: "client", text: "क्लाइंट" },
+  { field: "item", text: "item name" },
+  { field: "item", text: "item" },
+  { field: "item", text: "items name" },
+  { field: "item", text: "medicine name" },
+  { field: "item", text: "medicine" },
+  { field: "item", text: "dawai ka naam" },
+  { field: "item", text: "item ka naam" },
+  { field: "item", text: "dawai" },
+  { field: "item", text: "आइटम नाम" },
+  { field: "item", text: "आइटम" },
+  { field: "item", text: "दवाई" },
+  { field: "qty", text: "quantity" },
+  { field: "qty", text: "kwantity" },
+  { field: "qty", text: "kwanity" },
+  { field: "qty", text: "qty" },
+  { field: "qty", text: "kity" },
+  { field: "qty", text: "ktee" },
+  { field: "qty", text: "qti" },
+  { field: "qty", text: "क्वांटिटी" },
+  { field: "qty", text: "मात्रा" },
+  { field: "qty", text: "matra" },
+  { field: "rate", text: "rate" },
+  { field: "rate", text: "rait" },
+  { field: "rate", text: "reth" },
+  { field: "rate", text: "price" },
+  { field: "rate", text: "keemat" },
+  { field: "rate", text: "रेट" },
+  { field: "rate", text: "कीमत" },
+  { field: "rate", text: "दाम" },
+  { field: "discount", text: "discount" },
+  { field: "discount", text: "discaunt" },
+  { field: "discount", text: "discunt" },
+  { field: "discount", text: "disc" },
+  { field: "discount", text: "chhoot" },
+  { field: "discount", text: "chhut" },
+  { field: "discount", text: "डिस्काउंट" },
+  { field: "discount", text: "छूट" },
+  { field: "discount", text: "off" },
+  { field: "mrp", text: "mrp" },
+  { field: "mrp", text: "एमआरपी" },
+  { field: "batch", text: "batch number" },
+  { field: "batch", text: "batch" },
+  { field: "batch", text: "बैच" },
+  { field: "expiry", text: "expiry date" },
+  { field: "expiry", text: "exp date" },
+  { field: "expiry", text: "expiry" },
+  { field: "expiry", text: "expire" },
+  { field: "expiry", text: "एक्सपायरी" },
+  { field: "gst", text: "gst percent" },
+  { field: "gst", text: "gst" },
+  { field: "gst", text: "vat" },
+  { field: "gst", text: "tax" },
+  { field: "gst", text: "जीएसटी" },
+  { field: "free", text: "free" },
+  { field: "free", text: "फ्री" },
+  { field: "number", text: "invoice number" },
+  { field: "number", text: "bill number" },
+  { field: "number", text: "invoice no" },
+  { field: "number", text: "bill no" },
+  { field: "number", text: "nambar" },
+  { field: "number", text: "number" },
+  { field: "number", text: "नंबर" },
+  { field: "date", text: "invoice date" },
+  { field: "date", text: "bill date" },
+  { field: "date", text: "tarikh" },
+  { field: "date", text: "date" },
+  { field: "date", text: "तारीख" },
+  { field: "type", text: "invoice type" },
+  { field: "type", text: "bill type" },
+  { field: "type", text: "type" },
+  { field: "type", text: "टाइप" },
+  { field: "memo", text: "memo" },
+  { field: "memo", text: "notes" },
+  { field: "memo", text: "remark" },
+  { field: "memo", text: "रिमार्क" },
+];
+
+const VALUE_FILLER =
+  /^(?:rupees?|rs\.?|₹|pcs?|pieces?|strip|strips|tablet|tablets|box|boxes|per|each|only|hai|है|रुपये|रुपया|units?|percent|%|and|aur|और|then|next|please|प्लीज़|ka|ki|ke|for|to|of|the|is|hai)$/i;
+
+function cleanVoiceValue(segment: string): string {
+  let s = segment.trim().replace(/^[\s,;:•-]+/, "");
+  for (let i = 0; i < 3; i++) {
+    s = s.replace(/^(?:is|are|hai|है|हैं|the|to|for|of|ka|ki|ke|naam|नाम|:|=|-)\s+/i, "");
+  }
+  return s.replace(/\s+(?:and|aur|और|then|next|also|phir|please|प्लीज़)\s*$/i, "").replace(/[\s,;:]+$/, "").trim();
+}
+
+function toAsciiDigits(value: string): string {
+  return value.replace(/[०-९]/g, (d) => String("०१२३४५६७८९".indexOf(d)));
+}
+
+function numberAndLeftover(segment: string): { value?: number; leftover: string } {
+  const s = toAsciiDigits(cleanVoiceValue(segment));
+  const leading = s.match(/^(\d+(?:\.\d+)?)\s*(.*)$/);
+  if (leading) return { value: Number(leading[1]), leftover: cleanVoiceValue(leading[2]) };
+  const anywhere = s.match(/(\d+(?:\.\d+)?)/);
+  if (anywhere && anywhere.index != null) {
+    const before = cleanVoiceValue(s.slice(0, anywhere.index));
+    const after = cleanVoiceValue(s.slice(anywhere.index + anywhere[0].length));
+    return { value: Number(anywhere[1]), leftover: cleanVoiceValue(`${before} ${after}`) };
+  }
+  return { value: undefined, leftover: cleanVoiceValue(s) };
+}
+
+function implicitItemName(leftover: string): string {
+  const words = cleanVoiceValue(leftover).split(/\s+/).filter(Boolean);
+  const kept = words.filter((w) => !VALUE_FILLER.test(w) && !/\d/.test(toAsciiDigits(w)));
+  return kept.join(" ").trim();
+}
+
+const CONNECTOR_WORD = /^(?:for|to|of|the|is|at|and|aur|with|by|a|an|in|on|ka|ki|ke|naam|नाम|hai|₹|rs\.?)$/i;
+
+function detectVoiceLabels(tokens: string[]): { start: number; end: number; field: FieldLabel }[] {
+  const found: { start: number; end: number; field: FieldLabel }[] = [];
+  let i = 0;
+  while (i < tokens.length) {
+    if (CONNECTOR_WORD.test(tokens[i])) { i += 1; continue; }
+    let best: { len: number; field: FieldLabel; score: number } | null = null;
+    for (let len = Math.min(3, tokens.length - i); len >= 1; len--) {
+      const window = tokens.slice(i, i + len).join(" ");
+      for (const alias of LABEL_ALIASES) {
+        const aliasLen = normalizeVoiceText(alias.text).length;
+        const threshold = aliasLen <= 5 ? 0.85 : aliasLen <= 7 ? 0.78 : 0.76;
+        const score = voiceSimilarity(window, alias.text);
+        if (score < threshold) continue;
+        const adjusted = score + len * 0.015;
+        if (!best || adjusted > best.score) best = { len, field: alias.field, score: adjusted };
+      }
+    }
+    if (best) {
+      found.push({ start: i, end: i + best.len, field: best.field });
+      i += best.len;
+    } else {
+      i += 1;
+    }
+  }
+  return found;
+}
+
+function voiceTypeCode(value: string): "1" | "2" | "3" | "4" | undefined {
+  const candidates = [
+    { value: "1" as const, text: "regular" },
+    { value: "2" as const, text: "quick" },
+    { value: "3" as const, text: "manual" },
+    { value: "4" as const, text: "expense" },
+  ];
+  const cleaned = cleanVoiceValue(value).replace(/\b(?:invoice|bill)\b/gi, "").trim();
+  const norm = normalizeVoiceText(cleaned);
+  for (const c of candidates) {
+    if (voiceSimilarity(norm, c.text) >= 0.72) return c.value;
+  }
+  return undefined;
+}
+
+function parseLabelledFormVoice(text: string): VoiceFormFill | null {
+  const tokens = text.replace(/[.!?,।]+$/g, "").trim().split(/\s+/).filter(Boolean);
+  const labels = detectVoiceLabels(tokens);
+  if (labels.length === 0) return null;
+
+  const fill: VoiceFormFill = { items: [] };
+  let current: VoiceLineItem | null = null;
+  let pending: Partial<VoiceLineItem> = {};
+
+  const ensureItem = (name?: string): VoiceLineItem => {
+    const differentName = name && current?.name && normalizeVoiceText(name) !== normalizeVoiceText(current.name);
+    if (!current || differentName || (name && !current.name)) {
+      current = { name: name ?? "", ...pending };
+      pending = {};
+      fill.items.push(current);
+    }
+    return current;
+  };
+
+  for (let i = 0; i < labels.length; i++) {
+    const label = labels[i];
+    const segment = tokens.slice(label.end, labels[i + 1]?.start ?? tokens.length).join(" ");
+    const value = cleanVoiceValue(segment);
+
+    switch (label.field) {
+      case "customer": if (value) fill.account = value.slice(0, 120); break;
+      case "client": if (value) fill.client = value.slice(0, 120); break;
+      case "date": {
+        const date = normalizeVoiceDate(value);
+        if (date) fill.date = date;
+        break;
+      }
+      case "type": {
+        const code = voiceTypeCode(value);
+        if (code) fill.invoiceType = code;
+        break;
+      }
+      case "number": {
+        const token = value.match(/[A-Za-z0-9][A-Za-z0-9/-]{0,19}/);
+        if (token) fill.invoiceNumber = token[0];
+        break;
+      }
+      case "memo": if (value) fill.memo = value.slice(0, 200); break;
+      case "item": {
+        const next: VoiceLineItem = { name: value ? value.slice(0, 120) : "", ...pending };
+        pending = {};
+        fill.items.push(next);
+        current = next;
+        break;
+      }
+      case "qty":
+      case "rate":
+      case "discount":
+      case "mrp":
+      case "gst":
+      case "free": {
+        const { value: number, leftover } = numberAndLeftover(segment);
+        const target = current ?? (number != null ? ensureItem() : null);
+        if (target && number != null) target[label.field] = number;
+        const nextName = implicitItemName(leftover);
+        if (nextName) ensureItem(nextName.slice(0, 120));
+        break;
+      }
+      case "batch": if (value) { if (current) current.batch = value.slice(0, 60); else pending.batch = value.slice(0, 60); } break;
+      case "expiry": if (value) { if (current) current.expiry = value.slice(0, 30); else pending.expiry = value.slice(0, 30); } break;
+    }
+  }
+
+  fill.items = fill.items.filter((item) => item.name || item.qty != null || item.rate != null || item.discount != null || item.batch || item.expiry || item.mrp != null || item.gst != null || item.free != null);
+  // A lone "patient X paracetamol 10 at 50" is legacy freeform dictation, not a labelled client value.
+  if (labels.length < 2 && fill.items.length === 0) {
+    const loneName = fill.account ?? fill.client ?? "";
+    if (/\d/.test(toAsciiDigits(loneName)) || loneName.split(/\s+/).length > 3) return null;
+  }
+  const hasHeader = Boolean(fill.account || fill.client || fill.invoiceNumber || fill.date || fill.invoiceType || fill.memo);
+  return hasHeader || fill.items.length > 0 ? fill : null;
+}
+
 /** Parses free-form dictation for an already-open invoice/bill form (header + lines). */
 export function parseFormVoice(text: string): VoiceFormFill {
+  const labelled = parseLabelledFormVoice(text);
+  if (labelled) return labelled;
+
   let rest = text.replace(/[.!?,।]+$/g, "").trim();
   const fill: Omit<VoiceFormFill, "items"> = {};
 

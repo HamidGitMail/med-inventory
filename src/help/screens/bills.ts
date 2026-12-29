@@ -23,6 +23,7 @@ const help: ScreenHelp = {
     "Search by bill number, distributor or memo. Optionally filter by date range.",
     "Click 'New bill' to start.",
     "Optional: use 'Import from images' with 1–2 photos of the bill or medicine strips (Take photo or Choose images) to auto-fill the header and medicine lines, then review every field.",
+    "Optional: click 'Speak details' in the Fill from voice panel and say each field name and value — distributor/customer name, item name, qty, rate, batch, expiry, MRP, GST and free (e.g. 'customer name Sharma Medical item name paracetamol qty 10 rate 50 gst 12'). Review every filled field before saving.",
     "Choose bill type, then fill in the distributor (or walk-in details for Quick).",
     "For Regular/Quick: add line items with item, batch, quantity, expiry date, MRP, rate, discount and GST.",
     "For Manual: enter the flat amount with optional markup and discount percentages.",

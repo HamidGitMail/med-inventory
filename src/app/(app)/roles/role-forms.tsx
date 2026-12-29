@@ -6,7 +6,7 @@ import * as yup from "yup";
 
 import { Button } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote } from "@/components/ui/form-controls";
-import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
+import { AppForm, bind, fieldError, FormError, useServerForm } from "@/components/ui/app-form";
 import type { SimpleFormState } from "@/lib/form-state";
 import { saveRole } from "./actions";
 
@@ -41,7 +41,7 @@ export function RoleForm({ shopId }: { shopId: string }) {
       <Field label="Description" htmlFor="description" error={fieldError(form, "description")}>
         <Input {...bind(form, "description")} placeholder="Optional" maxLength={200} />
       </Field>
-      {state.status === "error" && state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
+      <FormError state={state} />
       <Button type="submit" disabled={form.isSubmitting || !form.isValid}><Plus size={16} />{form.isSubmitting ? "Creating..." : "Create role"}</Button>
     </AppForm>
   );

@@ -7,9 +7,9 @@ import { buttonClasses } from "@/components/ui/button";
 import { recognizeVoice, type VoiceController } from "@/lib/voice-recognition";
 
 const DEFAULT_EXAMPLES = [
-  "\"For Sharma Medical patient Rahul, paracetamol 10 at 50 and crocin 5 at 30\"",
-  "\"Sharma Medical ke liye paracetamol 10 at 50 discount 5\"",
-  "\"patient Rahul, paracetamol 10 at 50 छूट 5 and crocin 5\"",
+  "\"customer name Sharma Medical patient name Rahim item name paracetamol qty 10 rate 50 discount 5\"",
+  "\"customer name Sharma Medical item name Dolo 650 qty 5 rate 30 and item name Crocin qty 2 rate 15\"",
+  "\"ग्राहक Sharma Medical मरीज Rahim दवाई paracetamol मात्रा 10 रेट 50 छूट 5\"",
 ];
 
 /** In-form dictation control: speaks once, parses the utterance and applies it to the open form. */
@@ -17,7 +17,7 @@ export function VoiceFormFill<T>({
   parse,
   onApply,
   title = "Fill from voice",
-  description = "Speak the customer, invoice details and line items in English or Hindi. Every field stays editable before saving.",
+  description = "Say each field name and its value — customer name, patient name, item name, qty, rate, discount — in English or Hindi. Misspelled or phonetic names are matched; every field stays editable before saving.",
   label = "Speak details",
   examples = DEFAULT_EXAMPLES,
   guide,

@@ -3,7 +3,7 @@ import "server-only";
 import type { BillImageInput } from "@/lib/bill-image-types";
 
 /** Maximum number of images accepted for a single extraction. */
-export const MAX_IMAGES = 2;
+export const MAX_IMAGES = 5;
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 export const ALLOWED_IMAGE_TYPES = new Set([
   "image/jpeg",
@@ -109,9 +109,9 @@ export function asText(value: unknown, max = 200): string {
 }
 
 export function asPack(value: unknown): string {
-  const raw = asText(value, 40);
-  const m = /^\s*(\d{1,4})\s*[x*×]\s*(\d{1,4})\s*$/i.exec(raw);
-  return m ? `${Number(m[1])}*${Number(m[2])}` : "";
+  const raw = asText(value, 40).replace(/[^0-9x*×]/gi, " ").trim();
+  const m = /(\d{1,4})\s*[x*×]\s*(\d{1,4})/i.exec(raw);
+  return m ? `${Number(m[1])}*${Number(m[2])}` : "1*1";
 }
 
 function parseModelJson(text: string): unknown {

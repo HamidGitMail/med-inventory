@@ -1,4 +1,4 @@
-export const IMAGE_PICKER_MAX = 2;
+export const IMAGE_PICKER_MAX = 5;
 export const IMAGE_PICKER_MAX_BYTES = 8 * 1024 * 1024;
 export const IMAGE_PICKER_ALLOWED = new Set([
   "image/jpeg",

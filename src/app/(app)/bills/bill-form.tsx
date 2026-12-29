@@ -10,15 +10,18 @@ import * as yup from "yup";
 import { BarcodeScannerButton } from "@/components/ui/barcode-scanner";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { BillImageImport } from "@/components/ui/bill-image-import";
+import { VoiceFormFill } from "@/components/ui/voice-form-fill";
 import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { QuickAddModal } from "@/components/ui/quick-add-modal";
-import { AppForm, bind, defaultFormData, fieldError, useServerForm } from "@/components/ui/app-form";
+import { AppForm, bind, defaultFormData, fieldError, FormError, useServerForm } from "@/components/ui/app-form";
 import { useLabels } from"@/components/labels-context";
 import { dateInput, formatMoney } from "@/lib/utils";
 import { paymentMethodLabel, tenderMethods } from "@/lib/validation";
 import { itemPrice, lineSavings, priceFromStored, repriceLine } from "@/lib/line-pricing";
 import type { BillImageResult } from "@/lib/bill-image-types";
+import { parseFormVoice, type VoiceFormFill as VoiceFormFillData, type VoiceLineItem } from "@/lib/voice-commands";
+import { bestVoiceMatch } from "@/lib/voice-match";
 import { lookupByBarcode, lookupItemDefaults, searchItems } from "../items/actions";
 import { quickAddAccount, quickAddItem, searchAccounts } from "../quick-add-actions";
 import { saveBill, type FormState } from "./actions";
@@ -133,7 +136,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastQuery = useRef("");
 
-  // Voice assistant auto-fill
+  // Voice assistant handoff: read sessionStorage data once on mount
   const voiceApplied = useRef(false);
   useEffect(() => {
     if (voiceApplied.current || bill?.id) return;
@@ -142,40 +145,9 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
       if (!raw) return;
       sessionStorage.removeItem("voice_form_data");
       voiceApplied.current = true;
-      const data = JSON.parse(raw) as { account?: string; items?: { name: string; qty?: number; rate?: number; discount?: number }[] };
-      if (data.account) {
-        const lower = data.account.toLowerCase();
-        const match = accounts.find((a) => a.name.toLowerCase().includes(lower));
-        if (match) form.handleChange({ target: { name: "accountId", value: match.id } });
-      }
-      if (data.items && data.items.length > 0) {
-        const newRows: LineDraft[] = data.items.map((item) => ({
-          ...emptyLine,
-          itemName: item.name,
-          qty: item.qty ? String(item.qty) : "1",
-          rate: item.rate ? String(item.rate) : "",
-          discount: item.discount ? String(item.discount) : "",
-        }));
-        setRows(newRows);
-        setTimeout(() => {
-          data.items!.forEach((item, index) => {
-            const matched = items.find((i) => i.name.toLowerCase().includes(item.name.toLowerCase()));
-            if (matched) {
-              lookupItemDefaults(matched.name, "").then((defaults) => {
-                if (!defaults) return;
-                setRows((current) =>
-                  current.map((row, i) => {
-                    if (i !== index) return row;
-                    const useRate = item.rate ? String(item.rate) : String(defaults.defaultRate || 0);
-                    const useDisc = item.discount != null ? String(item.discount) : String(defaults.billDiscount ?? 0);
-                    return { ...row, itemName: matched.name, pack: matched.pack ?? "", rate: useRate, discount: useDisc, vat: String(defaults.billVat ?? 0) };
-                  })
-                );
-              });
-            }
-          });
-        }, 100);
-      }
+      const data = JSON.parse(raw) as VoiceFormFillData;
+      const timer = setTimeout(() => applyVoiceData(data), 0);
+      return () => clearTimeout(timer);
     } catch {}
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -248,10 +220,13 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
   }
   function addRow() { setLinesTouched(true); setRows((current) => [...current, { ...emptyLine }]); }
   function removeRow(index: number) { setLinesTouched(true); setRows((current) => current.length === 1 ? [{ ...emptyLine }] : current.filter((_, rowIndex) => rowIndex !== index)); }
+  const [scanMsg, setScanMsg] = useState("");
   async function scanBarcode(code: string) {
+    setScanMsg("");
     const lc = code.toLowerCase();
     const local = allItems.find((i) => i.barcode === code) ?? allItems.find((i) => i.name.toLowerCase() === lc);
-    const name = local ? local.name : (await lookupByBarcode(code))?.name ?? code;
+    const name = local ? local.name : (await lookupByBarcode(code))?.name ?? null;
+    if (!name) { setScanMsg(`Item not found for "${code}". Add it first.`); return; }
     const idx = rows.findIndex((r) => !r.itemName);
     if (idx >= 0) { pickItem(idx, name); } else { setRows((cur) => [...cur, { ...emptyLine }]); setTimeout(() => pickItem(rows.length, name), 50); }
   }
@@ -270,13 +245,12 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
     if (item) applyDefaults(index, name, rows[index]?.batch ?? "");
   }
 
-  function applyImport(result: BillImageResult) {
+  async function applyImport(result: BillImageResult) {
     const patch: Record<string, string> = {};
     if (result.billNumber) patch.billNumber = result.billNumber;
     if (result.billDate) patch.billDate = result.billDate;
     if (result.accountId) patch.accountId = result.accountId;
     else if (!bill && result.distributor) {
-      // No distributor match: let the user pick or quick-add one.
       patch.accountId = "";
     }
     if (!bill && result.lines.length > 0) patch.billType = "1";
@@ -292,13 +266,31 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
         const digits = (item.barcode ?? "").replace(/\D/g, "");
         if (digits) byBarcode.set(digits, item);
       });
-      const next: LineDraft[] = result.lines.map((line) => {
-        const digits = /^\d{8,14}$/.test(line.itemName.trim()) ? line.itemName.trim() : "";
+      const knownLc = new Set(items.map((item) => item.name.trim().toLowerCase()));
+
+      // Auto-create unknown items
+      const created: string[] = [];
+      for (const line of result.lines) {
+        const name = line.itemName.trim();
+        if (!name) continue;
+        const digits = /^\d{8,14}$/.test(name) ? name : "";
+        if (digits && byBarcode.has(digits)) continue;
+        if (knownLc.has(name.toLowerCase())) continue;
+        const addPack = line.pack && PACK_RE.test(line.pack.trim()) ? line.pack.trim() : "1*1";
+        const res = await quickAddItem({ name, pack: addPack });
+        if (res.ok) { created.push(name); knownLc.add(name.toLowerCase()); }
+      }
+
+      const incoming: LineDraft[] = result.lines.filter((l) => l.itemName.trim()).map((line) => {
+        const trimmed = line.itemName.trim();
+        const digits = /^\d{8,14}$/.test(trimmed) ? trimmed : "";
         const barcodeItem = digits ? byBarcode.get(digits) : undefined;
+        const rawPack = line.pack || barcodeItem?.pack || "1*1";
+        const cleanPack = PACK_RE.test(rawPack.trim()) ? rawPack.trim() : "1*1";
         const draft: LineDraft = {
-          itemName: barcodeItem ? barcodeItem.name : line.itemName,
-          pack: line.pack || barcodeItem?.pack || "",
-          qty: line.qty || "1",
+          itemName: barcodeItem ? barcodeItem.name : trimmed,
+          pack: cleanPack,
+          qty: line.qty && num(line.qty) > 0 ? line.qty : "1",
           totalUnits: "",
           batch: line.batch,
           mrp: line.mrp,
@@ -313,21 +305,129 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
         const factor = packFactor(priced.pack);
         return factor ? { ...priced, totalUnits: String(Math.trunc(num(priced.qty) * factor)) } : priced;
       });
-      setRows(next);
+      const existingFilled = rows.filter((r) => r.itemName.trim());
+      const merged = existingFilled.length > 0 ? [...existingFilled, ...incoming] : incoming;
+      setRows(merged);
       setLinesTouched(false);
-      const known = new Set(items.map((item) => item.name));
-      next.forEach((line, index) => {
-        if (known.has(line.itemName)) applyDefaults(index, line.itemName, line.batch);
-      });
+      if (created.length > 0) setScanMsg(`Auto-created ${created.length} new item${created.length > 1 ? "s" : ""}: ${created.join(", ")}`);
+      const offset = merged.length - incoming.length;
+      setTimeout(() => {
+        incoming.forEach((line, i) => {
+          if (knownLc.has(line.itemName.trim().toLowerCase())) applyDefaults(offset + i, line.itemName, line.batch);
+        });
+      }, 0);
     }
   }
 
-  const itemCounts = new Map<string, number>();
-  rows.forEach((r) => { const k = r.itemName.trim().toLowerCase(); if (k) itemCounts.set(k, (itemCounts.get(k) ?? 0) + 1); });
+  // Applies spoken bill header and line fields to the open form.
+  function applyVoiceData(data: VoiceFormFillData): string {
+    const patch: Record<string, string> = {};
+    let distributorLabel = "";
+    if (data.account) {
+      const lower = data.account.toLowerCase();
+      const match = localAccounts.find((a) => a.name.toLowerCase() === lower)
+        ?? localAccounts.find((a) => a.name.toLowerCase().includes(lower) || lower.includes(a.name.toLowerCase()))
+        ?? bestVoiceMatch(lower, localAccounts.map((a) => ({ value: a, text: a.name })), 0.62)?.value;
+      if (match) { patch.accountId = match.id; distributorLabel = match.name; }
+      else if ((data.invoiceType ?? String(form.values.billType ?? "1")) === "2") {
+        patch.client = data.account;
+        distributorLabel = data.account;
+      }
+    }
+    if (data.client) patch.client = data.client;
+    if (data.invoiceType && ["1", "2", "3"].includes(data.invoiceType)) patch.billType = data.invoiceType;
+    if (data.invoiceNumber) patch.billNumber = data.invoiceNumber;
+    if (data.date) patch.billDate = data.date;
+    if (data.memo) patch.memo = data.memo;
+    if (Object.keys(patch).length > 0) form.setValues({ ...form.values, ...patch }, true);
+
+    const spoken = data.items ?? [];
+    const headerFilled = [
+      distributorLabel ? `distributor ${distributorLabel}` : "",
+      data.client && data.client !== distributorLabel ? `supplier ${data.client}` : "",
+      data.invoiceNumber ? `number ${data.invoiceNumber}` : "",
+      data.date ? `date ${data.date}` : "",
+    ].filter(Boolean);
+    if (spoken.length === 0) {
+      return headerFilled.length > 0
+        ? `Filled ${headerFilled.join(", ")}.`
+        : "Nothing recognized — say a distributor and item lines with field names.";
+    }
+
+    const byBarcode = new Map<string, (typeof items)[number]>();
+    items.forEach((item) => {
+      const digits = (item.barcode ?? "").replace(/\D/g, "");
+      if (digits) byBarcode.set(digits, item);
+    });
+    const notFound: string[] = [];
+    const matched: { item: VoiceLineItem; match: (typeof items)[number] }[] = [];
+    for (const item of spoken) {
+      const digits = /^\d{8,14}$/.test(item.name.trim()) ? item.name.trim() : "";
+      const normalized = item.name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      const hit = (digits ? byBarcode.get(digits) : undefined)
+        ?? allItems.find((i) => i.name.toLowerCase() === item.name.toLowerCase())
+        ?? (normalized.length > 2 ? allItems.find((i) => i.name.toLowerCase().includes(normalized) || normalized.includes(i.name.toLowerCase())) : undefined)
+        ?? bestVoiceMatch(item.name, allItems.map((i) => ({ value: i, text: i.name })), 0.68)?.value;
+      if (hit) matched.push({ item, match: hit });
+      else notFound.push(item.name);
+    }
+
+    if (matched.length === 0 && notFound.length > 0) {
+      return (headerFilled.length > 0 ? `Filled ${headerFilled.join(", ")}. ` : "")
+        + `Item${notFound.length > 1 ? "s" : ""} not found: ${notFound.join(", ")}. Check spelling or add the item first.`;
+    }
+
+    const newRows: LineDraft[] = matched.map(({ item, match }) => {
+      const factor = packFactor(match.pack ?? "");
+      const qty = item.qty ?? 1;
+      const disc = item.discount != null ? Math.min(Math.max(item.discount, 0), 100) : 0;
+      let rate = item.rate != null ? String(item.rate) : "";
+      let listPrice: number | undefined;
+      if (item.mrp != null && item.rate == null && disc > 0) {
+        rate = String(round2(item.mrp * (1 - disc / 100)));
+      } else if (item.rate != null && item.mrp == null && disc > 0) {
+        listPrice = item.rate;
+        rate = String(round2(item.rate * (1 - disc / 100)));
+      }
+      const draft: LineDraft = {
+        ...emptyLine,
+        itemName: match.name,
+        pack: match.pack ?? "",
+        qty: String(qty),
+        totalUnits: factor ? String(Math.trunc(qty * factor)) : "",
+        batch: item.batch ?? "",
+        mrp: item.mrp != null ? String(item.mrp) : "",
+        expDate: item.expiry ?? "",
+        rate,
+        discount: "0",
+        vat: item.gst != null ? String(item.gst) : "0",
+        free: item.free != null ? String(item.free) : "0",
+        rateTyped: rate !== "",
+        listPrice,
+      };
+      return priceFromStored(draft, PRICING);
+    });
+    if (newRows.length > 0) {
+      setRows(newRows);
+      setLinesTouched(false);
+    }
+    setTimeout(() => {
+      newRows.forEach((row, index) => {
+        if (row.itemName) applyDefaults(index, row.itemName, row.batch);
+      });
+    }, 0);
+
+    const filled = [...headerFilled, newRows.length > 0 ? `${newRows.length} item${newRows.length > 1 ? "s" : ""}` : ""].filter(Boolean);
+    const warning = notFound.length > 0 ? ` Not found: ${notFound.join(", ")}.` : "";
+    return `Filled ${filled.join(", ")}.${warning}`;
+  }
+
+  const lineDupCounts = new Map<string, number>();
+  rows.forEach((r) => { const k = [r.itemName.trim().toLowerCase(), r.batch.trim().toUpperCase(), r.pack.trim()].join("|"); if (r.itemName.trim()) lineDupCounts.set(k, (lineDupCounts.get(k) ?? 0) + 1); });
   const lineIssues = rows.map((l) => {
     const issues: string[] = [];
     if (!l.itemName.trim()) issues.push(`${labels.ITEM} is required.`);
-    else if ((itemCounts.get(l.itemName.trim().toLowerCase()) ?? 0) > 1) issues.push("Duplicate item — consider merging lines.");
+    else { const k = [l.itemName.trim().toLowerCase(), l.batch.trim().toUpperCase(), l.pack.trim()].join("|"); if ((lineDupCounts.get(k) ?? 0) > 1) issues.push("Duplicate item+batch+pack — consider merging lines."); }
     if (num(l.qty) <= 0) issues.push("Qty must be greater than 0.");
     if (l.pack && !PACK_RE.test(l.pack.trim())) issues.push("Pack must be like 10*10 (numbers and * only).");
     if (num(l.rate) < 0) issues.push("Rate cannot be negative.");
@@ -343,6 +443,13 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
       {bill ? <input type="hidden" name="id" value={bill.id} /> : null}
       <input type="hidden" name="lines" value={payload} />
       <RequiredFieldsNote />
+      {!bill ? (
+        <VoiceFormFill<VoiceFormFillData>
+          parse={parseFormVoice}
+          onApply={applyVoiceData}
+          guide="bills-voice-fill"
+        />
+      ) : null}
       <BillImageImport
         onApply={applyImport}
         disabled={Boolean(bill)}
@@ -409,6 +516,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
             {!isMobile && <button type="button" onClick={addRow} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-teal)] hover:text-[var(--color-teal)]"><Plus size={14} />Add line</button>}
             </div>
           </div>
+          {scanMsg && <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">{scanMsg}</p>}
           <datalist id="bill-items">{visibleItems.map((item) => <option key={item.name} value={item.name} />)}</datalist>
 
           {isMobile ? (
@@ -473,22 +581,24 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
               <tbody className="divide-y divide-[var(--border)]">
                 {rows.map((row, index) => {
                   const amounts = lineAmounts(row);
-                  const showIssues = linesTouched;
-                  const issues: string[] = [];
-                  if (showIssues && !row.itemName.trim()) issues.push(`${labels.ITEM} is required.`);
-                  if (showIssues && num(row.qty) <= 0) issues.push("Qty must be > 0.");
+                  const issues = lineIssues[index] ?? [];
+                  const hasItem = !!row.itemName.trim();
+                  const badQty = num(row.qty) <= 0;
+                  const badPack = !!row.pack && !PACK_RE.test(row.pack.trim());
+                  const badRate = num(row.rate) < 0;
+                  const errBorder = "ring-1 ring-rose-400";
                   return (
                     <React.Fragment key={index}>
                       <tr className={issues.length > 0 ? "bg-rose-50/50" : ""}>
                         <td className="px-2 py-1.5 text-center text-[var(--text-muted)] font-medium">{index + 1}</td>
-                        <td className="px-1 py-1"><Input list="bill-items" value={row.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder={labels.ITEM} className="h-8 px-2 text-xs" /></td>
+                        <td className="px-1 py-1"><Input list="bill-items" value={row.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder={labels.ITEM} className={`h-8 px-2 text-xs ${!hasItem ? errBorder : ""}`} /></td>
                         <td className="px-1 py-1"><Input value={row.batch} onChange={(e) => { const v = e.currentTarget.value.toUpperCase(); updateRow(index, { batch: v }); if (items.some((it) => it.name === row.itemName)) applyDefaults(index, row.itemName, v); }} placeholder={labels.CODE} className="h-8 w-[100px] px-2 text-xs" /></td>
-                        <td className="px-1 py-1"><Input type="number" min="0" step="0.001" value={row.qty} onChange={(e) => updateRow(index, { qty: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} className="h-8 w-[150px] px-2 text-xs text-right" /></td>
-                        <td className="px-2 py-1.5 text-right text-[var(--text-muted)]">{row.pack || "—"}</td>
+                        <td className="px-1 py-1"><Input type="number" min="0" step="0.001" value={row.qty} onChange={(e) => updateRow(index, { qty: e.currentTarget.value })} onBlur={() => setLinesTouched(true)} className={`h-8 w-[150px] px-2 text-xs text-right ${badQty ? errBorder : ""}`} /></td>
+                        <td className="px-1 py-1">{badPack ? <Input value={row.pack} onChange={(e) => updateRow(index, { pack: e.currentTarget.value })} className={`h-8 w-[65px] px-2 text-xs text-right ${errBorder}`} /> : <span className="block px-1 py-1.5 text-right text-[var(--text-muted)]">{row.pack || "—"}</span>}</td>
                         <td className="px-2 py-1.5 text-right text-[var(--text-muted)]">{row.totalUnits || (packFactor(row.pack) ? String(Math.trunc(num(row.qty) * (packFactor(row.pack) ?? 0))) : "—")}</td>
                         <td className="px-1 py-1"><Input type="date" value={row.expDate} onChange={(e) => updateRow(index, { expDate: e.currentTarget.value })} className="h-8 px-2 text-xs" /></td>
                         <td className="px-1 py-1"><Input type="number" min="0" step="0.01" value={row.mrp} onChange={(e) => updateRow(index, { mrp: e.currentTarget.value })} className="h-8 w-[150px] px-2 text-xs text-right" placeholder="0" /></td>
-                        <td className="px-1 py-1"><Input type="number" min="0" step="0.01" value={row.rate} onChange={(e) => updateRow(index, { rate: e.currentTarget.value })} className="h-8 w-[150px] px-2 text-xs text-right" placeholder="0" /></td>
+                        <td className="px-1 py-1"><Input type="number" min="0" step="0.01" value={row.rate} onChange={(e) => updateRow(index, { rate: e.currentTarget.value })} className={`h-8 w-[150px] px-2 text-xs text-right ${badRate ? errBorder : ""}`} placeholder="0" /></td>
                         <td className="px-1 py-1"><Input type="number" min="0" step="0.01" value={row.discount} onChange={(e) => updateRow(index, { discount: e.currentTarget.value })} className="h-8 w-[150px] px-2 text-xs text-right" /></td>
                         <td className="px-1 py-1"><Input type="number" min="0" step="0.01" value={row.vat} onChange={(e) => updateRow(index, { vat: e.currentTarget.value })} className="h-8 w-[150px] px-2 text-xs text-right" /></td>
                         <td className="px-1 py-1"><Input type="number" min="0" step="0.001" value={row.free} onChange={(e) => updateRow(index, { free: e.currentTarget.value })} className="h-8 w-[150px] px-2 text-xs text-right" /></td>
@@ -533,7 +643,7 @@ export function BillForm({ bill, lines, accounts, items, restrictions, quickPhon
         {bill ? <p className="mt-1 text-xs text-[var(--text-muted)]">Editing adds a new payment; older receipts are kept.</p> : null}
       </div>
 
-      {state.status === "error" && state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
+      <FormError state={state} />
       {linesTouched && hasLineErrors ? <p className="text-xs font-medium text-rose-700">Fix line errors: each line needs an item and qty &gt; 0; pack must be like 10*10 (numbers and * only).</p> : null}
 
       <div className="flex items-center gap-2">

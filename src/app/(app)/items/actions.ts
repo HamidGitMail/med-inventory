@@ -7,9 +7,11 @@ import { requireAccess, requireShopSession } from"@/lib/auth";
 import { ACCESS, MODULE } from"@/lib/modules";
 import {
  deleteItem as deleteItemProcedure,
+ itemLastCost as itemLastCostProcedure,
  deleteItemDefault as deleteItemDefaultProcedure,
  getItemHistory as getItemHistoryProcedure,
  lookupItemDefaults as lookupItemDefaultsProcedure,
+ listAvailableStockItems as listAvailableStockItemsProcedure,
  saveItem as saveItemProcedure,
  saveItemDefault as saveItemDefaultProcedure,
 } from"@/lib/procedures";
@@ -179,6 +181,29 @@ export async function loadItemHistory(itemName: string) {
  }));
 }
 
+/** Invoice item picker: only catalogue items with stock on hand. */
+export async function searchStockItems(query: string) {
+ const session = await requireShopSession();
+ const rows = await listAvailableStockItemsProcedure(session.shopId, query);
+ return rows.map((r) => ({
+  name: r.name,
+  pack: r.pack,
+  barcode: r.barcode,
+  reorderLevel: r.reorder_level ? Number(r.reorder_level) : undefined,
+  source: r.source,
+  salt: r.salt,
+ }));
+}
+
+/** Invoice barcode scanner: resolves only items that are in stock. */
+export async function lookupStockItemByBarcode(code: string) {
+ const session = await requireShopSession();
+ const byBarcode = await listAvailableStockItemsProcedure(session.shopId, code);
+ const exact = byBarcode.find((r) => r.barcode === code)
+  ?? byBarcode.find((r) => r.name.toLowerCase() === code.toLowerCase());
+ return exact ? { name: exact.name, pack: exact.pack } : null;
+}
+
 /** Called by bill/invoice forms to search items + medicines with debounce. */
 export async function searchItems(query: string, myOnly = false) {
   const session = await requireShopSession();
@@ -202,6 +227,12 @@ export async function lookupByBarcode(code: string) {
   if (fallbackBarcode) return { name: fallbackBarcode.name, pack: fallbackBarcode.pack };
   const fallbackName = all.find((r) => r.name.toLowerCase() === lc);
   return fallbackName ? { name: fallbackName.name, pack: fallbackName.pack } : null;
+}
+
+/** Latest purchase rate for an item + batch, used by the invoice live profit check. */
+export async function lookupItemCost(itemName: string, batch: string) {
+ const session = await requireShopSession();
+ return itemLastCostProcedure(session.shopId, itemName, batch);
 }
 
 /** Called by the bill and invoice forms when an item is picked. */

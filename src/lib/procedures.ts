@@ -1151,6 +1151,33 @@ export type ReconciliationRow = {
 export async function listStock(shopId: string, search ="") {
  return prisma.$queryRaw<StockRow[]>(Prisma.sql`select * from hb_stock_list(${shopId}::text, ${search}::text)`);
 }
+
+export type AvailableStockItem = {
+ name: string; pack: string | null; barcode: string | null;
+ reorder_level: unknown; source: string; salt: string | null;
+};
+
+/** Catalogue items with available stock on hand (same qty/units rule as hb_stock_list batches). */
+export async function listAvailableStockItems(shopId: string, search = "") {
+ const q = search.trim();
+ return prisma.$queryRaw<AvailableStockItem[]>(Prisma.sql`
+  select distinct i.name, i.pack, i.barcode, i."reorderLevel", 'item'::text as source, m.salt
+  from "ItemStock" s
+  join "Item" i on i.id = s."itemId" and i."shopId" = s."shopId"
+  left join "Medicine" m on m.id = i."medicineId"
+  where s."shopId" = ${shopId}
+    and (s.qty > 0 or coalesce(s.units, 0) > 0)
+    and (
+      ${q} = ''
+      or i.name ilike '%' || ${q} || '%'
+      or coalesce(i.barcode, '') ilike '%' || ${q} || '%'
+      or coalesce(i.manufacturer, '') ilike '%' || ${q} || '%'
+      or coalesce(m.salt, '') ilike '%' || ${q} || '%'
+    )
+  order by i.name
+  limit 100
+ `);
+}
 export type ItemHistoryRow = {
  move_date: Date;
  move_type:"Purchase" |"Sale" |"Credit Note (Distributor)" |"Credit Note (Customer)" |"Reconciliation";
@@ -1265,6 +1292,14 @@ export async function lookupItemDefaults(shopId: string, itemName: string, batch
  Prisma.sql`select * from hb_item_defaults_lookup(${shopId}::text, ${itemName}::text, ${batch}::text)`
  );
  return rows[0] ?? null;
+}
+
+/** Latest purchase rate for an item + batch, matching stock valuation and profit reports. */
+export async function itemLastCost(shopId: string, itemName: string, batch: string) {
+  const rows = await prisma.$queryRaw<{ cost: unknown }[]>(
+    Prisma.sql`select hb_item_last_cost(${shopId}::text, ${itemName}::text, ${batch}::text) as cost`
+  );
+  return Number(rows[0]?.cost ?? 0);
 }
 
 export async function listAccountItemRestrictions(shopId: string) {

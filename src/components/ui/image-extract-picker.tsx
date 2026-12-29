@@ -15,7 +15,7 @@ import {
 
 type SelectedImage = { file: File; preview: string };
 
-/** Upload up to 2 photos, send them to an extraction endpoint and hand the result to the caller. */
+/** Upload photos, send them to an extraction endpoint and hand the result to the caller. */
 export function ImageExtractPicker<T extends { warnings: string[] }>({
   endpoint,
   title,
@@ -119,6 +119,9 @@ export function ImageExtractPicker<T extends { warnings: string[] }>({
       const result = data as T;
       onApply(result);
       setApplied(result);
+      // Clear images after extraction so user can upload more to append
+      images.forEach((item) => URL.revokeObjectURL(item.preview));
+      setImages([]);
     } catch {
       setError("Could not reach the image service. Check your connection and try again.");
     } finally {

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { RequiredFieldsNote } from "@/components/ui/form-controls";
 import { PasswordPolicy } from "@/components/ui/password-policy";
-import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
+import { AppForm, bind, fieldError, FormError, useServerForm } from "@/components/ui/app-form";
 import type { SimpleFormState } from "@/lib/form-state";
 import { changeIdRecord, restoreBackup, saveSettings, saveUser, uploadShopLogo } from "./actions";
 
@@ -47,7 +47,7 @@ export function ShopProfileForm({ defaults }: { defaults: { name: string; greeti
       <Field label="GST/TIN number" htmlFor="gstTinNumber" error={fieldError(form, "gstTinNumber")}><Input {...bind(form, "gstTinNumber")} maxLength={30} /></Field>
       <Field label="CST number" htmlFor="cstNumber" error={fieldError(form, "cstNumber")}><Input {...bind(form, "cstNumber")} maxLength={30} /></Field>
       <Field label="GST state code" htmlFor="stateCode" error={fieldError(form, "stateCode")} hint="2-digit code (e.g. 27 for Maharashtra)"><Input {...bind(form, "stateCode")} maxLength={2} placeholder="27" /></Field>
-      {state.status === "error" && state.message ? <p role="alert" className="sm:col-span-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
+      <FormError state={state} className="sm:col-span-2" />
       <div className="sm:col-span-2"><Button type="submit" disabled={form.isSubmitting || !form.isValid}>{form.isSubmitting ? "Saving..." : "Save settings"}</Button></div>
     </AppForm>
   );
@@ -81,7 +81,7 @@ export function ChangeIdForm() {
       <Field label="New ID" htmlFor="newValue" error={fieldError(form, "newValue")} required>
         <Input {...bind(form, "newValue")} maxLength={120} />
       </Field>
-      {state.status === "error" && state.message ? <p role="alert" className="sm:col-span-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
+      <FormError state={state} className="sm:col-span-2" />
       <div className="sm:col-span-2"><Button type="submit" disabled={form.isSubmitting || !form.isValid}>{form.isSubmitting ? "Changing..." : "Change ID"}</Button></div>
     </AppForm>
   );
@@ -113,7 +113,7 @@ export function AddUserForm({ roles }: { roles: { id: string; name: string }[] }
         <Input {...bind(form, "password")} type="password" />
         <PasswordPolicy inputName="password" />
       </Field>
-      {state.status === "error" && state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
+      <FormError state={state} />
       <Button type="submit" disabled={form.isSubmitting || !form.isValid}>{form.isSubmitting ? "Adding..." : "Add user"}</Button>
     </AppForm>
   );
@@ -162,7 +162,7 @@ export function RestoreBackupForm() {
       <Field label="Type RESTORE to confirm" htmlFor="confirm" error={fieldError(form, "confirm")} required hint="Type RESTORE in all caps">
         <Input {...bind(form, "confirm")} autoComplete="off" placeholder="RESTORE" />
       </Field>
-      {state.status === "error" && state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
+      <FormError state={state} />
       <Button type="submit" disabled={form.isSubmitting || !form.isValid}>{form.isSubmitting ? "Restoring..." : "Restore backup"}</Button>
     </AppForm>
   );
@@ -208,7 +208,7 @@ export function ShopLogoFormClient() {
         />
       </Field>
       <Button type="submit" disabled={form.isSubmitting || !form.isValid}>{form.isSubmitting ? "Saving..." : "Save logo"}</Button>
-      {state.status === "error" && state.message ? <p role="alert" className="w-full rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
+      <FormError state={state} className="w-full" />
     </AppForm>
   );
 }

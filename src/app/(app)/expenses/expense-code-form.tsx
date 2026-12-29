@@ -5,7 +5,7 @@ import * as yup from "yup";
 
 import { Button } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Textarea } from "@/components/ui/form-controls";
-import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
+import { AppForm, bind, fieldError, FormError, useServerForm } from "@/components/ui/app-form";
 import { saveExpenseCode, type FormState } from "./actions";
 
 const schema = yup.object({
@@ -45,7 +45,7 @@ export function ExpenseCodeForm({ item }: { item: { id: string; expense: string;
       <Field label="Description" htmlFor="description" error={fieldError(form, "description")}>
         <Textarea {...bind(form, "description")} maxLength={500} />
       </Field>
-      {state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
+      <FormError state={state} />
       <Button type="submit" disabled={form.isSubmitting || !form.isValid}>
         <Save size={16} />{form.isSubmitting ? "Saving..." : item ? "Save changes" : "Add expense"}
       </Button>

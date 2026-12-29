@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select } from "@/components/ui/form-controls";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { QuickAddModal } from "@/components/ui/quick-add-modal";
-import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
+import { AppForm, bind, fieldError, FormError, useServerForm } from "@/components/ui/app-form";
 import { dateInput, formatMoney } from "@/lib/utils";
 import { quickAddAccount, searchAccounts } from "../quick-add-actions";
 import { creditAccountBalance, creditOpenDocuments, saveCreditAction, type FormState } from "./actions";
@@ -156,7 +156,7 @@ export function CreditForm({ accounts, initialDocs }: { accounts: { id: string; 
       </div>
       {overAllocated ? <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">Allocated amount exceeds the transaction amount.</p> : null}
       {exceedsAvailable ? <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">Amount exceeds available credit balance.</p> : null}
-      {state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
+      <FormError state={state} />
       <Button type="submit" disabled={form.isSubmitting || !form.isValid || overAllocated || exceedsAvailable}><Save size={16} /> {form.isSubmitting ? "Saving..." : "Save credit transaction"}</Button>
     </AppForm>
 

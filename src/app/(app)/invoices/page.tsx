@@ -19,9 +19,10 @@ import {
  listAccounts,
  listInvoices,
  globalSettingValue,
- listItems,
+ listAvailableStockItems,
  listStock,
  nextInvoiceNumber,
+ stockValuation,
 } from"@/lib/procedures";
 import { dateInput, formatMoney } from"@/lib/utils";
 
@@ -76,7 +77,7 @@ export default async function InvoicesPage({
  await Promise.all([
  listInvoices(session.shopId, activeFilter, q, from, to),
  listAccounts(session.shopId,"customer",""),
- listItems(session.shopId,"", true),
+ listAvailableStockItems(session.shopId,""),
  edit ? getInvoice(session.shopId, edit) : Promise.resolve(null),
  edit
  ? getInvoiceDetails(session.shopId, edit)
@@ -89,8 +90,12 @@ export default async function InvoicesPage({
  for (const row of restrictionRows) {
  (restrictions[row.account_id] ??= []).push(row.item_name);
  }
- const stockRows = await listStock(session.shopId,"");
- const allowExpiredSale = (await globalSettingValue(session.shopId,"AllowExpiredSale")) ==="1";
+ const [stockRows, valuationRows, allowExpired] = await Promise.all([
+  listStock(session.shopId,""),
+  stockValuation(session.shopId),
+  globalSettingValue(session.shopId,"AllowExpiredSale"),
+ ]);
+ const allowExpiredSale = allowExpired ==="1";
  const batches: Record<string, StockBatch[]> = {};
  for (const row of stockRows) {
  if (Number(row.qty) <= 0 && row.units <= 0) continue;
@@ -100,6 +105,12 @@ export default async function InvoicesPage({
  expDate: dateInput(row.exp_date),
  mrp: Number(row.mrp ?? 0),
  });
+ }
+ // Latest purchase rate per item + batch, matching the reports' cost definition.
+ const costRates: Record<string, number> = {};
+ for (const row of valuationRows) {
+  const rate = Number(row.cost_rate ?? 0);
+  if (rate > 0) costRates[`${row.item_name.trim().toLowerCase()}\0${(row.batch ?? "").trim()}`] = rate;
  }
  const quickInvoice =
  editingInvoice && editingInvoice.invoice_type === 2
@@ -311,12 +322,13 @@ export default async function InvoicesPage({
  invoice={editing}
  lines={lines}
  accounts={(() => { const top = accounts.slice(0, 50); const editAccId = editing?.accountId; if (editAccId && !top.some(a => a.id === editAccId)) { const found = accounts.find(a => a.id === editAccId); if (found) top.unshift(found); } return top; })()}
- items={items.slice(0, 50).map((item) => ({ name: item.name, pack: item.pack, barcode: item.barcode, reorderLevel: item.reorder_level ? Number(item.reorder_level) : undefined, source: item.source, salt: item.salt }))}
+ items={items.map((item) => ({ name: item.name, pack: item.pack, barcode: item.barcode, reorderLevel: item.reorder_level ? Number(item.reorder_level) : undefined, source: item.source, salt: item.salt }))}
  restrictions={restrictions}
  quickPhone={quickInvoice?.phone ??""}
  quickAddress={quickInvoice?.address ??""}
  quickEmail={quickInvoice?.email ??""}
  batches={batches}
+ costRates={costRates}
  allowExpiredSale={allowExpiredSale}
  shopStateCode={shopStateCode}
  accountStateCodes={accountStateCodes}

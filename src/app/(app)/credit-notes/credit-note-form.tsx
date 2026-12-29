@@ -11,7 +11,7 @@ import { Button, buttonClasses } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { QuickAddModal } from "@/components/ui/quick-add-modal";
-import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
+import { AppForm, bind, fieldError, FormError, useServerForm } from "@/components/ui/app-form";
 import { useLabels } from"@/components/labels-context";
 import { dateInput, formatMoney } from "@/lib/utils";
 import { paymentMethodLabel, tenderMethods } from "@/lib/validation";
@@ -333,7 +333,7 @@ export function CustomerCreditNoteForm({ note, lines, accounts, items, restricti
       </div>
       <p className="text-xs text-[var(--text-muted)]">Any amount not refunded now will be automatically credited to the customer&apos;s retainer balance.</p>
 
-      {state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
+      <FormError state={state} />
       <div className="flex items-center gap-2">
         <Button type="submit" disabled={form.isSubmitting || !form.isValid || hasLineErrors}><Save size={16} /> {form.isSubmitting ? "Saving..." : note ? "Update credit note" : "Save credit note"}</Button>
         <Link href="/credit-notes" className={buttonClasses("secondary")}><X size={16} />Cancel</Link>

@@ -6,7 +6,7 @@ import { Plus, Save, Trash2, UserPlus } from "lucide-react";
 import * as yup from "yup";
 
 import { Button } from"@/components/ui/button";
-import { AppForm, bind, bindCheck, fieldError, useServerForm } from"@/components/ui/app-form";
+import { AppForm, bind, bindCheck, fieldError, FormError, useServerForm } from"@/components/ui/app-form";
 import { Field, Input, RequiredFieldsNote, Select } from"@/components/ui/form-controls";
 import { PasswordPolicy } from"@/components/ui/password-policy";
 import type { SimpleFormState } from"@/lib/form-state";
@@ -171,9 +171,7 @@ export function UserForm({ shops, allowMultiple, user }: { shops: ShopOption[]; 
        </label>
      ) : null}
 
-     {state.status === "error" && state.message ? (
-       <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p>
-     ) : null}
+     <FormError state={state} />
      <Button type="submit" disabled={form.isSubmitting || !form.isValid || shops.length === 0}>
        {isEdit ? <Save size={16} /> : <UserPlus size={16} />}
        {form.isSubmitting ? (isEdit ? "Saving..." : "Creating...") : (isEdit ? "Save changes" : "Create user")}

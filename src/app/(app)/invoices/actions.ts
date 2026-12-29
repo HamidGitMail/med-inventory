@@ -7,6 +7,7 @@ import type { DocumentLine } from"@/components/ui/line-items-dialog";
 import { requireAccess, requireSession } from"@/lib/auth";
 import { ACCESS, MODULE } from"@/lib/modules";
 import { lineDiscountPct } from "@/lib/line-pricing";
+import { computeInvoiceProfit, MIN_PROFIT_PCT } from "@/lib/invoice-profit";
 import { dateInput } from"@/lib/utils";
 import {
  checkInvoiceStock,
@@ -14,6 +15,7 @@ import {
  ensureQuickAccount,
  getInvoiceDetails,
  globalSettingValue,
+ itemLastCost,
  listAccountItems,
  listItems,
  saveInvoice as saveInvoiceProcedure,
@@ -151,6 +153,38 @@ export async function saveInvoice(
  errors: { lines: blocking.map(describeShortage) },
  };
  }
+ }
+
+ // Minimum-margin guard, using the same latest purchase cost as reports.
+ if (!isManual && input.invoiceType !== 4 && lines.data.length > 0) {
+  const costs = await Promise.all(
+   lines.data.map((line) => itemLastCost(session.shopId, line.itemName, line.batch))
+  );
+  const profit = computeInvoiceProfit(
+   lines.data.map((line, index) => ({
+    itemName: line.itemName,
+    qty: line.qty,
+    free: line.free,
+    rate: line.rate,
+    vat: line.vat,
+    costRate: costs[index] > 0 ? costs[index] : null,
+   }))
+  );
+  if (profit.belowMin) {
+   const low = profit.lines
+    .map((line, index) => ({ line, index }))
+    .filter(({ line }) => line.belowMin)
+    .map(({ line, index }) => `Line ${index + 1} (${lines.data[index].itemName}): ${line.pct}% profit`);
+   return {
+    status:"error",
+    message:`Saving stopped: profit is below ${MIN_PROFIT_PCT}%. Increase the rate before saving.`,
+    errors: {
+     lines: low.length > 0
+      ? low
+      : [`Overall profit is ${profit.pct ?? 0}%, below the ${MIN_PROFIT_PCT}% minimum.`],
+    },
+   };
+  }
  }
 
  const result = await saveInvoiceProcedure({

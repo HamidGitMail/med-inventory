@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { QuickAddModal } from "@/components/ui/quick-add-modal";
-import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
+import { AppForm, bind, fieldError, FormError, useServerForm } from "@/components/ui/app-form";
 import { dateInput, formatMoney } from "@/lib/utils";
 import { paymentMethodLabel } from "@/lib/validation";
 import { quickAddAccount, searchAccounts } from "../quick-add-actions";
@@ -246,7 +246,7 @@ export function PaymentForm({
       </div>
 
       {overAllocated ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">Allocation exceeds the payment amount</p> : null}
-      {state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
+      <FormError state={state} />
 
       <Button type="submit" disabled={form.isSubmitting || !form.isValid || overAllocated || refundExceedsCredit}>
         <Save size={16} /> {form.isSubmitting ? "Saving..." : "Save payment"}

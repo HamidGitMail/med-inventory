@@ -5,7 +5,7 @@ import * as yup from "yup";
 
 import { Button } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select } from "@/components/ui/form-controls";
-import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
+import { AppForm, bind, fieldError, FormError, useServerForm } from "@/components/ui/app-form";
 import type { SimpleFormState } from "@/lib/form-state";
 import { saveGlobalSettings } from "./actions";
 
@@ -125,7 +125,7 @@ export function GlobalSettingsForm({ defaults }: { defaults: {
         <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Offers / pricing notes</p>
         <p className="text-sm text-[var(--text)]">Line-level free qty, discount and GST are supported on bills/invoices. Use the defaults above for standard pricing; item-specific pricing can be managed from item/account controls.</p>
       </div>
-      {state.status === "error" && state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
+      <FormError state={state} />
       <Button type="submit" disabled={form.isSubmitting || !form.isValid}>{form.isSubmitting ? "Saving..." : "Save global settings"}</Button>
     </AppForm>
   );

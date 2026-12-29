@@ -42,9 +42,7 @@ Return ONLY a JSON object with this exact shape (no markdown, no explanation):
       "mrp": number | string | null,
       "rate": number | string | null,
       "discount": number | string | null,
-      "vat": number | string | null,
-      "free": number | string | null,
-      "hsnCode": string | null
+      "vat": number | string | null
     }
   ]
 }
@@ -52,10 +50,12 @@ Return ONLY a JSON object with this exact shape (no markdown, no explanation):
 Rules:
 - Up to two images are supplied. They may be pages/photos of the same distributor bill, or a bill photo plus a medicine strip/box photo. Combine all medicine details into ONE list of line items; do not duplicate a medicine that appears in both a bill row and a product photo.
 - Read only what is visible. Never guess or invent numbers, batch codes, dates or names. Use null for anything not clearly readable.
-- "rate" = purchase price per unit/pack actually charged (after discount). "mrp" = printed maximum retail price. "qty" = billed quantity. "free" = free quantity ("scheme"/"free") if shown, otherwise null.
+- Only extract fields that have a matching column header on the bill. Do not infer values for columns that are not printed.
+- "rate" = purchase price per unit/pack actually charged (after discount). "mrp" = printed maximum retail price. "qty" = billed quantity.
+- If the bill has a "Free"/"Scheme" column, add "free": number to each line. If it has an "HSN" column, add "hsnCode": string. Omit these keys entirely when the bill does not have those columns.
 - "discount" and "vat" are percentages when shown as %. Do not include currency symbols or commas in numbers.
 - "pack" must be like "10*10" or "1*10" when clearly printed; otherwise null.
-- "batch" is the batch/lot code (e.g. "AB1234"), uppercase. "expDate" is expiry as YYYY-MM-DD when a day is printed; use null if only month/year is shown.
+- "batch" is the batch/lot code (e.g. "AB1234"), uppercase. "expDate" is expiry date. If a full date is printed use YYYY-MM-DD. If only month/year is shown (e.g. "03/26", "Mar 2026") return MM/YY or MM/YYYY — do NOT use null for month/year expiry dates.
 - "barcode" is the printed product barcode (8–14 digits) when clearly visible. Put barcode digits ONLY in "barcode", never in "itemName". "itemName" must be the readable medicine/product name — if only a barcode is visible, set "itemName" to null and put the digits in "barcode".
 - "distributor" is the seller / distributor printed on the bill header. "client" is the buyer name only if the document is addressed to a named pharmacy/shop.
 - Ignore subtotals, grand totals, tax summary rows, payment lines and page numbers. Only list actual medicine/product rows.
@@ -120,6 +120,28 @@ function asDate(value: unknown): string {
     let year = Number(m[3]);
     if (year < 100) year += year > 70 ? 1900 : 2000;
     return validDate(year, MONTHS[m[1].slice(0, 3).toLowerCase()], Number(m[2]));
+  }
+
+  // MM/YY or MM/YYYY (month-year only) → last day of that month
+  m = /^(\d{1,2})[-/.](\d{2,4})$/.exec(raw);
+  if (m) {
+    const month = Number(m[1]);
+    let year = Number(m[2]);
+    if (year < 100) year += year > 70 ? 1900 : 2000;
+    if (month >= 1 && month <= 12) {
+      const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+      return validDate(year, month, lastDay);
+    }
+  }
+
+  // "Mar 2026" or "March 26" (month-name year only) → last day of that month
+  m = /^([A-Za-z]{3,9})\.?\s+(\d{2,4})$/.exec(raw);
+  if (m && MONTHS[m[1].slice(0, 3).toLowerCase()]) {
+    const month = MONTHS[m[1].slice(0, 3).toLowerCase()];
+    let year = Number(m[2]);
+    if (year < 100) year += year > 70 ? 1900 : 2000;
+    const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    return validDate(year, month, lastDay);
   }
 
   return "";

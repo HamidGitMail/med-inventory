@@ -125,3 +125,21 @@ export function bindCheck<T extends FormikValues>(form: FormikProps<T>, name: ke
     onBlur: form.handleBlur,
   } as const;
 }
+
+/** Shows server-side error message with per-field details when available. */
+export function FormError({ state, className }: { state: { status: string; message?: string; errors?: Record<string, string[] | undefined> }; className?: string }) {
+  if (state.status !== "error" || !state.message) return null;
+  const entries = state.errors ? Object.entries(state.errors).filter(([, msgs]) => msgs && msgs.length > 0) : [];
+  return (
+    <div role="alert" className={`rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 ${className ?? ""}`}>
+      <p className="font-medium">{state.message}</p>
+      {entries.length > 0 && (
+        <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-xs">
+          {entries.flatMap(([field, msgs]) =>
+            (msgs ?? []).map((msg) => <li key={`${field}-${msg}`}><span className="font-semibold capitalize">{field}:</span> {msg}</li>)
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}

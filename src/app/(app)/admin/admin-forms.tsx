@@ -6,7 +6,7 @@ import * as yup from "yup";
 import { Button } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote } from "@/components/ui/form-controls";
 import { PasswordPolicy } from "@/components/ui/password-policy";
-import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
+import { AppForm, bind, fieldError, FormError, useServerForm } from "@/components/ui/app-form";
 import type { SimpleFormState } from "@/lib/form-state";
 import { policyError } from "@/lib/password-policy";
 import { createShop, createSuperAdmin } from "./actions";
@@ -58,7 +58,7 @@ export function CreateShopForm() {
         <Input {...bind(form, "ownerPassword")} type="password" />
         <PasswordPolicy loginName={form.values.ownerLoginName} inputName="ownerPassword" />
       </Field>
-      {state.status === "error" && state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
+      <FormError state={state} />
       <Button type="submit" disabled={form.isSubmitting || !form.isValid}>{form.isSubmitting ? "Creating..." : "Create shop"}</Button>
     </AppForm>
   );
@@ -97,7 +97,7 @@ export function CreateSuperAdminForm() {
         <Input {...bind(form, "password")} type="password" />
         <PasswordPolicy loginName={form.values.loginName} inputName="password" />
       </Field>
-      {state.status === "error" && state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
+      <FormError state={state} />
       <Button type="submit" disabled={form.isSubmitting || !form.isValid}>{form.isSubmitting ? "Adding..." : "Add super admin"}</Button>
     </AppForm>
   );

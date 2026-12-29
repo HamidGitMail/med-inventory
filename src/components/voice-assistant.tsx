@@ -2,12 +2,43 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle, Mic, MicOff, X } from "lucide-react";
+import { Mic, MicOff, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { intentDescription, intentToPath, parseVoiceCommand, type VoiceFormData } from "@/lib/voice-commands";
-import { recognizeVoice, type VoiceController } from "@/lib/voice-recognition";
 
 type Status = "idle" | "connecting" | "listening" | "processing" | "error" | "success";
+
+function handleResult(
+  text: string,
+  setTranscript: (t: string) => void,
+  setFeedback: (f: string) => void,
+  setStatus: (s: Status) => void,
+  stop: () => void,
+  router: ReturnType<typeof useRouter>,
+  setShow: (v: boolean) => void,
+  timeoutRef: React.RefObject<ReturnType<typeof setTimeout> | undefined>,
+) {
+  setTranscript(text);
+  setStatus("processing");
+  const intent = parseVoiceCommand(text);
+  setFeedback(intentDescription(intent));
+  const detail: VoiceFormData | undefined = (intent.action === "create_invoice" || intent.action === "create_bill") ? intent.detail : undefined;
+  if (detail && (detail.account || detail.client || detail.items.length > 0)) {
+    try { sessionStorage.setItem("voice_form_data", JSON.stringify(detail)); } catch {}
+  }
+  const path = intentToPath(intent);
+  if (path) {
+    setStatus("success");
+    stop();
+    setTimeout(() => {
+      router.push(path);
+      setTimeout(() => setShow(false), 1200);
+    }, 600);
+  } else {
+    setStatus("error");
+    timeoutRef.current = setTimeout(() => { setShow(false); setStatus("idle"); }, 3500);
+  }
+}
 
 export function VoiceAssistant() {
   const router = useRouter();
@@ -15,13 +46,16 @@ export function VoiceAssistant() {
   const [transcript, setTranscript] = useState("");
   const [feedback, setFeedback] = useState("");
   const [show, setShow] = useState(false);
+  const recognizerRef = useRef<unknown>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const abortRef = useRef(false);
-  const voiceCtrlRef = useRef<VoiceController | null>(null);
 
   const stop = useCallback(() => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    abortRef.current = true;
+    const r = recognizerRef.current as { close?: () => void } | null;
+    if (r) {
+      try { r.close?.(); } catch {}
+      recognizerRef.current = null;
+    }
     setStatus((prev) => prev === "success" ? prev : "idle");
   }, []);
 
@@ -29,42 +63,58 @@ export function VoiceAssistant() {
 
   const startListening = useCallback(async () => {
     stop();
-    abortRef.current = false;
     setTranscript("");
     setFeedback("");
     setShow(true);
+    setStatus("connecting");
 
     try {
-      const text = await recognizeVoice({
-        onPartial: (t) => setTranscript(t),
-        onStatusChange: (s) => setStatus(s),
-      });
-
-      if (abortRef.current) return;
-      setTranscript(text);
-      setStatus("processing");
-      const intent = parseVoiceCommand(text);
-      setFeedback(intentDescription(intent));
-      const detail: VoiceFormData | undefined = (intent.action === "create_invoice" || intent.action === "create_bill") ? intent.detail : undefined;
-      if (detail && (detail.account || detail.client || detail.items.length > 0)) {
-        try { sessionStorage.setItem("voice_form_data", JSON.stringify(detail)); } catch {}
-      }
-      const path = intentToPath(intent);
-      if (path) {
-        setStatus("success");
-        setTimeout(() => {
-          router.push(path);
-          setTimeout(() => setShow(false), 1200);
-        }, 600);
-      } else {
+      const res = await fetch("/api/speech-token");
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setFeedback(data.error ?? "Could not get speech token");
         setStatus("error");
-        timeoutRef.current = setTimeout(() => { setShow(false); setStatus("idle"); }, 3500);
+        return;
       }
+      const { token, region } = await res.json();
+
+      const sdk = await import("microsoft-cognitiveservices-speech-sdk");
+      const speechConfig = sdk.SpeechConfig.fromAuthorizationToken(token, region);
+
+      const autoDetect = sdk.AutoDetectSourceLanguageConfig.fromLanguages(["en-IN", "hi-IN"]);
+      const audioConfig = sdk.AudioConfig.fromDefaultMicrophoneInput();
+      const recognizer = sdk.SpeechRecognizer.FromConfig(speechConfig, autoDetect, audioConfig);
+      recognizerRef.current = recognizer;
+
+      recognizer.recognizing = (_s: unknown, e: { result?: { text?: string } }) => {
+        if (e.result?.text) setTranscript(e.result.text);
+      };
+
+      recognizer.recognizeOnceAsync(
+        (result: { reason?: number; text?: string }) => {
+          const text = result.text ?? "";
+          if (result.reason === sdk.ResultReason.RecognizedSpeech && text) {
+            handleResult(text, setTranscript, setFeedback, setStatus, stop, router, setShow, timeoutRef);
+          } else {
+            setFeedback("Didn't catch that. Try again.");
+            setStatus("error");
+            timeoutRef.current = setTimeout(() => { setShow(false); setStatus("idle"); }, 3000);
+          }
+          try { recognizer.close(); } catch {}
+          recognizerRef.current = null;
+        },
+        (err: string) => {
+          setFeedback(err);
+          setStatus("error");
+          try { recognizer.close(); } catch {}
+          recognizerRef.current = null;
+        }
+      );
+
+      setStatus("listening");
     } catch (err) {
-      if (abortRef.current) return;
       setFeedback(err instanceof Error ? err.message : "Microphone error");
       setStatus("error");
-      timeoutRef.current = setTimeout(() => { setShow(false); setStatus("idle"); }, 3000);
     }
   }, [stop, router]);
 
@@ -80,7 +130,7 @@ export function VoiceAssistant() {
   const statusLabel: Record<Status, string> = {
     idle: "Ready",
     connecting: "Connecting...",
-    listening: "Listening… (10s timeout)",
+    listening: "Listening...",
     processing: "Processing...",
     success: "Done",
     error: "Error",

@@ -14,7 +14,7 @@ export function BillImageImport({
     <ImageExtractPicker<BillImageResult>
       endpoint="/api/bills/extract"
       title="Import from images"
-      description="Upload 1–2 photos of the distributor bill or medicine strips. Bill number, date, distributor and medicine lines are filled automatically — review before saving."
+      description="Upload up to 5 photos of the distributor bill or medicine strips. Additional uploads append items to the existing list. Bill number, date, distributor and lines are filled automatically — review before saving."
       actionLabel="Extract medicine details"
       busyLabel="Reading images…"
       guide="bills-image-import"

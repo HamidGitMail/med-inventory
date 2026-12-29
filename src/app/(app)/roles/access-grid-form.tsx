@@ -5,7 +5,7 @@ import { Save } from "lucide-react";
 import * as yup from "yup";
 
 import { Button } from "@/components/ui/button";
-import { AppForm, bindCheck, useServerForm } from "@/components/ui/app-form";
+import { AppForm, bindCheck, FormError, useServerForm } from "@/components/ui/app-form";
 import type { SimpleFormState } from "@/lib/form-state";
 import { saveAccessGridAction } from "./actions";
 
@@ -91,9 +91,7 @@ export function AccessGridForm({
           </tbody>
         </table>
       </div>
-      {state.status === "error" && state.message ? (
-        <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p>
-      ) : null}
+      <FormError state={state} />
       <div>
         <Button type="submit" disabled={form.isSubmitting || !form.isValid}>
           <Save size={16} /> {form.isSubmitting ? "Saving..." : "Save permissions"}

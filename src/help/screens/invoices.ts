@@ -25,9 +25,10 @@ const help: ScreenHelp = {
     "Search by invoice number, account name or memo.",
     "Optionally filter by date range.",
     "Click 'New invoice' to open the create form.",
-    "Optional: click 'Speak details' in the Fill from voice panel and dictate the customer, date, invoice number and line items (e.g. 'For Sharma Medical, paracetamol 10 at 50 and crocin 5 at 30 discount 10') — review all filled fields before saving.",
+    "Optional: click 'Speak details' in the Fill from voice panel and say each field name and value — customer name, patient name, item name, qty, rate and discount (e.g. 'customer name Sharma Medical patient name Rahim item name paracetamol qty 10 rate 50 discount 5'). Misspelled or phonetic field names are matched too — review all filled fields before saving.",
     "Choose invoice type: Regular (linked customer + items), Quick (walk-in + items) or Manual (customer + flat amount).",
     "For Regular/Quick: add line items — select item, batch, quantity, rate, discount and GST. The form calculates per-line amount and totals.",
+    "Optional: click 'Show profit' to toggle a live profit estimate (revenue excl. GST minus latest purchase cost per item + batch). Lines or invoices below 5% profit turn red and saving is stopped until the rate is raised.",
     "For Manual: enter the total amount, optional markup % and discount %.",
     "Enter amount paid (if any) and save.",
     "Saving deducts stock for Regular/Quick invoices. Manual invoices do not affect stock.",
@@ -40,6 +41,7 @@ const help: ScreenHelp = {
 3 = Manual: requires a Customer account + a flat amount. No line items, no stock changes.
 
 Stock checks (Regular/Quick):
+• The item picker, search, barcode scan and voice matching offer only catalogue items with stock on hand.
 • Before saving, the system checks stock availability for each line item.
 • If NegativeStock global setting is "0" (default), saving is blocked when stock is insufficient.
 • If AllowExpiredSale is "0" (default), expired batches cannot be sold.

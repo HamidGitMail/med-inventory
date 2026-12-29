@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import * as yup from "yup";
 
 import { Button } from "@/components/ui/button";
-import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
+import { AppForm, bind, fieldError, FormError, useServerForm } from "@/components/ui/app-form";
 import { Field, Input, RequiredFieldsNote, Textarea } from "@/components/ui/form-controls";
 import type { SimpleFormState } from "@/lib/form-state";
 import { updateShop } from "./actions";
@@ -73,7 +73,7 @@ export function EditShopForm({ shop }: { shop: ShopDefaults }) {
       <Field label="License number" htmlFor="licenseNumber" error={fieldError(form, "licenseNumber")}><Input {...bind(form, "licenseNumber")} maxLength={60} /></Field>
       <Field label="GST/TIN number" htmlFor="gstTinNumber" error={fieldError(form, "gstTinNumber")}><Input {...bind(form, "gstTinNumber")} maxLength={30} /></Field>
       <Field label="CST number" htmlFor="cstNumber" error={fieldError(form, "cstNumber")}><Input {...bind(form, "cstNumber")} maxLength={30} /></Field>
-      {state.status === "error" && state.message ? <p role="alert" className="sm:col-span-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
+      <FormError state={state} className="sm:col-span-2" />
       <div className="sm:col-span-2"><Button type="submit" disabled={form.isSubmitting || !form.isValid}>{form.isSubmitting ? "Saving..." : "Save shop"}</Button></div>
     </AppForm>
   );

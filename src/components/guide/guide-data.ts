@@ -520,13 +520,19 @@ export const screenGuides: Record<string, ScreenGuide> = {
   {
   id: "invoices-voice-fill",
   title: "Fill from voice",
-  detail: "Click 'Speak details' in the Create invoice form and dictate the customer, date, invoice number and line items in English or Hindi. Review and edit every filled field before saving.",
+  detail: "Click 'Speak details' in the Create invoice form and say each field name and value — customer name, patient name, item name, qty, rate and discount — in English or Hindi. Phonetic spellings are matched; review and edit every filled field before saving.",
   target: "invoices-voice-fill",
+  },
+  {
+  id: "invoices-profit-toggle",
+  title: "Check profit before saving",
+  detail: "Click 'Show profit' to toggle a live profit estimate per line and for the invoice. Profit uses revenue excluding GST minus the latest purchase rate for each item and batch. Any line or invoice below 5% profit is marked red and saving is stopped until the rate is raised.",
+  target: "invoices-profit-toggle",
   },
   {
   id: "invoice-form",
   title: "Invoice details and lines",
-  detail: "Choose Regular, Quick or Manual invoice type, then the customer, date and memo. Regular and Quick invoices use line items with item, batch, quantity, rate, discount and GST; Manual invoices use amount, markup and discount instead.",
+  detail: "Choose Regular, Quick or Manual invoice type, then the customer, date and memo. Regular and Quick invoices use line items with item, batch, quantity, rate, discount and GST; the item picker offers only items with stock on hand. Manual invoices use amount, markup and discount instead.",
   target: "invoices-form",
   tip: "Stock batches and any allowed-item restrictions are applied from the loaded data.",
   },
@@ -601,6 +607,12 @@ export const screenGuides: Record<string, ScreenGuide> = {
   title: "Bills list and actions",
   detail: "The table shows number, date, distributor, type, amount, balance and status. Row actions view line items, print, pay, edit or delete a bill after confirmation.",
   target: "bills-list",
+  },
+  {
+  id: "bills-voice-fill",
+  title: "Fill from voice",
+  detail: "Click 'Speak details' in the Create bill form and say each field name and value — distributor, bill number, date, item name, qty, rate, batch, expiry, MRP, GST and free — in English or Hindi. Phonetic spellings are matched; review and edit every filled field before saving.",
+  target: "bills-voice-fill",
   },
   {
   id: "bills-image-import",

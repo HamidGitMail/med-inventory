@@ -3,7 +3,7 @@
 import React from"react";
 import Link from"next/link";
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from"react";
-import { Plus, Save, Trash2, X } from "lucide-react";
+import { AlertTriangle, Eye, EyeOff, Plus, Save, Trash2, X } from "lucide-react";
 import { useIsMobile, MobileLineCard, MobileRow, MobileField, MobileValue, MobileAddLine } from "@/components/ui/mobile-line-editor";
 import * as yup from "yup";
 
@@ -13,15 +13,17 @@ import { VoiceFormFill } from"@/components/ui/voice-form-fill";
 import { Field, Input, RequiredFieldsNote, Select, Textarea } from "@/components/ui/form-controls";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { QuickAddModal, type QuickAddField } from "@/components/ui/quick-add-modal";
-import { AppForm, bind, defaultFormData, fieldError, useServerForm } from "@/components/ui/app-form";
+import { AppForm, bind, defaultFormData, fieldError, FormError, useServerForm } from "@/components/ui/app-form";
 import { useLabels } from"@/components/labels-context";
 import { dateInput, formatMoney } from"@/lib/utils";
 import { itemPrice, lineSavings, priceFromStored, repriceLine } from "@/lib/line-pricing";
+import { computeInvoiceProfit, MIN_PROFIT_PCT, type ProfitLine } from "@/lib/invoice-profit";
 import { parseFormVoice, type VoiceFormFill as VoiceFormFillData } from "@/lib/voice-commands";
+import { bestVoiceMatch } from "@/lib/voice-match";
 import { paymentMethodLabel, tenderMethods } from "@/lib/validation";
 
-import { lookupByBarcode, lookupItemDefaults, searchItems } from"../items/actions";
-import { quickAddAccount, quickAddItem, searchAccounts } from "../quick-add-actions";
+import { lookupItemCost, lookupItemDefaults, lookupStockItemByBarcode, searchStockItems } from"../items/actions";
+import { quickAddAccount, searchAccounts } from "../quick-add-actions";
 
 import { saveInvoice, type FormState } from"./actions";
 
@@ -119,6 +121,7 @@ const num = (value: string) => {
  return Number.isFinite(parsed) ? parsed : 0;
 };
 const PACK_RE = /^\d+\*\d+$/;
+const costKey = (name: string, batch: string) => `${name.trim().toLowerCase()}\0${batch.trim()}`;
 
 const schema = yup.object({
   id: yup.string(),
@@ -155,6 +158,7 @@ export function InvoiceForm({
  accounts,
  items,
  batches,
+ costRates = {},
  restrictions,
  quickPhone,
  quickAddress,
@@ -169,6 +173,8 @@ export function InvoiceForm({
  accounts: { id: string; name: string; code: string }[];
  items: { name: string; pack: string | null; barcode?: string | null; reorderLevel?: number; source?: string; salt?: string | null }[];
  batches: Record<string, StockBatch[]>;
+ /** Latest purchase rate per item + batch (costKey), used for live profit. */
+ costRates?: Record<string, number>;
  restrictions: Record<string, string[]>;
  quickPhone: string;
  quickAddress: string;
@@ -180,16 +186,16 @@ export function InvoiceForm({
 }) {
  const [state, formAction] = useActionState<FormState, FormData>(saveInvoice, { status: "idle" });
  const [rows, setRows] = useState<LineDraft[]>(lines.length > 0 ? lines.map((line) => priceFromStored(line)) : [{ ...emptyLine }]);
+ const [showProfit, setShowProfit] = useState(false);
+ const [extraCosts, setExtraCosts] = useState<Record<string, number>>({});
+ const requestedCosts = useRef(new Set<string>());
  const labels = useLabels();
  const isMobile = useIsMobile();
  const [linesTouched, setLinesTouched] = useState(false);
  const [submitAttempted, setSubmitAttempted] = useState(false);
  const [localAccounts, setLocalAccounts] = useState(accounts);
- const [localItems, setLocalItems] = useState(items);
  const [addAccountOpen, setAddAccountOpen] = useState(false);
  const [addAccountSearch, setAddAccountSearch] = useState("");
- const [addItemOpen, setAddItemOpen] = useState(false);
- const [addItemSearch, setAddItemSearch] = useState("");
  const [searchResults, setSearchResults] = useState<typeof items>([]);
  const searchTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
  const lastQuery = useRef("");
@@ -215,14 +221,57 @@ export function InvoiceForm({
   lastQuery.current = query;
   if (query.length < 3) { setSearchResults([]); return; }
   searchTimer.current = setTimeout(() => {
-   searchItems(query).then((results) => { if (lastQuery.current === query) setSearchResults(results); });
-  }, 2000);
+   searchStockItems(query).then((results) => { if (lastQuery.current === query) setSearchResults(results); });
+  }, 300);
  }, []);
 
+ // Only items with stock on hand are offered in the invoice picker, search, barcode and voice matching.
  const allItems = useMemo(() => {
-  const seen = new Set(localItems.map((i) => i.name));
-  return [...localItems, ...searchResults.filter((r) => !seen.has(r.name))];
- }, [localItems, searchResults]);
+  const seen = new Set(items.map((i) => i.name));
+  return [...items, ...searchResults.filter((r) => !seen.has(r.name))];
+ }, [items, searchResults]);
+
+ // Fallback lookup for item+batch pairs absent from the preloaded valuation map.
+ function loadCost(name: string, batch: string) {
+  if (!name) return;
+  const key = costKey(name, batch);
+  if (key in costRates || requestedCosts.current.has(key)) return;
+  requestedCosts.current.add(key);
+  lookupItemCost(name, batch)
+   .then((rate) => setExtraCosts((current) => ({ ...current, [key]: rate })))
+   .catch(() => requestedCosts.current.delete(key));
+ }
+
+ const costOf = useCallback((line: LineDraft): number | undefined => {
+  if (!line.itemName.trim()) return undefined;
+  const key = costKey(line.itemName, line.batch);
+  if (key in costRates) return costRates[key];
+  return key in extraCosts ? extraCosts[key] : undefined;
+ }, [costRates, extraCosts]);
+
+ useEffect(() => {
+  rows.forEach((line) => loadCost(line.itemName, line.batch));
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ }, []);
+
+ const profit = useMemo(() => computeInvoiceProfit(
+  rows.map((line) => ({
+   itemName: line.itemName,
+   qty: num(line.qty),
+   free: line.free === "" ? null : num(line.free),
+   rate: num(line.rate),
+   vat: num(line.vat),
+   costRate: costOf(line),
+  }))
+ ), [rows, costOf]);
+
+ const lowMarginLines = profit.lines
+  .map((line, index) => ({ line, index }))
+  .filter((entry) => entry.line.belowMin);
+ function profitLabel(line: ProfitLine | undefined) {
+  if (!line || line.profit == null || line.pct == null) return "—";
+  return `${formatMoney(line.profit)} (${line.pct}%)`;
+ }
 
  const form = useServerForm<Record<string, string>>({
    initialValues: {
@@ -260,7 +309,8 @@ export function InvoiceForm({
   if (data.account) {
    const lower = data.account.toLowerCase();
    const match = localAccounts.find((a) => a.name.toLowerCase() === lower)
-    ?? localAccounts.find((a) => a.name.toLowerCase().includes(lower) || lower.includes(a.name.toLowerCase()));
+    ?? localAccounts.find((a) => a.name.toLowerCase().includes(lower) || lower.includes(a.name.toLowerCase()))
+    ?? bestVoiceMatch(lower, localAccounts.map((a) => ({ value: a, text: a.name })), 0.62)?.value;
    if (match) { patch.accountId = match.id; accountLabel = match.name; }
    else if ((data.invoiceType ?? String(form.values.invoiceType ?? "1")) === "2") {
     patch.client = data.account;
@@ -286,7 +336,8 @@ export function InvoiceForm({
    const normalized = item.name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
    const hit = allItems.find((i) => i.name.toLowerCase() === item.name.toLowerCase())
     ?? allItems.find((i) => i.barcode && i.barcode === item.name)
-    ?? allItems.find((i) => i.name.toLowerCase().includes(normalized) || (normalized.length > 2 && normalized.includes(i.name.toLowerCase())));
+    ?? allItems.find((i) => i.name.toLowerCase().includes(normalized) || (normalized.length > 2 && normalized.includes(i.name.toLowerCase())))
+    ?? bestVoiceMatch(item.name, allItems.map((i) => ({ value: i, text: i.name })), 0.68)?.value;
    if (hit) matched.push({ item, match: hit });
    else notFound.push(item.name);
   }
@@ -317,6 +368,7 @@ export function InvoiceForm({
   }
 
   setTimeout(() => {
+   newRows.forEach((row) => loadCost(row.itemName, row.batch));
    newRows.forEach((row, index) => {
     lookupItemDefaults(row.itemName, row.batch).then((defaults) => {
      if (!defaults) return;
@@ -358,6 +410,7 @@ export function InvoiceForm({
  const manualDiscount = String(form.values.discountPct ?? "0");
  const isQuick = type === "2";
  const isManual = type === "3";
+ const profitBlocked = !isManual && type !== "4" && profit.belowMin;
  const showLineEditor = !isManual;
  const showLineErrors = linesTouched || submitAttempted || state.status === "error";
  const allowedItems = accountId ? restrictions[accountId] : undefined;
@@ -411,6 +464,7 @@ export function InvoiceForm({
 
  function applyDefaults(index: number, name: string, batch: string) {
  const stockBatch = (batches[name] ?? []).find((s) => s.batch === batch);
+ loadCost(name, batch);
  lookupItemDefaults(name, batch)
  .then((defaults) => {
  setRows((current) =>
@@ -435,10 +489,13 @@ export function InvoiceForm({
  setRows((current) => [...current, { ...emptyLine }]);
  }
 
+ const [scanMsg, setScanMsg] = useState("");
  async function scanBarcode(code: string) {
+ setScanMsg("");
  const lc = code.toLowerCase();
  const local = allItems.find((i) => i.barcode === code) ?? allItems.find((i) => i.name.toLowerCase() === lc);
- const name = local ? local.name : (await lookupByBarcode(code))?.name ?? code;
+ const name = local ? local.name : (await lookupStockItemByBarcode(code))?.name ?? null;
+ if (!name) { setScanMsg(`No stock item found for "${code}". Add it with a purchase bill first.`); return; }
  const idx = rows.findIndex((r) => !r.itemName);
  if (idx >= 0) { pickItem(idx, name); } else { setRows((cur) => [...cur, { ...emptyLine }]); setTimeout(() => pickItem(rows.length, name), 50); }
  }
@@ -618,19 +675,86 @@ export function InvoiceForm({
  <p className="text-sm font-semibold text-[var(--text)]">Line items <span className="text-rose-600">*</span></p>
  {!isMobile && <p className="text-xs text-[var(--text-muted)]">Pack, units and MRP fill from selected item (read-only).</p>}
  </div>
- <div className="flex items-center gap-2">
+ <div className="flex flex-wrap items-center gap-2">
+ <button
+  type="button"
+  onClick={() => setShowProfit((value) => !value)}
+  aria-expanded={showProfit}
+  data-guide="invoices-profit-toggle"
+  className={buttonClasses("outline", `px-3 py-2 text-xs ${profit.belowMin && !showProfit ? "border-rose-300 bg-rose-50 text-rose-700" : ""}`)}
+ >
+  {showProfit ? <EyeOff size={14} /> : <Eye size={14} />}
+  {showProfit ? "Hide profit" : "Show profit"}
+  {profit.belowMin ? <span className="rounded bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">Below {MIN_PROFIT_PCT}%</span> : null}
+ </button>
  <BarcodeScannerButton onScan={scanBarcode} />
- <button type="button" onClick={() => { setAddItemSearch(""); setAddItemOpen(true); }} className={buttonClasses("outline")}><Plus size={14} />New {labels.ITEM}</button>
  {!isMobile && <button type="button" onClick={addRow} className={buttonClasses("outline")}><Plus size={16} />Add line</button>}
  </div>
  </div>
+ {showProfit && !isManual && type !== "4" ? (
+ <div
+  data-guide="invoices-profit-panel"
+  role={profitBlocked ? "alert" : undefined}
+  className={`rounded-lg border px-3 py-2.5 text-xs ${profitBlocked ? "border-rose-300 bg-rose-50 text-rose-800" : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"}`}
+ >
+  <div className="flex flex-wrap items-center justify-between gap-2">
+   <div className="flex items-center gap-2 font-semibold">
+    {profitBlocked ? <AlertTriangle size={15} className="text-rose-600" /> : null}
+    Estimated profit on this invoice
+   </div>
+   <div className={`font-bold tabular-nums ${profitBlocked ? "text-rose-700" : "text-[var(--color-teal)]"}`}>
+    {profit.hasCostData ? `${formatMoney(profit.profit)} · ${profit.pct ?? "—"}%` : "Purchase cost not recorded yet"}
+   </div>
+  </div>
+  {profit.hasCostData ? (
+   <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[var(--text-muted)]">
+    <span>Sales (incl. GST): {formatMoney(profit.sales)}</span>
+    <span>Cost (last purchase rate + tax): {formatMoney(profit.cost)}</span>
+    <span>Minimum margin: {MIN_PROFIT_PCT}%</span>
+   </div>
+  ) : null}
+  {profitBlocked ? (
+   <div className="mt-2 border-t border-rose-200 pt-2 text-rose-700">
+    <p className="font-semibold">Profit is below {MIN_PROFIT_PCT}% — saving is stopped.</p>
+    {lowMarginLines.length > 0 ? (
+     <ul className="mt-1 list-disc space-y-0.5 pl-4">
+      {lowMarginLines.map(({ line, index }) => (
+       <li key={index}>Line {index + 1} ({rows[index]?.itemName || "item"}): {profitLabel(line)}</li>
+      ))}
+     </ul>
+    ) : null}
+    <p className="mt-1">Increase the rate or reduce the purchase cost to reach at least {MIN_PROFIT_PCT}% before saving.</p>
+   </div>
+  ) : null}
+  {profit.missingCostCount > 0 ? (
+   <p className="mt-1 text-[11px] text-amber-700">
+    {profit.missingCostCount} line{profit.missingCostCount > 1 ? "s" : ""} have no recorded purchase cost, so profit is estimated from the priced lines only.
+   </p>
+  ) : null}
+ </div>
+) : null}
+ {!showProfit && profitBlocked ? (
+ <div role="alert" className="flex items-center gap-2 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+  <AlertTriangle size={14} />
+  {lowMarginLines.length > 0
+   ? `Profit is below ${MIN_PROFIT_PCT}% on ${lowMarginLines.length} line${lowMarginLines.length > 1 ? "s" : ""} — saving is stopped. Click "Show profit" to review.`
+   : `Overall profit is below ${MIN_PROFIT_PCT}% — saving is stopped. Click "Show profit" to review.`}
+ </div>
+) : null}
+
+ {scanMsg && <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">{scanMsg}</p>}
 
  {isMobile ? (
  /* ── Mobile: card-per-line ── */
  <div className="space-y-3">
  {rows.map((line, index) => {
  const amounts = lineAmounts(line);
- const allIssues = [...(showLineErrors ? lineIssues[index] ?? [] : []), ...lineWarnings(line).map((w) => w.msg)];
+ const lineProfit = profit.lines[index];
+ const allIssues = [
+  ...(showLineErrors ? lineIssues[index] ?? [] : []),
+  ...lineWarnings(line).map((w) => w.msg),
+  ...(lineProfit?.belowMin ? [`Profit ${profitLabel(lineProfit)} is below ${MIN_PROFIT_PCT}%`] : []),
+ ];
  return (
  <MobileLineCard key={index} index={index} amount={formatMoney(amounts.amount + amounts.vat)} onRemove={() => removeRow(index)} issues={allIssues}>
  <MobileField label={labels.ITEM + " *"}>
@@ -652,6 +776,10 @@ export function InvoiceForm({
  <MobileRow>
   <MobileField label="Free"><Input type="number" step="1" min="0" value={line.free} onChange={(e) => updateRow(index, { free: e.currentTarget.value })} className="h-10 text-sm text-right" /></MobileField>
   <MobileField label="MRP / Pack"><MobileValue>{line.mrp ? formatMoney(line.mrp) : "—"} · {line.pack || "—"}</MobileValue></MobileField>
+ </MobileRow>
+ <MobileRow>
+  <MobileField label="Profit"><span className={`block truncate text-xs font-semibold ${lineProfit?.belowMin ? "text-rose-700" : "text-[var(--text)]"}`}>{profitLabel(lineProfit)}</span></MobileField>
+  <MobileField label="Cost"><MobileValue>{lineProfit?.cost != null ? formatMoney(lineProfit.cost) : "—"}</MobileValue></MobileField>
  </MobileRow>
  </MobileLineCard>
  );
@@ -675,6 +803,7 @@ export function InvoiceForm({
  <th className="px-2 py-2 font-semibold text-right w-[60px]">Free</th>
  <th className="px-2 py-2 font-semibold text-right w-[150px]">Disc%</th>
  <th className="px-2 py-2 font-semibold text-right w-[150px]">GST%</th>
+ <th className="px-2 py-2 font-semibold text-right w-[110px]">Profit</th>
  <th className="px-2 py-2 font-semibold text-right w-[90px]">Amount</th>
  <th className="px-2 py-2 w-[32px]"></th>
  </tr>
@@ -682,12 +811,13 @@ export function InvoiceForm({
  <tbody className="divide-y divide-[var(--border)]">
  {rows.map((line, index) => {
  const amounts = lineAmounts(line);
+ const lineProfit = profit.lines[index];
  const issues = showLineErrors ? lineIssues[index] ?? [] : [];
  const warnings = lineWarnings(line);
  const hasIssues = issues.length > 0 || warnings.length > 0;
  return (
  <React.Fragment key={index}>
- <tr className={issues.length > 0 ? "bg-rose-50/50" : ""}>
+ <tr className={issues.length > 0 || lineProfit?.belowMin ? "bg-rose-50/60" : ""}>
  <td className="px-2 py-1.5 text-center text-[var(--text-muted)] font-medium">{index + 1}</td>
  <td className="px-1 py-1">
  <Input list="invoice-items" value={line.itemName} onChange={(e) => pickItem(index, e.currentTarget.value)} onBlur={() => setLinesTouched(true)} placeholder={labels.ITEM} className="h-8 px-2 text-xs" />
@@ -705,13 +835,14 @@ export function InvoiceForm({
  <td className="px-1 py-1"><Input type="number" step="1" min="0" value={line.free} onChange={(e) => updateRow(index, { free: e.currentTarget.value })} className="h-8 w-[60px] px-2 text-xs text-right" /></td>
  <td className="px-1 py-1"><Input type="number" step="0.01" min="0" max="100" value={line.discount} onChange={(e) => updateRow(index, { discount: e.currentTarget.value })} className="h-8 w-[150px] px-2 text-xs text-right" /></td>
  <td className="px-1 py-1"><Input type="number" step="0.01" min="0" max="100" value={line.vat} onChange={(e) => updateRow(index, { vat: e.currentTarget.value })} className="h-8 w-[150px] px-2 text-xs text-right" /></td>
+ <td className={`px-2 py-1.5 text-right font-medium tabular-nums ${lineProfit?.belowMin ? "text-rose-700" : "text-[var(--text-muted)]"}`} title={lineProfit?.cost != null ? `Cost ${formatMoney(lineProfit.cost)}` : "Purchase cost not recorded"}>{profitLabel(lineProfit)}</td>
  <td className="px-2 py-1.5 text-right font-medium text-[var(--text)]">{formatMoney(amounts.amount + amounts.vat)}</td>
  <td className="px-1 py-1"><button type="button" onClick={() => removeRow(index)} className="rounded p-1 text-[var(--text-muted)] hover:bg-rose-50 hover:text-rose-600" aria-label={"Remove line " + (index + 1)}><Trash2 size={13} /></button></td>
  </tr>
  {hasIssues ? (
  <tr>
  <td></td>
- <td colSpan={11} className="px-2 pb-1.5">
+ <td colSpan={12} className="px-2 pb-1.5">
  <div className="flex flex-wrap gap-1.5">
  {issues.map((issue) => <span key={issue} className="inline-flex items-center rounded bg-rose-50 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700">{issue}</span>)}
  {warnings.map((w) => <span key={w.msg} className={w.level === "error" ? "inline-flex items-center rounded bg-rose-50 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700" : "inline-flex items-center rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700"}>{w.msg}</span>)}
@@ -779,15 +910,21 @@ export function InvoiceForm({
  </div>
  </div>
 
+ {profitBlocked ? (
+ <div role="alert" className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">
+  <p className="flex items-center gap-2 font-semibold"><AlertTriangle size={15} /> Saving stopped: profit is below {MIN_PROFIT_PCT}%.</p>
+  <p className="mt-1 font-normal">Increase the rate or reduce the purchase cost to at least {MIN_PROFIT_PCT}% on every priced line before saving this invoice.</p>
+ </div>
+ ) : null}
  {state.errors?.lines?.length ? (
  <ul role="alert" className="space-y-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">
  {state.errors.lines.map((message) => (<li key={message}>{message}</li>))}
  </ul>
  ) : null}
- {state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
+ <FormError state={state} />
 
  <div className="flex items-center gap-2">
- <Button type="submit" disabled={form.isSubmitting || !form.isValid}>
+ <Button type="submit" disabled={form.isSubmitting || !form.isValid || profitBlocked}>
  <Save size={16} />
  {form.isSubmitting ? "Saving..." : invoice ? "Save changes" : "Save invoice"}
  </Button>
@@ -814,21 +951,6 @@ export function InvoiceForm({
    }}
  />
 
- <QuickAddModal
-   open={addItemOpen}
-   onClose={() => setAddItemOpen(false)}
-   title="Quick add item"
-   fields={[
-     { name: "name", label: "Item name", required: true, placeholder: "Medicine / product name", defaultValue: addItemSearch },
-     { name: "pack", label: "Pack", placeholder: "e.g. 10*10 (optional)" },
-   ]}
-   onSave={async (vals) => {
-     const res = await quickAddItem({ name: vals.name, pack: vals.pack });
-     if (!res.ok) return res.message;
-     setLocalItems((prev) => [...prev, { name: res.name, pack: vals.pack || null }]);
-     return null;
-   }}
- />
  </div>
  );
 }

@@ -6,7 +6,7 @@ import * as yup from "yup";
 
 import { Button } from "@/components/ui/button";
 import { Field, Input, RequiredFieldsNote, Select } from "@/components/ui/form-controls";
-import { AppForm, bind, fieldError, useServerForm } from "@/components/ui/app-form";
+import { AppForm, bind, fieldError, FormError, useServerForm } from "@/components/ui/app-form";
 import { useLabels } from"@/components/labels-context";
 import { reconcileStock, type FormState } from "./actions";
 
@@ -75,7 +75,7 @@ export function ReconcileForm({ items }: { items: { id: string; name: string; pa
           <Input {...bind(form, "newUnits")} type="number" step="1" min="0" />
         </Field>
       </div>
-      {state.message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{state.message}</p> : null}
+      <FormError state={state} />
       <Button type="submit" disabled={form.isSubmitting || !form.isValid}>
         <Save size={16} />{form.isSubmitting ? "Saving..." : "Reconcile stock"}
       </Button>
